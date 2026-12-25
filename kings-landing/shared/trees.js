@@ -114,7 +114,7 @@ export function foliageMaterial(THREE, kit) {
       .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += ember * vec3(3.2, 0.75, 0.08);')
       // Both sides of a leaf keep the normal of the crown.
       .replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\nif (vPlant.x > 0.5) normal = normalize(vNormal);')
-      .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>\nif (vPlant.x > 0.5) {${THROUGH(1.1, 0.2)}\n}`);
+      .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>\nif (vPlant.x > 0.5) {${THROUGH(1.25, 0.12)}\n}`);
   };
   material.customProgramCacheKey = () => 'foliage-3';
   return material;
@@ -287,10 +287,10 @@ function pictureMaterial(THREE, kit, album, hole) {
  * Returns { update(camera, time), add(list), sprig, leaves } - `sprig` is a handful of leaves for pots and ivy.
  */
 export function createTrees(THREE, kit, trees, { terrain, quality = 'medium', streaming = false }) {
-  const NEAR = { low: 45, medium: 65, high: 85, extreme: 100 }[quality] ?? 65;
-  const MID = { low: 170, medium: 260, high: 340, extreme: 400 }[quality] ?? 260;
-  const NEAR_CAP = { low: 50, medium: 90, high: 140, extreme: 180 }[quality] ?? 90;
-  const MID_CAP = { low: 700, medium: 1300, high: 2000, extreme: 2600 }[quality] ?? 1300;
+  const NEAR = { low: 45, medium: 65, high: 85, extreme: 110 }[quality] ?? 65;
+  const MID = { low: 170, medium: 260, high: 340, extreme: 460 }[quality] ?? 260;
+  const NEAR_CAP = { low: 50, medium: 90, high: 140, extreme: 220 }[quality] ?? 90;
+  const MID_CAP = { low: 700, medium: 1300, high: 2000, extreme: 3600 }[quality] ?? 1300;
   const TILE = 1750;
   const SQUARE = 50;
   const KINDS = SPECIES.length * VARIANTS;

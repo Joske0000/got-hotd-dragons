@@ -15,7 +15,7 @@ const jobs = {
     for (let j = 0; j < n; j++) {
       for (let i = 0; i < n; i++) highest = Math.max(highest, (heights[j * n + i] = land.getHeight(x + (i - 1) * step, z + (j - 1) * step)));
     }
-    if (highest < -8) return [{ empty: true }, []];
+    if (highest < -26) return [{ empty: true }, []];
     const side = res + 1;
     const total = side * side + 4 * side;
     const position = new Float32Array(total * 3);

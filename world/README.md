@@ -38,6 +38,8 @@ The wings beat faster when speeding up or climbing, and slower or not at all whe
 | `land.js` | turns `map.json` into heights, dunes, colours, climate, trees and what grows where (`growth`); pure maths, also used by the tests |
 | `land-worker.js` | works out pieces of the land in the background |
 | `ground.js` | draws the land round the camera: ground, trees, grass, standing stones, and the coast map for the sea |
+| `view.js` | draws each picture off screen first and hands a copy of its colours and depth to the water |
+| `water.js` | sea, lakes and rivers: moving waves, the bed seen through the water, reflections, foam (`kings-landing/01-terrain/sea.js` is the simpler sea of the city's own viewer) |
 | `wilds.js` | boulders, logs, cacti, bones and ice round the camera; falling snow, blowing sand, pollen and leaves in the air |
 | `atlas.js` | world map, travel and the small map in the corner |
 | `regions/` | new regions, one folder each |
@@ -50,6 +52,8 @@ The wings beat faster when speeding up or climbing, and slower or not at all whe
 ## The shared land
 
 The continent follows the arrangement of Westeros on the maps supplied by the project owner, with a coast drawn anew, and is about 65 by 145 km. All sea, rivers and lakes lie at height 0.
+
+Speed: at `extreme` the aim is at least 40 pictures per second (25 ms each) on a recent graphics chip; the page lowers its resolution below 38 and never draws more than 60.
 `map.json` uses kilometres; its `places` are level building sites with a ring of standing stones, waiting for a region.
 Round a region the land blends into the region's own terrain over 1.6 km, so a coast or river that leaves a region
 should be continued in `map.json`.

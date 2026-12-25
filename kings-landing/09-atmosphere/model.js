@@ -9,7 +9,7 @@ export function createModule(THREE, { layout, terrain, scene, quality = 'medium'
 
   const PRESETS = {
     golden: { zenith: '#6f8fb8', horizon: haze, cloud: '#fff0d6', shade: '#b59a8c', cover: 0.46, sun: '#ffe2b8', power: 2.9, sky: '#dfe8ff', ground: '#5a4a3a', fill: 1.3, fog: haze, density: 0.00018, smoke: '#b9aea2', birds: true },
-    day: { zenith: '#6f9cc4', horizon: '#cfd9dc', cloud: '#ffffff', shade: '#b4c0c9', cover: 0.34, sun: '#fff0d8', power: 3.1, sky: '#dcebf7', ground: '#5c5242', fill: 1.35, fog: '#c2ced3', density: 0.00015, smoke: '#c4c2bd', birds: true },
+    day: { zenith: '#3f78b8', horizon: '#c0d5e2', cloud: '#ffffff', shade: '#9fb0c2', cover: 0.4, sun: '#fff0d8', power: 3.1, sky: '#dcebf7', ground: '#5c5242', fill: 1.35, fog: '#c2ced3', density: 0.00015, smoke: '#c4c2bd', birds: true },
     overcast: { zenith: '#7f8890', horizon: '#aeb0ad', cloud: '#c9cacb', shade: '#777c84', cover: 0.82, sun: '#dfe3e8', power: 0.8, sky: '#d5dbe2', ground: '#4c4740', fill: 1.7, fog: '#a9aba9', density: 0.00024, smoke: '#8f8d8a', birds: true },
     night: { zenith: '#050a18', horizon: '#1b2438', cloud: '#2b3348', shade: '#121828', cover: 0.3, sun: '#9db4ea', power: 1.5, sky: '#6f83bd', ground: '#2a2530', fill: 1.7, fog: '#141b2c', density: 0.00016, smoke: '#3a3f4e', birds: false, stars: true },
   };
@@ -38,10 +38,14 @@ export function createModule(THREE, { layout, terrain, scene, quality = 'medium'
           for (int k = 0; k < 6; k++) { sum += noise(p) * size; p = mat2(1.6, 1.2, -1.2, 1.6) * p + 3.7; size *= 0.5; }
           return sum;
         }
-        float density(vec2 p) {
-          float bend = fbm(p * 0.7 + 9.0);
-          return clamp((fbm(p + bend * 0.7) - (1.0 - cover) * 0.78) * 3.4, 0.0, 1.0);
+        // Heaps with round heads and sharp gaps between them.
+        float heaps(vec2 p) {
+          float sum = 0.0, size = 0.55;
+          for (int k = 0; k < 4; k++) { float n = noise(p) * 2.0 - 1.0; sum += (1.0 - abs(n)) * size; p = mat2(1.6, 1.3, -1.3, 1.6) * p + 5.1; size *= 0.48; }
+          return sum;
         }
+        // Where clouds stand at all, in broad fields.
+        float field(vec2 p) { return noise(p * 0.55 + 9.0) * 0.6 + noise(p * 1.3 + 2.0) * 0.4; }
         void main() {
           vec3 ray = normalize(vRay);
           float up = ray.y;
@@ -59,13 +63,30 @@ export function createModule(THREE, { layout, terrain, scene, quality = 'medium'
           }
           color += sunColor * disc * mix(6.0, 1.1, night);
           if (up > 0.012) {
-            // A flat ceiling of cumulus, drifting with the wind.
-            vec2 p = ray.xz / (up + 0.09) * 1.25 + vec2(time * 0.0045, time * 0.0018);
-            float d = density(p);
-            float towards = density(p + toSun.xz * 0.16);
-            float lit = clamp(0.62 + (d - towards) * 1.3 + 0.35 * (1.0 - d), 0.0, 1.0);
-            vec3 body = mix(shade, cloud, lit) + sunColor * pow(facing, 10.0) * (1.0 - d) * 0.5 * (1.0 - night);
-            color = mix(color, body, d * smoothstep(0.012, 0.16, up));
+            // Cumulus that drifts with the wind: flat dark floors, and heads that rise into the light.
+            vec2 way = ray.xz / (up + 0.09), drift = vec2(time * 0.0045, time * 0.0018);
+            float left = 1.0;
+            vec3 body = vec3(0.0);
+            float least = 1.42 - cover;
+            // Higher floors lie further out; near the horizon not so far that they come apart.
+            vec2 rise = way * min(0.17, 0.3 / length(way));
+            for (int k = 0; k < 5; k++) {
+              float h = float(k) * 0.25;
+              vec2 p = way * 1.1 + rise * h + drift;
+              float stands = field(p);
+              if (stands + 0.62 < least) continue;
+              float heap = heaps(p * 1.7);
+              float d = clamp((stands + heap * 0.62 - least - h * h * 0.2) * 7.0, 0.0, 1.0);
+              if (d <= 0.0) continue;
+              float behind = clamp((field(p + toSun.xz * 0.12) + heaps((p + toSun.xz * 0.12) * 1.7) * 0.62 - least) * 3.0, 0.0, 1.0);
+              float lit = clamp(0.42 + 0.5 * h + 0.7 * (1.0 - behind) - 0.2 * d * (1.0 - h), 0.0, 1.0);
+              float part = left * d * 0.85;
+              body += part * (mix(shade, cloud, lit) + sunColor * pow(facing, 10.0) * (1.0 - d) * 0.5 * (1.0 - night));
+              left -= part;
+              if (left < 0.04) break;
+            }
+            float clear = smoothstep(0.012, 0.13, up);
+            color = mix(color, color * left + body, clear);
           }
           color = mix(color, ground, 1.0 - smoothstep(-0.85, -0.3, up));
           gl_FragColor = vec4(color, 1.0);
@@ -275,6 +296,8 @@ export function createModule(THREE, { layout, terrain, scene, quality = 'medium'
       animate(time, camera);
     },
     setTime,
+    /** Material of the sky, for water that mirrors it. */
+    sky: skyMaterial,
     /** Lights the scene with reflections of the sky; needs the host's renderer. */
     setRenderer(renderer) {
       studio = new THREE.PMREMGenerator(renderer);

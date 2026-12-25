@@ -298,7 +298,7 @@ export function createLand(map, seats = []) {
   const warmth = (x, z, h) => belt(z) + noise(x / 7000, z / 7000 + 60) * 0.05 - Math.max(0, h) / 5200;
 
   const TONES = Object.fromEntries(
-    Object.entries({ meadow: '#6f7f3a', lush: '#5d7434', heath: '#7d7650', tundra: '#7b7a62', dry: '#9a8a52', sand: '#c2a26c', beach: '#a8946c', floor: '#38481f', firs: '#2c3a26', ash: '#4a4541', bed: '#6b6a55', reed: '#5f6336' }).map(([k, v]) => [
+    Object.entries({ meadow: '#5c7036', lush: '#4b6730', heath: '#7d7650', tundra: '#7b7a62', dry: '#9a8a52', sand: '#c2a26c', beach: '#a8946c', floor: '#38481f', firs: '#2c3a26', ash: '#4a4541', bed: '#a69a78', weed: '#3f4a33', reed: '#5f6336' }).map(([k, v]) => [
       k,
       // sRGB to linear, as THREE.Color would do it.
       [1, 3, 5].map((i) => {
@@ -351,7 +351,9 @@ export function createLand(map, seats = []) {
     blend(out, TONES.firs, out.wood * 0.85 * smooth(0.47, 0.37, warm));
     for (const { at, width_km } of map.volcanoes) blend(out, TONES.ash, 1 - smooth(0.7, 1.15, Math.hypot(x - at[0] * KM, z - at[1] * KM) / (width_km * KM)));
     blend(out, TONES.beach, smooth(4.5, 2.2, h + patch * 2) * (1 - wet));
-    blend(out, TONES.bed, smooth(0.5, -5, h));
+    blend(out, TONES.bed, smooth(0.5, -3, h));
+    // Beds of weed darken the bottom here and there.
+    if (h < -1.5) blend(out, TONES.weed, 0.8 * smooth(0.02, 0.2, noise(x / 46, z / 46 + 31) + 0.5 * noise(x / 13, z / 13 + 7)) * smooth(-1.5, -4, h));
     out.sand = dry;
     out.snow = smooth(0.215, 0.12, warm + patch * 0.09) * smooth(1, 5, h);
     host?.terrain.paint?.(x - host.origin[0], z - host.origin[1], h, out);
@@ -374,16 +376,16 @@ export function createLand(map, seats = []) {
     if (warm > 0.8) return pick < 0.72 ? T.acacia : pick < 0.88 ? T.palm : T.snag;
     if (warm > 0.66) return mood > 0.1 ? (pick < 0.55 ? T.pine : pick < 0.9 ? T.cypress : T.acacia) : pick < 0.4 ? T.cypress : pick < 0.75 ? T.acacia : T.oak;
     if (h > 330) return pick < 0.68 ? T.fir : pick < 0.92 ? T.pine : T.birch;
-    if (mood > 0.34) return pick < 0.72 ? T.beech : pick < 0.86 ? T.maple : T.oak;
+    if (mood > 0.34) return pick < 0.66 ? T.beech : pick < 0.86 ? T.maple : T.oak;
     if (mood > 0.02) return pick < 0.66 ? T.oak : pick < 0.8 ? T.beech : pick < 0.93 ? T.birch : T.maple;
-    if (mood > -0.3) return pick < 0.55 ? T.birch : pick < 0.82 ? T.oak : pick < 0.88 ? T.maple : T.pine;
-    return pick < 0.5 ? T.pine : pick < 0.8 ? T.fir : T.birch;
+    if (mood > -0.3) return pick < 0.3 ? T.birch : pick < 0.72 ? T.oak : pick < 0.86 ? T.maple : pick < 0.97 ? T.beech : T.pine;
+    return pick < 0.16 ? T.pine : pick < 0.66 ? T.fir : pick < 0.84 ? T.oak : T.birch;
   }
   /**
    * Trees of the square from (x0, z0), `size` metres wide: eight numbers each, x, y, z, kind, size, turn, tint,
    * snow. Kinds are those of kings-landing/shared/species.js.
    */
-  function trees(x0, z0, size, step = 15) {
+  function trees(x0, z0, size, step = 11) {
     const list = [];
     const count = Math.round(size / step);
     const [ox, oz] = [Math.round(x0 / step), Math.round(z0 / step)];
@@ -456,7 +458,7 @@ export function createLand(map, seats = []) {
     out.plume = 0;
     out.height = 0.95 + 0.35 * patch + 0.3 * broad;
     out.flowers = 0.05 + smooth(-0.05, 0.4, patch + 0.35 * broad) * 0.6;
-    out.bush = 0.006;
+    out.bush = 0.006 + 0.2 * smooth(0.28, 0.5, broad + 0.4 * patch);
     out.fern = 0;
     out.scrub = 0;
     // Tall grass with silver plumes on the warmer open land.
@@ -489,8 +491,8 @@ export function createLand(map, seats = []) {
       out.b = mix(out.b, 0.04, wood * 0.75);
       out.plume *= 1 - wood;
       out.flowers = mix(out.flowers, 0.06, wood);
-      out.bush = mix(out.bush, 0.05, wood);
-      out.fern = wood * (0.1 + 0.3 * smooth(-0.2, 0.4, patch));
+      out.bush = mix(out.bush, 0.16 + 0.3 * smooth(-0.1, 0.35, patch), wood);
+      out.fern = wood * (0.22 + 0.3 * smooth(0.3, -0.3, patch));
     }
     if (warm > 0.62) {
       out.scrub = smooth(0.62, 0.8, warm) * 0.05;

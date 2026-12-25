@@ -1,5 +1,5 @@
 {
-  "sea": { "water": "../kings-landing/01-terrain/sea.js", "level": 0 },
+  "sea": { "level": 0 },
   "land": "map.json",
   "atmosphere": {
     "base": "../kings-landing/",

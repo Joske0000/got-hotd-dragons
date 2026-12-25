@@ -49,13 +49,15 @@
     import { createGround } from './ground.js';
     import { windOf } from '../kings-landing/shared/wind.js';
     import { createAtlas } from './atlas.js';
+    import { createView } from './view.js';
+    import { createSea } from './water.js';
 
     const params = new URLSearchParams(location.search);
     const $ = (id) => document.getElementById(id);
     const loadJson = (url) => fetch(url).then((r) => r.json());
     const loadModule = (path) => import(new URL(path, location.href).href);
 
-    const renderer = new THREE.WebGLRenderer({ antialias: true });
+    const renderer = new THREE.WebGLRenderer({ antialias: false });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     renderer.setSize(window.innerWidth, window.innerHeight);
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -72,7 +74,6 @@
     });
 
     const config = await loadJson('world.json');
-    const { createWater, createSwell } = await loadModule(config.sea.water);
     // Sky and light belong to the world, so they survive when a region unloads.
     const quality = params.get('quality') ?? 'extreme';
     const sky = config.atmosphere;
@@ -92,17 +93,10 @@
     const { land, map } = world;
     const ground = createGround(THREE, { scene, map, land, regions: world.regions, quality });
 
-    // One sea for the whole world, with moving waves round the camera.
-    const seaMaterial = (parameters) => new THREE.MeshStandardMaterial(parameters);
-    const { shore } = ground;
-    const { water, clock: tide, place: placeSea } = createWater(THREE, seaMaterial, { shore });
-    const waves = createWater(THREE, seaMaterial, { shore, swell: true });
-    const swell = new THREE.Mesh(createSwell(THREE), waves.water);
-    swell.receiveShadow = true;
-    swell.frustumCulled = false;
-    const sea = new THREE.Mesh(new THREE.PlaneGeometry(80000, 80000).rotateX(-Math.PI / 2), water);
-    sea.receiveShadow = true;
-    scene.add(swell, sea);
+    // One sea for the whole world, with moving waves round the camera. It looks at the picture drawn so far.
+    const view = createView(THREE, renderer);
+    const sea = createSea(THREE, renderer, { shore: ground.shore, view, sky: atmosphere.sky, level: config.sea.level });
+    scene.add(sea.group);
 
     // ---------- Menu ----------
     const catalog = (await loadJson('../data/dragons.json')).dragons;
@@ -248,6 +242,7 @@
         const times = atmosphere.times;
         time = times[(times.indexOf(time) + 1) % times.length];
         atmosphere.setTime(time);
+        sea.refresh();
       }
       pressed.add(e.code);
     });
@@ -427,7 +422,7 @@
         // Fewer pixels did not help, so something else sets the pace (a battery saver, a 30 Hz window): stay sharp.
         renderer.setPixelRatio(before.ratio);
         pace.rest = 60;
-      } else if (fps < 48 && ratio > 1) {
+      } else if (fps < 38 && ratio > 1) {
         pace.before = { fps, ratio };
         // Dropping soon after a raise means the raise was too much here: wait longer next time.
         pace.patience = Math.min(40, pace.patience * 1.6);
@@ -505,12 +500,7 @@
         }
       }
       effects.update(dt, camera, atmosphere.light?.() ?? 1);
-      sea.position.set(camera.position.x, config.sea.level, camera.position.z);
-      tide.value = waves.clock.value = clock.elapsedTime;
-      swell.visible = camera.position.y < 420;
-      swell.position.set(camera.position.x, config.sea.level, camera.position.z);
-      placeSea(camera.position.x, camera.position.z);
-      waves.place(camera.position.x, camera.position.z);
+      sea.update(clock.elapsedTime, camera);
       atmosphere.update(dt, { camera, time: clock.elapsedTime });
       if (flying) {
         // Grass gives way to the dragon's body and to the wind of its wings.
@@ -521,7 +511,7 @@
       }
       if (flight) ground.update(dt, { camera, time: clock.elapsedTime, bright: atmosphere.light?.() ?? 1 });
       world.update(dt, { camera, time: clock.elapsedTime });
-      renderer.render(scene, camera);
+      view.render(scene, camera);
       frames++;
     }
     // 60 pictures a second are enough; on faster screens the time goes into detail instead.

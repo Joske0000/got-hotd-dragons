@@ -197,7 +197,7 @@ export function createGrass(THREE, kit, { terrain, sample, fetch, quality = 'med
     fresh = mix(fresh, straw, step(0.9, h2.z) * 0.6);
     vColor = fresh * mix(0.34 + 0.4 * smoothstep(20.0, 90.0, range), 1.4, t);
     vColor += fresh * vec3(0.75, 0.8, 0.7) * w * w * t * 0.9;
-    vColor = mix(vColor, mix(vec3(0.44, 0.36, 0.24), fresh * vec3(1.55, 1.45, 1.5), smoothstep(0.015, 0.06, tone.r * tone.r - tone.g * tone.g)) * (0.7 + 0.5 * c.x + 0.4 * w * w), plume * smoothstep(0.4, 0.62, t));
+    vColor = mix(vColor, mix(vec3(0.36, 0.28, 0.13), fresh * vec3(1.45, 1.22, 0.95), smoothstep(0.015, 0.06, tone.r * tone.r - tone.g * tone.g)) * (0.7 + 0.5 * c.x + 0.4 * w * w), plume * smoothstep(0.4, 0.62, t));
     vColor = mix(vColor, vec3(0.02, 0.015, 0.01), smoothstep(0.05, 0.4, burn.x));
     vColor += vec3(4.5, 0.95, 0.1) * burn.y * t * t * (0.6 + 0.4 * sin(windTime * 17.0 + h.x * 40.0));`
   );

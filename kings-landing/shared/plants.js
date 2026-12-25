@@ -63,8 +63,8 @@ export function createMeadow(THREE, kit, { terrain, trees, sample, fetch, qualit
   const SPACING = 2.6;
   const { pool, ...pools } = createPools(THREE, kit);
   const kinds = {
-    bush: { pool: pool(kit.own(growShrub(THREE, 'bush')), trees.leaves, 700, true), tones: ['#6f8a3c', '#7f9440', '#5f7f3a'], size: [0.9, 1.9] },
-    fern: { pool: pool(kit.own(growShrub(THREE, 'fern')), trees.leaves, 1300, false), tones: ['#6f9440', '#83a048', '#5f8438'], size: [0.6, 1.15] },
+    bush: { pool: pool(kit.own(growShrub(THREE, 'bush')), trees.leaves, 2600, true), tones: ['#58763a', '#678240', '#4d6b34'], size: [0.9, 2.3] },
+    fern: { pool: pool(kit.own(growShrub(THREE, 'fern')), trees.leaves, 3200, false), tones: ['#5f8438', '#72943f', '#527632'], size: [0.7, 1.5] },
     scrub: { pool: pool(kit.own(growShrub(THREE, 'scrub')), trees.leaves, 900, true), tones: ['#a39a5c', '#8f8d58', '#b3a066'], size: [0.5, 1.3] },
   };
   for (const kind of Object.values(kinds)) kind.tones = kind.tones.map((c) => new THREE.Color(c));
@@ -100,6 +100,10 @@ export function createMeadow(THREE, kit, { terrain, trees, sample, fetch, qualit
         if (distance > RADIUS || roll > 0.75) continue;
         Object.assign(spot, { bush: 0, fern: 0, scrub: 0, snow: 0 });
         if (!sample(x, z, spot)) continue;
+        // Thickets thin out with distance, so that they are full where one looks at them.
+        const thin = 1 - 0.7 * (distance / RADIUS);
+        spot.bush *= thin;
+        spot.fern *= thin;
         const kind = roll < spot.bush ? kinds.bush : roll < spot.bush + spot.fern ? kinds.fern : roll < spot.bush + spot.fern + spot.scrub ? kinds.scrub : null;
         if (kind) put(kind, x, spot.y, z, hash(i, j, 4), hash(i, j, 5), hash(i, j, 6), spot.snow, Math.min(1, (RADIUS - distance) / (RADIUS * 0.15)));
       }

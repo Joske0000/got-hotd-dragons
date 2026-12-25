@@ -15,17 +15,17 @@ const GRID = 4;
  * limbs, boughs, twigs: how many branches grow from the one before. tones: colours a tree of this kind can have.
  */
 export const SPECIES = [
-  { name: 'oak', grow: 'broad', height: 9.8, crown: [6.0, 4.5, 3.6], trunk: 0.5, fork: 2.3, limbs: 9, boughs: 10, twigs: 4, spray: 1.3, leaf: 'oak', bark: 'rough', wood: '#6b5a49', rise: 0.5, tones: ['#6d8634', '#7f9440', '#5f7a34', '#8c923a'] },
+  { name: 'oak', grow: 'broad', height: 9.8, crown: [5.7, 4.9, 4.2], trunk: 0.5, fork: 1.9, limbs: 9, boughs: 10, twigs: 4, spray: 1.3, leaf: 'oak', bark: 'rough', wood: '#6b5a49', rise: 0.5, tones: ['#58763a', '#4d6b32', '#678240', '#5b7034'] },
   { name: 'cypress', grow: 'flame', height: 11, crown: [5.7, 1.25, 5.3], trunk: 0.24, sprays: 430, spray: 1.15, leaf: 'cypress', bark: 'rough', wood: '#6a5444', tones: ['#3f5f37', '#4a6a3c', '#37553a'] },
-  { name: 'pine', grow: 'broad', height: 11, crown: [8.8, 3.9, 1.7], trunk: 0.36, fork: 5.4, limbs: 8, boughs: 9, twigs: 4, spray: 1.1, leaf: 'pine', bark: 'scaly', wood: '#94715a', rise: 0.25, lean: 0.9, tones: ['#557a44', '#4b7046', '#668448'] },
-  { name: 'birch', grow: 'broad', height: 11.8, crown: [7.5, 2.5, 4.1], trunk: 0.2, fork: 3.2, limbs: 13, boughs: 5, twigs: 4, spray: 1.05, leaf: 'birch', bark: 'white', wood: '#e4dfd4', rise: 0.75, droop: 0.55, leader: true, tones: ['#8ba047', '#97a64c', '#a9a044', '#7c9a45'] },
+  { name: 'pine', grow: 'broad', height: 11, crown: [8.4, 3.7, 2.3], trunk: 0.36, fork: 5.4, limbs: 8, boughs: 9, twigs: 4, spray: 1.1, leaf: 'pine', bark: 'scaly', wood: '#94715a', rise: 0.25, lean: 0.9, tones: ['#557a44', '#4b7046', '#668448'] },
+  { name: 'birch', grow: 'broad', height: 11.8, crown: [7.1, 2.75, 4.8], trunk: 0.2, fork: 2.2, limbs: 13, boughs: 5, twigs: 4, spray: 1.05, leaf: 'birch', bark: 'white', wood: '#e4dfd4', rise: 0.75, droop: 0.55, leader: true, tones: ['#6e8c42', '#7a9446', '#628240', '#87954a'] },
   { name: 'orchard', grow: 'broad', height: 5.2, crown: [3.3, 2.3, 1.9], trunk: 0.18, fork: 1.3, limbs: 7, boughs: 9, twigs: 3, spray: 0.85, leaf: 'blossom', bark: 'rough', wood: '#6a5546', rise: 0.45, tones: ['#7f9a44', '#8fa64c'] },
   { name: 'fir', grow: 'whorl', height: 13, crown: [6.6, 2.75, 6.4], trunk: 0.3, whorls: 25, arms: 7, leaf: 'fir', bark: 'scaly', wood: '#64503f', tones: ['#3b5f3c', '#335538', '#466841'] },
-  { name: 'maple', grow: 'broad', height: 8.6, crown: [5.3, 4.1, 3.1], trunk: 0.34, fork: 1.9, limbs: 9, boughs: 9, twigs: 4, spray: 1.2, leaf: 'maple', bark: 'ringed', wood: '#6f5f55', rise: 0.45, tones: ['#93402a', '#a4562e', '#84352a', '#a8743a'] },
-  { name: 'willow', grow: 'broad', height: 9.4, crown: [6.2, 4.4, 2.9], trunk: 0.52, fork: 2.2, limbs: 9, boughs: 8, twigs: 3, spray: 1.2, leaf: 'willow', bark: 'rough', wood: '#6c604f', rise: 0.7, curtain: 3.4, tones: ['#8fa24a', '#9dac55', '#82984a'] },
+  { name: 'maple', grow: 'broad', height: 8.6, crown: [5.0, 4.3, 3.7], trunk: 0.34, fork: 1.6, limbs: 9, boughs: 9, twigs: 4, spray: 1.2, leaf: 'maple', bark: 'ringed', wood: '#6f5f55', rise: 0.45, tones: ['#54743a', '#61803c', '#4c6c36', '#5a7838', '#6f8440', '#8f4a2c'] },
+  { name: 'willow', grow: 'broad', height: 9.4, crown: [6.2, 4.4, 2.9], trunk: 0.52, fork: 2.2, limbs: 9, boughs: 8, twigs: 3, spray: 1.2, leaf: 'willow', bark: 'rough', wood: '#6c604f', rise: 0.7, curtain: 3.4, tones: ['#7b9448', '#889e50', '#6f8a46'] },
   { name: 'palm', grow: 'palm', height: 10, crown: [8.4, 3.6, 2.6], trunk: 0.26, fronds: 24, leaf: 'palm', bark: 'ringed', wood: '#8d7455', tones: ['#7c9444', '#8a9a4a', '#6d8a44'] },
   { name: 'acacia', grow: 'broad', height: 7.2, crown: [5.9, 5.0, 0.95], trunk: 0.3, fork: 1.5, limbs: 9, boughs: 9, twigs: 4, spray: 1.15, leaf: 'acacia', bark: 'scaly', wood: '#7a6248', rise: 0.85, tones: ['#8a9448', '#98984c', '#7b8a44'] },
-  { name: 'beech', grow: 'broad', height: 13, crown: [7.6, 3.9, 5.3], trunk: 0.42, fork: 2.6, limbs: 13, boughs: 9, twigs: 4, spray: 1.3, leaf: 'beech', bark: 'ringed', wood: '#a39a8c', rise: 0.7, leader: true, tones: ['#a88a3c', '#b39a48', '#8f9a44', '#7d9040'] },
+  { name: 'beech', grow: 'broad', height: 13, crown: [7.0, 4.3, 6.0], trunk: 0.42, fork: 2.0, limbs: 13, boughs: 9, twigs: 4, spray: 1.3, leaf: 'beech', bark: 'ringed', wood: '#a39a8c', rise: 0.7, leader: true, tones: ['#577638', '#4e6e34', '#66803e', '#5e7c3a', '#83883e'] },
   { name: 'snag', grow: 'broad', height: 7.5, crown: [4.8, 2.9, 2.6], trunk: 0.36, fork: 2.2, limbs: 6, boughs: 4, twigs: 3, leaf: null, bark: 'rough', wood: '#a3978a', rise: 0.5, gnarl: 2.2, tones: ['#ffffff'] },
 ];
 
@@ -393,17 +393,18 @@ function sheaf(THREE) {
    * A spray of leaves: a card from `at` along `way`, folded a little along its middle.
    * `round` is the direction from the heart of the crown, which rules the light on it.
    */
-  function spray(at, way, face, long, wide, cell, round, shade, flex, folds = true, blend = 0.72) {
+  function spray(at, way, face, long, wide, cell, round, shade, flex, folds = true, blend = 0.72, warm = 0) {
     side.crossVectors(way, face).normalize();
     other.crossVectors(side, way).normalize();
     const lift = folds ? wide * 0.16 : 0;
     const points = [-0.5, 0, 0.5].map((u) => [0, 1].map((t) => at.clone().addScaledVector(side, u * wide).addScaledVector(way, t * long).addScaledVector(other, u ? -lift : lift)));
-    const c = [shade, shade, shade];
+    // The tips are out in the light, the feet of the leaves in the shade of the others.
+    const c = [0.7, 1.12].map((k) => [shade * k * (1 + warm), shade * k, shade * k * (1 - warm)]);
     for (const [a, b] of folds ? [[0, 1], [1, 2]] : [[0, 2]]) {
       const n = v().crossVectors(points[b][0].clone().sub(points[a][0]), way).normalize();
       if (n.dot(round) < 0) n.negate();
       n.multiplyScalar(1 - blend).addScaledVector(round, blend).normalize();
-      for (const [i, t] of [[a, 0], [b, 0], [a, 1], [a, 1], [b, 0], [b, 1]]) vertex(points[i][t], n, cellUv(cell, i / 2, t), c, 1, flex * (0.7 + 0.6 * t));
+      for (const [i, t] of [[a, 0], [b, 0], [a, 1], [a, 1], [b, 0], [b, 1]]) vertex(points[i][t], n, cellUv(cell, i / 2, t), c[t], 1, flex * (0.7 + 0.6 * t));
     }
   }
   /** A strip of leaf that bends along points, for palm fronds. */
@@ -438,10 +439,23 @@ function grow(THREE, kind, variant, fine) {
   const heart = v(0, mid - up * 0.35, 0);
   const gnarl = s.gnarl ?? 1;
   const flexAt = (p) => Math.min(1.4, Math.hypot(p.x, p.z) / across) * 0.5 + 0.3 * Math.max(0, p.y / s.height);
-  /** Light that reaches a point: little in the heart of the crown and under it. */
+  // A crown is made of heads of leaves, one at the end of each limb, with dark gaps between them. They are kept in
+  // a crown of size one: { x, y, z, r }.
+  const heads = Array.from({ length: s.limbs ?? 0 }, (_, i) => {
+    const h = 0.94 - (1.8 * (i + 0.5)) / s.limbs;
+    const a = i * 2.39996 + variant * 1.3 + r.range(-0.25, 0.25);
+    const wide = Math.sqrt(1 - h * h);
+    const off = r.range(0.5, 0.64);
+    return { x: Math.cos(a) * wide * off, y: h * off, z: Math.sin(a) * wide * off, r: r.range(0.36, 0.5) * (s.limbs > 10 ? 0.92 : 1.04) };
+  });
+  const inCrown = (c) => v(c.x * across, mid + (c.y < 0 ? c.y * 0.8 : c.y) * up, c.z * across);
+  /** Light that reaches a point: little in the heart of the crown, between its heads and under it. */
   const light = (p) => {
-    const d = Math.hypot(p.x / across, (p.y - mid) / up, p.z / across);
-    return Math.min(1.2, 0.5 + 0.55 * Math.min(1.05, d) ** 1.4 + 0.16 * Math.max(-0.6, (p.y - mid) / up));
+    const [x, y, z] = [p.x / across, (p.y - mid) / up, p.z / across];
+    let out = 1.15;
+    for (const c of heads) out = Math.min(out, Math.hypot(x - c.x, y - c.y, z - c.z) / c.r);
+    const d = Math.min(1.1, Math.hypot(x, y, z));
+    return Math.min(1.25, 0.2 + 0.42 * d ** 1.6 + 0.4 * Math.min(1.1, out) ** 2 * (0.4 + 0.6 * d) + 0.2 * Math.max(-0.8, y));
   };
   /** A curved path from a to b that sets out in direction `first`. */
   function path(a, b, first, pieces, r0, r1, wobble = 0) {
@@ -483,13 +497,8 @@ function grow(THREE, kind, variant, fine) {
     roots();
     const limbs = [];
     for (let i = 0; i < s.limbs; i++) {
-      const share = (i + 0.5) / s.limbs;
-      // Limbs reach evenly to all sides; the golden angle keeps them apart.
-      const a = i * 2.39996 + r.range(-0.25, 0.25) + variant;
-      const h = s.leader ? -0.75 + 1.6 * share : r.range(-0.35, 0.75);
-      const wide = Math.sqrt(Math.max(0.05, 1 - (h * 0.92) ** 2));
-      const reach = r.range(0.5, 0.68);
-      const end = v(Math.cos(a) * wide * across * reach, mid + h * up * 0.66, Math.sin(a) * wide * across * reach).add(drift);
+      const a = Math.atan2(heads[i].z, heads[i].x);
+      const end = inCrown(heads[i]).add(drift);
       const start = along(trunk, s.leader ? Math.min(0.97, Math.max((s.fork + 0.5) / (top + 0.5), (end.y - (s.rise * across) / 2.2) / (top + 0.5))) : r.range(0.72, 1));
       const out = v(Math.cos(a), s.rise * 1.6, Math.sin(a)).normalize();
       const thick = Math.min(start.r * 0.8, s.trunk * (s.leader ? 0.26 : 0.46));
@@ -497,17 +506,28 @@ function grow(THREE, kind, variant, fine) {
       tube(limb, fine ? 6 : 3, bark, tone, [0.1, flexAt(end)], 0.9);
       limbs.push(limb);
     }
-    // Boughs fill the crown evenly: each goes for its own spot in it, from the limb that is closest.
+    // Boughs fill the heads evenly: each goes for its own spot in one, from the limb that is closest.
     const total = s.limbs * s.boughs;
     for (let i = 0; i < total; i++) {
       {
-        const h = 1 - (2 * (i + 0.5)) / total;
-        const a = i * 2.39996 + variant * 1.3;
-        const deep = i % 4 === 3 ? r.range(0.35, 0.6) : r.range(0.72, 0.92);
-        // The underside is flatter, and the outline has bays and lobes.
-        const lobe = 0.92 + 0.12 * Math.sin(a * 3 + h * 5 + kind) + 0.08 * Math.sin(a * 7 - h * 4);
-        const wide = Math.sqrt(1 - h * h);
-        const tip = v(Math.cos(a) * wide * across * deep * lobe, mid + (h < 0 ? h * 0.72 : h) * up * deep * lobe, Math.sin(a) * wide * across * deep * lobe).add(drift);
+        const head = heads[i % s.limbs];
+        const n = Math.floor(i / s.limbs);
+        const deep = n % 5 === 4 ? r.range(0.3, 0.55) : r.range(0.74, 0.98);
+        const spotAt = (k) => {
+          const h = 1 - (2 * (((n + k * 3.7) % s.boughs) + 0.5)) / s.boughs;
+          const a = (n + k * 1.7) * 2.39996 + i * 0.9;
+          const wide = Math.sqrt(1 - h * h) * head.r * deep;
+          return { x: head.x + Math.cos(a) * wide, y: head.y + h * head.r * deep, z: head.z + Math.sin(a) * wide };
+        };
+        // Leaves inside another head would never be seen: look for a better spot.
+        let best0 = null;
+        for (let k = 0, most = -1; k < 4 && most < 0.95; k++) {
+          const c = spotAt(k);
+          const free = Math.min(...heads.map((o) => (o === head ? 9 : Math.hypot(c.x - o.x, c.y - o.y, c.z - o.z) / o.r)));
+          if (free > most) [most, best0] = [free, c];
+        }
+        const tip = inCrown(best0).add(drift);
+        const middle = inCrown(head).add(drift);
         let from = null;
         let best = Infinity;
         for (const limb of limbs) {
@@ -522,7 +542,8 @@ function grow(THREE, kind, variant, fine) {
         if (fine || leaf < 0) tube(bough, fine ? 4 : 3, bark, tone, [flexAt(from.p), flexAt(tip)], 0.8);
         for (let k = 0; k < s.twigs; k++) {
           const g = along(bough, k ? r.range(0.45, 1) : 1);
-          const round = g.p.clone().sub(heart).normalize();
+          const round = g.p.clone().sub(middle).normalize().multiplyScalar(0.9).addScaledVector(g.p.clone().sub(heart).normalize(), 0.75).normalize();
+          const warm = r.range(-0.1, 0.14);
           const way = v(r.range(-1, 1), r.range(-0.7, 0.8) - (s.droop ?? 0), r.range(-1, 1)).normalize().addScaledVector(round, 0.75).normalize();
           const size = (s.spray ?? 0.8) * r.range(0.8, 1.2);
           const twist = v(r.range(-1, 1), r.range(-0.2, 1), r.range(-1, 1)).normalize();
@@ -540,9 +561,9 @@ function grow(THREE, kind, variant, fine) {
           const face = flat ? v(twist.x * 0.35, 1, twist.z * 0.35).normalize() : twist;
           const lay = flat ? v(way.x, way.y * 0.2, way.z).normalize() : way;
           if (fine) {
-            spray(g.p, lay, face, size * 1.15, size * 1.1, leaf, round, shade, flexAt(g.p) + 0.25);
-            spray(g.p, lay.clone().addScaledVector(twist, 0.45).normalize(), face.clone().cross(lay).normalize().addScaledVector(face, flat ? 1.6 : 0).normalize(), size, size, leaf, round, shade * 0.94, flexAt(g.p) + 0.25);
-          } else if (k % 2 === 0) spray(g.p.clone().addScaledVector(lay, -size * 0.35), lay, face, size * 2, size * 1.85, leaf, round, shade, flexAt(g.p), false);
+            spray(g.p, lay, face, size * 1.15, size * 1.1, leaf, round, shade, flexAt(g.p) + 0.25, true, 0.72, warm);
+            spray(g.p, lay.clone().addScaledVector(twist, 0.45).normalize(), face.clone().cross(lay).normalize().addScaledVector(face, flat ? 1.6 : 0).normalize(), size, size, leaf, round, shade * 0.94, flexAt(g.p) + 0.25, true, 0.72, warm);
+          } else if (k % 2 === 0) spray(g.p.clone().addScaledVector(lay, -size * 0.35), lay, face, size * 2, size * 1.85, leaf, round, shade, flexAt(g.p), false, 0.72, warm);
         }
       }
     }
