@@ -55,11 +55,12 @@ export function createModule(THREE, { layout, terrain, quality = 'medium' } = {}
     if (edge > -19) {
       const fall = Math.min(1, Math.max(0, (3 - edge) / 21));
       const h = top + 0.4 - (top - Math.max(0, ground * 0.3)) * Math.min(1, fall ** 1.35 * (0.75 + group * 0.65)) - dice(i, j) * (2 + 9 * fall);
-      column(x, z, edge > 2 ? top + 0.35 - dice(i, j) * 0.3 : Math.max(h, ground + 0.5), foot, i, j);
+      // Where the natural rock is higher it hides them.
+      if (edge > 2 || h > ground + 0.5) column(x, z, edge > 2 ? top + 0.35 - dice(i, j) * 0.3 : h, foot, i, j);
     } else {
       // Stumps at the foot, out into the surf.
       const chance = 0.75 * (1 - (-19 - edge) / 43) * (group > 0.35 ? 1 : 0.15);
-      if (dice(i, j, 2) > chance) return;
+      if (dice(i, j, 2) > chance || ground > 5) return;
       column(x, z, Math.max(ground, 0) + (dice(i, j) ** 2) * 13 * (1 - (-19 - edge) / 55), foot, i, j);
     }
   });

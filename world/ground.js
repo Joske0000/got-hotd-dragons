@@ -6,10 +6,11 @@ import { createTrees, createMeadow } from '../kings-landing/shared/plants.js';
 import { WIND, windOf } from '../kings-landing/shared/wind.js';
 import { createWilds } from './wilds.js';
 import { detailData, FIELDS, SIZE } from './fields.js';
+import { STONE } from './stone.js';
 
 const RES = 48; // cells along the side of a square
 const ROOT = 28800; // metres, the largest squares
-const LEAF = 225; // the smallest
+const LEAF = 56.25; // the smallest
 const SPLIT = 1.6; // a square is divided when it is nearer than this many times its size
 const FINE_LEAF = 112.5; // the same two for regions that are built on the shared ground
 const FINE_SPLIT = 2.8;
@@ -79,15 +80,29 @@ function detailMap(THREE) {
   return map;
 }
 
-function groundMaterial(THREE, kit, { eye, holes }) {
+/** Broken rock; plain grey until a worker has made it, see stone.js. */
+function stoneMap(THREE) {
+  const map = new THREE.DataTexture(new Uint8Array(STONE * STONE * 4).fill(150), STONE, STONE, THREE.RGBAFormat);
+  map.wrapS = map.wrapT = THREE.RepeatWrapping;
+  map.magFilter = THREE.LinearFilter;
+  map.minFilter = THREE.LinearMipmapLinearFilter;
+  map.generateMipmaps = true;
+  map.anisotropy = 8;
+  map.needsUpdate = true;
+  return map;
+}
+
+function groundMaterial(THREE, kit, { eye, holes, stone, shingle }) {
   const detail = kit.own(detailMap(THREE));
   const material = kit.material({ vertexColors: true, roughness: 1 });
   material.onBeforeCompile = (shader) => {
-    Object.assign(shader.uniforms, windOf(THREE), { landEye: eye, landHoles: holes, landDetail: { value: detail } });
+    Object.assign(shader.uniforms, windOf(THREE), { landEye: eye, landHoles: holes, landDetail: { value: detail }, landStone: { value: stone }, landShingle: { value: shingle } });
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', `#include <common>
         attribute float low;
         attribute vec4 grow;
+        attribute vec2 crag;
+        varying vec2 vCrag; // how rocky the shore is, how close a volcano
         uniform vec3 landEye;
         uniform float landSize;
         varying vec3 vLand;
@@ -99,7 +114,8 @@ function groundMaterial(THREE, kit, { eye, holes }) {
         transformed.y = mix(position.y, low, smoothstep(1.45, 1.95, distance(landAt, landEye) / (float(${SPLIT}) * landSize)));
         vLand = vec3(landAt.x, transformed.y, landAt.z);
         vUp = normal;
-        vGrow = grow;`);
+        vGrow = grow;
+        vCrag = crag;`);
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', `#include <common>
         uniform sampler2D landDetail;
@@ -107,12 +123,23 @@ function groundMaterial(THREE, kit, { eye, holes }) {
         varying vec3 vLand;
         varying vec3 vUp;
         varying vec4 vGrow; // snow, wood, fields, sand
+        varying vec2 vCrag;
         ${WIND}
         ${FIELDS}
         vec4 landMix(vec2 p, float size, float which) {
           vec4 a = texture2D(landDetail, mat2(0.8, 0.6, -0.6, 0.8) * p / size);
           vec4 b = texture2D(landDetail, mat2(0.29, -0.957, 0.957, 0.29) * p / (size * 1.37));
           return mix(a, b, smoothstep(0.35, 0.65, which));
+        }
+        uniform sampler2D landStone;
+        uniform sampler2D landShingle;
+        vec2 landHash(vec2 p);
+        vec4 landRock(vec2 size, float side, float top, vec2 off) {
+          return mix(mix(texture2D(landStone, vLand.xy / size + off), texture2D(landStone, vLand.zy / size + off.yx + 0.31), side), texture2D(landStone, vLand.xz / size + off), top);
+        }
+        // The same picture on an upright face, seen from the south or the east, whichever fits.
+        vec4 landFace(vec2 size, float side) {
+          return mix(texture2D(landDetail, vLand.xy / size), texture2D(landDetail, vLand.zy / size + 0.31), side);
         }
         vec2 landHash(vec2 p) { return fract(sin(vec2(dot(p, vec2(127.1, 311.7)), dot(p, vec2(269.5, 183.3)))) * 43758.5453); }`)
       .replace('#include <color_fragment>', `
@@ -203,7 +230,7 @@ function groundMaterial(THREE, kit, { eye, holes }) {
         diffuseColor.rgb *= mix(1.0, 0.45 + 1.1 * d2.b, vGrow.g * 0.8);
 
         // Sand: ripples on the backs of the dunes, larger waves, dark grains in the hollows, pans of cracked clay.
-        float sand = smoothstep(0.25, 0.7, vGrow.a + (d2.b - 0.5) * 0.3) + smoothstep(4.0, 2.2, vLand.y) * (1.0 - vGrow.r);
+        float sand = smoothstep(0.25, 0.7, vGrow.a + (d2.b - 0.5) * 0.3) + smoothstep(4.0, 2.2, vLand.y) * (1.0 - vGrow.r) * smoothstep(0.75, 0.35, vCrag.x + (d2.b - 0.5) * 0.5);
         sand = min(sand, 1.0);
         vec2 landSlope = vec2(0.0);
         float landGloss = 0.0;
@@ -214,8 +241,10 @@ function groundMaterial(THREE, kit, { eye, holes }) {
           float warp = (d2.b - 0.5) * 9.0 + (d1.b - 0.5) * 3.2;
           float a = (run + warp * 0.35 + (d0.b - 0.5) * 0.35) * 14.0;
           float b = (run + warp * 0.55) * 1.9;
-          float fineRipple = (1.0 - smoothstep(12.0, 75.0, landRange)) * (1.0 - lee) * (0.45 + 0.9 * d1.b);
-          float broadRipple = (1.0 - smoothstep(90.0, 420.0, landRange)) * (1.0 - lee);
+          // The sea smooths a beach; only dunes are rippled all over.
+          float combed = mix(0.3, 1.0, vGrow.a);
+          float fineRipple = combed * (1.0 - smoothstep(12.0, 75.0, landRange)) * (1.0 - lee) * (0.45 + 0.9 * d1.b);
+          float broadRipple = combed * (1.0 - smoothstep(90.0, 420.0, landRange)) * (1.0 - lee);
           landSlope += windWay * (0.55 * fineRipple * (cos(a) + 0.35 * cos(2.0 * a + 0.8)) + 0.26 * broadRipple * (cos(b) + 0.4 * cos(2.0 * b + 0.8)));
           vec3 grain = mix(vec3(0.44, 0.29, 0.135), vec3(0.62, 0.45, 0.25), 0.2 + 0.8 * mottle);
           grain = mix(grain, vec3(0.5, 0.27, 0.12), 0.45 * smoothstep(0.45, 0.8, d4.b * 0.6 + d3.b * 0.4));
@@ -241,6 +270,27 @@ function groundMaterial(THREE, kit, { eye, holes }) {
           diffuseColor.rgb = mix(diffuseColor.rgb, grain, sand);
           landSlope *= sand;
           landSpark = sand * 0.5;
+          // What the last high tide left behind, and sand that is still wet.
+          float beach = sand * (1.0 - vGrow.a);
+          float tideline = smoothstep(0.35, 0.0, abs(vLand.y - 1.75 - (d1.b - 0.5) * 1.1 - (d2.b - 0.5) * 0.8)) * smoothstep(0.4, 0.6, d0.b * 0.6 + dd.b * 0.4) * (1.0 - smoothstep(60.0, 260.0, landRange));
+          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.06, 0.05, 0.025), beach * tideline * 0.7);
+          // Shells and small round stones, most of them along that line.
+          if (beach > 0.01 && landRange < 45.0) {
+            vec2 cell = floor(p * 6.0);
+            vec2 roll = landHash(mod(cell, 997.0));
+            vec2 o = fract(p * 6.0) - 0.3 - 0.4 * landHash(mod(cell + 71.0, 997.0));
+            float turn = roll.y * 6.28;
+            o = mat2(cos(turn), sin(turn), -sin(turn), cos(turn)) * o * vec2(1.0, 1.5);
+            float size = 0.1 + 0.2 * fract(roll.y * 7.0);
+            float lies = step(roll.x, 0.05 + 0.3 * smoothstep(0.9, 0.0, abs(vLand.y - 1.6))) * smoothstep(size, size * 0.8, length(o)) * beach * (1.0 - smoothstep(25.0, 45.0, landRange));
+            float shade = fract(roll.x * 91.0);
+            diffuseColor.rgb = mix(diffuseColor.rgb, shade < 0.4 ? vec3(0.62, 0.56, 0.48) * (0.75 + 0.25 * cos(o.x * 60.0)) : mix(vec3(0.16, 0.15, 0.14), vec3(0.36, 0.3, 0.25), shade), lies);
+            landSlope = mix(landSlope, mat2(cos(turn), -sin(turn), sin(turn), cos(turn)) * o * -4.0, lies);
+          }
+          float wetness = beach * smoothstep(1.15, 0.3, vLand.y + (d1.b - 0.5) * 0.6);
+          landGloss = wetness * 0.75;
+          landSlope *= 1.0 - 0.6 * wetness;
+          landSpark *= 1.0 - wetness;
         }
 
         // Dead leaves and needles under the trees.
@@ -273,8 +323,68 @@ function groundMaterial(THREE, kit, { eye, holes }) {
         // Rock where it is too steep for soil, in tilted layers.
         float bare = smoothstep(0.13, 0.27, steep + (d2.b - 0.5) * 0.14 + (d3.b - 0.5) * 0.08);
         float fold = (d3.b - 0.5) * 60.0;
+        vec3 upright = normalize(vUp);
+        float side = smoothstep(0.4, 0.6, abs(upright.x) / (abs(upright.x) + abs(upright.z) + 0.0001));
+        float top = smoothstep(0.62, 0.8, upright.y);
+        vec2 stoneSlope = vec2(0.0); // along the face and up it
+        // Shingle: stones the surf has rounded, large ones and small ones between them.
+        float shingle = vCrag.x * (1.0 - vGrow.r) * smoothstep(7.0, 3.4, vLand.y + (d2.b - 0.5) * 5.0) * smoothstep(0.25, 0.6, vCrag.x + (d2.b - 0.5) * 0.5);
+        if (shingle > 0.01) {
+          // The same heap at two sizes, in patches, so that it never repeats itself.
+          vec4 fist = texture2D(landShingle, p / 5.3);
+          vec4 head = texture2D(landShingle, vec2(p.y, -p.x) / 13.0 + 0.3);
+          float coarse = smoothstep(0.47, 0.56, d2.b * 0.5 + d1.b * 0.5);
+          vec4 heap4 = mix(fist, vec4(head.r, head.g, head.b, head.a), coarse);
+          vec2 roundness = mix(fist.rg - 0.5, vec2(-(head.g - 0.5), head.r - 0.5), coarse);
+          vec3 heap = mix(vec3(0.11, 0.108, 0.105), vec3(0.37, 0.35, 0.31), heap4.b);
+          heap = mix(heap, vec3(0.27, 0.19, 0.145) * (0.6 + heap4.b), 0.55 * smoothstep(0.55, 0.62, fract(heap4.b * 5.0)) * smoothstep(0.4, 0.6, d1.r));
+          heap *= heap4.a * heap4.a * 1.25;
+          heap *= 1.0 - 0.6 * vCrag.y;
+          landSlope += roundness * 5.5 * shingle * (1.0 - smoothstep(40.0, 200.0, landRange));
+          float soaked = smoothstep(1.7, 0.4, vLand.y + (d1.b - 0.5) * 0.8);
+          diffuseColor.rgb = mix(diffuseColor.rgb, heap * mix(1.0, 0.6, soaked), shingle);
+          landGloss = max(landGloss, soaked * shingle * 0.6);
+          landSpark *= 1.0 - shingle;
+        }
         vec4 strata = mix(vec4(0.5), texture2D(landDetail, vec2((p.x - p.y) / 1900.0, (vLand.y + 0.16 * p.x + fold) / 310.0)), 1.0 - 0.6 * smoothstep(3000.0, 9000.0, landRange));
         vec3 stone = mix(vec3(0.085, 0.076, 0.066), vec3(0.25, 0.225, 0.195), strata.b * 0.6 + d1.b * 0.15 + d2.b * 0.25);
+        if (bare > 0.01) {
+          // Everything on a face is laid over the face itself, not looked down upon, so that nothing is drawn out.
+          vec4 f3 = landFace(vec2(170.0, 120.0), side);
+          vec4 f2 = landFace(vec2(41.0, 31.0), side);
+          vec4 f1 = landFace(vec2(9.7, 7.9), side);
+          vec4 f0 = mix(vec4(0.5), landFace(vec2(1.9, 1.6), side), 1.0 - smoothstep(30.0, 150.0, landRange));
+          // The same broken rock four times, from whole walls down to chips; what is too small to see drops out.
+          vec4 huge = landRock(vec2(530.0, 410.0), side, top, vec2(0.0));
+          vec4 wall = landRock(vec2(121.0, 97.0), side, top, vec2(0.13, 0.57));
+          vec4 block = landRock(vec2(27.0, 23.0), side, top, vec2(0.37, 0.81));
+          vec4 chip = landRock(vec2(5.3, 4.7), side, top, vec2(0.71, 0.29));
+          vec4 weigh = vec4(smoothstep(150.0, 900.0, landRange), 1.0 - 0.6 * smoothstep(1500.0, 5000.0, landRange), 1.0 - smoothstep(350.0, 1300.0, landRange), 1.0 - smoothstep(60.0, 240.0, landRange));
+          // Beds of harder and softer stone, bent a little.
+          float level = vLand.y + (f3.b - 0.5) * 22.0 + (f2.b - 0.5) * 3.0 + (p.x - p.y) * 0.035;
+          float beds = texture2D(landDetail, vec2(level / 83.0, 0.37)).b;
+          float thin = mix(0.5, texture2D(landDetail, vec2(level / 14.0, 0.71)).b, 1.0 - smoothstep(700.0, 2600.0, landRange));
+          float value = 0.5 + (beds - 0.5) * 1.05 + (thin - 0.5) * 0.45 + (f2.b - 0.5) * 0.2 + (f0.b - 0.5) * 0.15 + dot(vec4(huge.b, wall.b, block.b, chip.b) - 0.5, weigh * vec4(0.45, 0.5, 0.45, 0.35));
+          value = clamp(value, 0.0, 1.0);
+          float warmStone = smoothstep(0.35, 0.7, d4.b);
+          vec3 low = mix(vec3(0.085, 0.083, 0.08), vec3(0.12, 0.092, 0.07), warmStone);
+          vec3 high = mix(vec3(0.31, 0.305, 0.295), vec3(0.36, 0.3, 0.225), warmStone * 0.6 + beds * 0.3);
+          stone = mix(mix(low, high, value), stone, smoothstep(2500.0, 9000.0, landRange) * 0.5);
+          vec4 open = mix(vec4(1.0), vec4(huge.a, wall.a, block.a, chip.a) * 1.35, weigh * vec4(0.55, 0.6, 0.75, 0.6));
+          stone *= clamp(open.x * open.y * open.z * open.w, 0.12, 1.3);
+          stoneSlope += (huge.rg - 0.5) * 1.3 * weigh.x + (wall.rg - 0.5) * 1.7 * weigh.y + (block.rg - 0.5) * 1.6 * weigh.z + (chip.rg - 0.5) * 1.1 * weigh.w + (f0.rg - 0.5) * 0.4;
+          stone = mix(stone, stone * vec3(0.36, 0.33, 0.34), vCrag.y);
+          // Lichen, water that runs down, grass on the ledges.
+          float streak = landFace(vec2(6.5, 90.0), side).b;
+          stone *= 0.86 + 0.26 * smoothstep(0.3, 0.6, streak);
+          stone = mix(stone, vec3(0.3, 0.29, 0.17) * (0.6 + 0.8 * f0.b), 0.3 * smoothstep(0.6, 0.78, f1.b * 0.6 + f2.r * 0.4));
+          float ledge = smoothstep(0.42, 0.22, steep) * smoothstep(0.5, 0.66, f2.b * 0.5 + f1.b * 0.5) * (1.0 - vGrow.a) * smoothstep(7.0, 13.0, vLand.y);
+          stone = mix(stone, vec3(0.1, 0.125, 0.035) * (0.5 + f0.b), ledge * 0.55);
+          // Below the tide line rock is dark, slippery and green.
+          float tide = smoothstep(3.0, 0.9, vLand.y + (f1.b - 0.5) * 2.4);
+          stone = mix(stone, stone * vec3(0.4, 0.42, 0.36) + vec3(0.004, 0.012, 0.0), tide);
+          landGloss = max(landGloss * (1.0 - bare), tide * bare * 0.7);
+        }
         // Dark, not green: the rock of a volcano, in thin level layers of its own colours.
         float lava = smoothstep(0.1, 0.07, vColor.g) * smoothstep(-0.001, 0.0015, vColor.r - vColor.g);
         if (lava > 0.0) {
@@ -339,9 +449,9 @@ function groundMaterial(THREE, kit, { eye, holes }) {
           }
         #endif`)
       .replace('#include <normal_fragment_maps>', `
-        float rough = mix(0.16, 0.6, bare) * (1.0 - 0.6 * snow);
+        float rough = mix(0.16, 0.3, bare) * (1.0 - 0.6 * snow);
         vec2 bumps = (d1.rg - 0.5) * 0.55 * (1.0 - smoothstep(60.0, 500.0, landRange)) + (d2.rg - 0.5) * 0.7 + (d3.rg - 0.5) * 0.45 * bare + (d0.rg - 0.5) * 0.8 * (1.0 - sand) + (dd.rg - 0.5) * 0.8 * (1.0 - sand);
-        normal = normalize((viewMatrix * vec4(normalize(normalize(vUp) - vec3(bumps.x, 0.0, bumps.y) * rough - vec3(landSlope.x, 0.0, landSlope.y) * 0.5 * (1.0 - bare)), 0.0)).xyz);`);
+        normal = normalize((viewMatrix * vec4(normalize(normalize(vUp) - vec3(bumps.x, 0.0, bumps.y) * rough - vec3(landSlope.x, 0.0, landSlope.y) * 0.5 * (1.0 - bare) - mix(vec3(0.0, stoneSlope.y, 0.0) + stoneSlope.x * (side > 0.5 ? vec3(0.0, 0.0, 1.0) : vec3(1.0, 0.0, 0.0)), vec3(stoneSlope.x, 0.0, stoneSlope.y), top) * 0.62 * bare * (1.0 - snow)), 0.0)).xyz);`);
     // Hidden from clone(), which would try to write the textures out as text.
     Object.defineProperty(material.userData, 'shader', { value: shader, configurable: true });
   };
@@ -363,7 +473,15 @@ export function createGround(THREE, { scene, map, land, regions, quality = 'medi
   // ---------- Ground ----------
   const eye = { value: new THREE.Vector3() };
   const holes = { value: Array.from({ length: 4 }, () => new THREE.Vector4(1, 1, 0, 0)) };
-  const template = groundMaterial(THREE, kit, { eye, holes });
+  const cliff = kit.own(stoneMap(THREE));
+  const shingle = kit.own(stoneMap(THREE));
+  workers.ask('stone', {}, 1).then((made) => {
+    for (const [map, data] of [[cliff, made.rock], [shingle, made.shingle]]) {
+      map.image.data.set(data);
+      map.needsUpdate = true;
+    }
+  });
+  const template = groundMaterial(THREE, kit, { eye, holes, stone: cliff, shingle });
   // One material per size of square: the shader needs to know the size.
   const materials = new Map();
   const guests = regions.filter((r) => r.ground === 'shared');
@@ -416,7 +534,7 @@ export function createGround(THREE, { scene, map, land, regions, quality = 'medi
     entry.state = 'ready';
     if (data.empty) return;
     const g = new THREE.BufferGeometry();
-    for (const [name, width] of [['position', 3], ['normal', 3], ['color', 3], ['low', 1]]) g.setAttribute(name, new THREE.BufferAttribute(data[name], width));
+    for (const [name, width] of [['position', 3], ['normal', 3], ['color', 3], ['low', 1], ['crag', 2]]) g.setAttribute(name, new THREE.BufferAttribute(data[name], width));
     g.setAttribute('grow', new THREE.BufferAttribute(data.grow, 4, true));
     g.setIndex(index);
     g.computeBoundingSphere();
@@ -572,7 +690,7 @@ export function createGround(THREE, { scene, map, land, regions, quality = 'medi
     fetch: (x, z, count, step) => workers.ask('turf', { x, z, count, step }, step > 1 ? 3 : 2),
     sample: land.growth,
   });
-  const wilds = createWilds(THREE, kit, { land, quality });
+  const wilds = createWilds(THREE, kit, { land, quality, rock: cliff });
 
   // ---------- Standing stones at places still to be built ----------
   const random = createRandom(5);

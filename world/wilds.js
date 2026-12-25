@@ -16,11 +16,12 @@ const hash = (a, b, k) => {
 function shapes(THREE) {
   const r = createRandom(77);
   const bump = (v, size, seed) => Math.sin(v.x * size + seed) * Math.cos(v.y * size * 1.3 + seed * 2) * Math.sin(v.z * size * 0.9 - seed);
-  const rock = (seed, flat, edges) => {
+  const rock = (seed, flat, edges, fine = 9) => {
     const s = sculpt(THREE);
+    const r = createRandom(seed * 31);
     // Planes cut a ball down to a boulder, frost and wind rough it up.
     const cuts = Array.from({ length: edges }, () => new THREE.Vector4(...new THREE.Vector3(r.range(-1, 1), r.range(-0.7, 1), r.range(-1, 1)).normalize().toArray(), r.range(0.6, 0.86)));
-    const ball = new THREE.IcosahedronGeometry(1, 9);
+    const ball = new THREE.IcosahedronGeometry(1, fine);
     s.add(ball, '#ffffff', {
       scale: [1, flat, 0.85],
       shape: (v) => {
@@ -31,6 +32,11 @@ function shapes(THREE) {
         return v.multiplyScalar(1 + 0.05 * bump(v, 4, seed) + 0.028 * bump(v, 11, seed + 3) + 0.014 * bump(v, 27, seed + 5));
       },
     });
+    return s.build();
+  };
+  const pebble = () => {
+    const s = sculpt(THREE);
+    s.add(new THREE.IcosahedronGeometry(1, 2), '#ffffff', { scale: [1, 0.62, 0.8], shape: (v) => v.multiplyScalar(1 + 0.12 * bump(v, 2.3, 2)) });
     return s.build();
   };
   const cactus = () => {
@@ -132,26 +138,34 @@ function shapes(THREE) {
     }
     return s.build();
   };
-  return { rockA: rock(1, 0.72, 9), rockB: rock(4, 0.5, 7), rockC: rock(8, 1.15, 12), cactus: cactus(), barrel: barrel(), pear: pear(), agave: agave(), bones: bones(), log: log(), stump: stump(), ice: ice() };
+  return { rockA: rock(1, 0.72, 9), rockB: rock(4, 0.5, 7), rockC: rock(8, 1.15, 12), pebble: pebble(), rockAfar: rock(1, 0.72, 9, 3), rockBfar: rock(4, 0.5, 7, 3), rockCfar: rock(8, 1.15, 12, 3), cactus: cactus(), barrel: barrel(), pear: pear(), agave: agave(), bones: bones(), log: log(), stump: stump(), ice: ice() };
 }
 
 /** Stone, wood and hide: fine relief worked out on the spot, snow on top and sand or moss at the foot. */
-function wildMaterial(THREE, kit, { stone = false, roughness = 0.92, relief = 1 } = {}) {
+function wildMaterial(THREE, kit, { stone = null, roughness = 0.92, relief = 1 } = {}) {
   const material = kit.material({ color: 0xffffff, vertexColors: true, roughness, side: stone ? THREE.FrontSide : THREE.DoubleSide });
   material.onBeforeCompile = (shader) => {
+    if (stone) shader.uniforms.wildStone = { value: stone };
     shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', '#include <common>\nvarying vec3 vWild;\nvarying vec2 vCover;')
+      .replace('#include <common>', '#include <common>\nvarying vec3 vWild;\nvarying vec2 vCover;\nvarying vec3 vFacing;\nvarying mat3 vTurn;\nvarying float vAbove;')
       .replace('#include <color_vertex>', `
         float load = floor(instanceColor.r / 10.0);
         vColor = color * vec3(instanceColor.r - load * 10.0, instanceColor.gb);
         vCover.x = load * 0.1;`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>
         vWild = position * vec3(length(instanceMatrix[0].xyz), length(instanceMatrix[1].xyz), length(instanceMatrix[2].xyz)) + fract(instanceMatrix[3].xyz * 0.13) * 9.0;
-        vCover.y = normalize(mat3(instanceMatrix) * normal).y;`);
+        vCover.y = normalize(mat3(instanceMatrix) * normal).y;
+        vFacing = normal;
+        vTurn = mat3(viewMatrix) * mat3(normalize(instanceMatrix[0].xyz), normalize(instanceMatrix[1].xyz), normalize(instanceMatrix[2].xyz));
+        vAbove = (instanceMatrix * vec4(position, 1.0)).y;`);
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', `#include <common>
         varying vec3 vWild;
         varying vec2 vCover;
+        varying vec3 vFacing;
+        varying mat3 vTurn;
+        varying float vAbove;
+        uniform sampler2D wildStone;
         float wildHash(vec3 p) { p = fract(p * vec3(0.1031, 0.103, 0.0973)); p += dot(p, p.yxz + 33.33); return fract((p.x + p.y) * p.z); }
         float wildNoise(vec3 p) {
           vec3 i = floor(p), f = fract(p);
@@ -165,26 +179,39 @@ function wildMaterial(THREE, kit, { stone = false, roughness = 0.92, relief = 1 
         float broad = wildNoise(vWild * 1.7), fineGrain = wildNoise(vWild * 8.0), dustGrain = wildNear > 0.0 ? wildNoise(vWild * 31.0) : 0.5;
         float relief = broad * 0.55 + fineGrain * 0.3 + dustGrain * 0.15;
         ${stone ? `
-          float layers = wildNoise(vec3(vWild.xz * 0.6, vWild.y * 7.0));
-          diffuseColor.rgb *= (0.5 + 0.75 * relief) * (0.82 + 0.36 * layers);
-          // Cracks, lichen and moss.
-          float crack = smoothstep(0.035, 0.0, abs(wildNoise(vWild * 2.3 + 4.0) - 0.5)) * wildNear;
-          diffuseColor.rgb *= 1.0 - 0.55 * crack;
-          float lichen = smoothstep(0.64, 0.7, wildNoise(vWild * 3.3)) * 0.35;
-          diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(1.5, 1.55, 1.25), lichen);` : 'diffuseColor.rgb *= 0.72 + 0.56 * relief;'}
+          // The broken rock of the cliffs, laid over each stone from three sides and at two sizes.
+          vec3 sides = pow(abs(normalize(vFacing)), vec3(5.0));
+          sides /= sides.x + sides.y + sides.z;
+          vec4 ax = texture2D(wildStone, vWild.zy / 5.1), ay = texture2D(wildStone, vWild.xz / 5.1), az = texture2D(wildStone, vWild.xy / 5.1);
+          vec4 bx = texture2D(wildStone, vWild.zy / 1.3 + 0.4), by = texture2D(wildStone, vWild.xz / 1.3 + 0.4), bz = texture2D(wildStone, vWild.xy / 1.3 + 0.4);
+          float closer = 1.0 - smoothstep(12.0, 50.0, wildRange);
+          vec4 wide = ax * sides.x + ay * sides.y + az * sides.z;
+          vec4 small = bx * sides.x + by * sides.y + bz * sides.z;
+          vec3 broken = vec3(ay.r - 0.5, 0.0, ay.g - 0.5) * sides.y + vec3(0.0, ax.g - 0.5, ax.r - 0.5) * sides.x + vec3(az.rg - 0.5, 0.0) * sides.z;
+          broken += (vec3(by.r - 0.5, 0.0, by.g - 0.5) * sides.y + vec3(0.0, bx.g - 0.5, bx.r - 0.5) * sides.x + vec3(bz.rg - 0.5, 0.0) * sides.z) * 0.6 * closer;
+          diffuseColor.rgb *= (0.62 + 0.5 * relief) * (0.62 + 0.76 * wide.b) * mix(1.0, 0.8 + 0.4 * small.b, closer) * min(1.15, wide.a * 1.4) * mix(1.0, min(1.1, small.a * 1.4), closer * 0.7);
+          float lichen = smoothstep(0.62, 0.7, wildNoise(vWild * 3.3) * 0.7 + fineGrain * 0.3) * 0.4 * smoothstep(2.0, 4.0, vAbove);
+          diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(1.5, 1.55, 1.2), lichen);
+          // By the water: dark and slippery with weed, a pale band of barnacles above it.
+          float soaked = smoothstep(1.7, 0.7, vAbove + (broad - 0.5) * 1.1);
+          float barnacle = smoothstep(0.55, 0.7, fineGrain) * smoothstep(0.6, 0.0, abs(vAbove - 1.5 - (broad - 0.5))) * closer;
+          diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.45, 0.48, 0.38) + vec3(0.002, 0.008, 0.0), soaked);
+          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.42, 0.4, 0.35), barnacle * 0.6);` : 'diffuseColor.rgb *= 0.72 + 0.56 * relief;'}
         float covered = vCover.x * smoothstep(0.25, 0.6, vCover.y + (relief - 0.5) * 0.5);
         diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.8, 0.85, 0.92), covered);`)
+      .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>${stone ? '\nroughnessFactor = mix(roughnessFactor, 0.3, soaked * 0.8);' : ''}`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+        ${stone ? 'normal = normalize(normal - vTurn * broken * 1.5 * (1.0 - covered));' : ''}
         {
           // Relief from the way the grain changes across the picture.
           vec3 across = dFdx(-vViewPosition), down = dFdy(-vViewPosition);
-          float height = relief * ${(0.16 * relief).toFixed(3)} * wildNear * (1.0 - covered);
+          float height = relief * ${((stone ? 0.07 : 0.16) * relief).toFixed(3)} * wildNear * (1.0 - covered);
           vec3 r1 = cross(down, normal), r2 = cross(normal, across);
           float area = dot(across, r1);
           normal = normalize(abs(area) * normal - sign(area) * (dFdx(height) * r1 + dFdy(height) * r2));
         }`);
   };
-  material.customProgramCacheKey = () => `wild|${stone}|${relief}`;
+  material.customProgramCacheKey = () => `wild|${Boolean(stone)}|${relief}`;
   return material;
 }
 
@@ -278,18 +305,18 @@ function createAir(THREE, kit, count) {
   };
 }
 
-export function createWilds(THREE, kit, { land, quality = 'medium' }) {
+export function createWilds(THREE, kit, { land, quality = 'medium', rock }) {
   const REACH = { low: 90, medium: 170, high: 240, extreme: 300 }[quality] ?? 170;
   const SPACING = 6.5;
   const made = shapes(THREE);
   const { pool, ...pools } = createPools(THREE, kit);
-  const stone = wildMaterial(THREE, kit, { stone: true });
+  const stone = wildMaterial(THREE, kit, { stone: rock });
   const growing = wildMaterial(THREE, kit, { relief: 0.4 });
   const frozen = wildMaterial(THREE, kit, { roughness: 0.14, relief: 0.35 });
   const cap = { low: 0.4, medium: 0.8, high: 1, extreme: 1.3 }[quality] ?? 0.8;
-  const things = Object.fromEntries(Object.entries(made).map(([name, geometry]) => [name, pool(kit.own(geometry), name.startsWith('rock') ? stone : name === 'ice' ? frozen : growing, Math.round((name.startsWith('rock') ? 420 : 160) * cap), true)]));
+  const things = Object.fromEntries(Object.entries(made).map(([name, geometry]) => [name, pool(kit.own(geometry), name.startsWith('rock') || name === 'pebble' ? stone : name === 'ice' ? frozen : growing, Math.round((name === 'pebble' ? 2600 : name.endsWith('far') ? 1100 : name.startsWith('rock') ? 420 : 160) * cap), true)]));
   const STONES = ['rockA', 'rockB', 'rockC'];
-  const tones = Object.fromEntries(Object.entries({ grey: '#8c877d', red: '#a5714a', pale: '#c0a37c', cold: '#76797d', plain: '#ffffff' }).map(([k, v]) => [k, new THREE.Color(v)]));
+  const tones = { drift: new THREE.Color(2.6, 2.7, 2.8), ...Object.fromEntries(Object.entries({ grey: '#8c877d', red: '#a5714a', rust: '#8a786b', burnt: '#57525a', pale: '#c0a37c', cold: '#76797d', plain: '#ffffff' }).map(([k, v]) => [k, new THREE.Color(v)])) };
 
   const m = new THREE.Matrix4();
   const q = new THREE.Quaternion();
@@ -297,7 +324,8 @@ export function createWilds(THREE, kit, { land, quality = 'medium' }) {
   const at = new THREE.Vector3();
   const size = new THREE.Vector3();
   function put(name, x, y, z, s, a, b, tone, snow, lean = 0) {
-    const to = things[name];
+    // Small and distant stones make do with a rough shape.
+    const to = things[name.startsWith('rock') && Math.hypot(x - viewer.x, z - viewer.z) > 25 + 30 * s ? `${name}far` : name];
     if (to.count >= to.capacity) return;
     const n = to.count++;
     m.compose(at.set(x, y, z), q.setFromEuler(turn.set((b - 0.5) * lean, a * 6.28, (a - 0.5) * lean)), size.set(s * (0.85 + 0.3 * b), s * (0.8 + 0.4 * a), s));
@@ -306,8 +334,63 @@ export function createWilds(THREE, kit, { land, quality = 'medium' }) {
     to.color.set([withSnow(tone.r * shade, snow), tone.g * shade, tone.b * shade], n * 3);
   }
 
+  const viewer = { x: 0, z: 0 };
+  const SHORE = 7.5;
+  /** Boulders at the foot of cliffs and in the surf, driftwood on the beaches. */
+  function* strand(cx, cz) {
+    const n = Math.ceil(REACH / SHORE);
+    const [ix, iz] = [Math.round(cx / SHORE), Math.round(cz / SHORE)];
+    for (let i = ix - n; i <= ix + n; i++) {
+      yield;
+      for (let j = iz - n; j <= iz + n; j++) {
+        const dice = hash(i, j, 31);
+        if (dice > 0.62) continue;
+        const x = (i + hash(i, j, 32)) * SHORE;
+        const z = (j + hash(i, j, 33)) * SHORE;
+        if (Math.hypot(x - cx, z - cz) > REACH) continue;
+        const y = land.getHeight(x, z);
+        if (y < -5 || y > 75) continue;
+        const [s, a, b, pick] = [hash(i, j, 34), hash(i, j, 35), hash(i, j, 36), hash(i, j, 37)];
+        const crag = land.rocky(x, z);
+        const kind = STONES[Math.floor(pick * 3)];
+        const snow = Math.min(1, Math.max(0, (0.2 - land.warmth(x, z, Math.max(0, y))) / 0.07)) * (y > 1.5 ? 1 : 0);
+        if (crag > 0.25) {
+          const slope = Math.hypot(land.getHeight(x + 2, z) - y, land.getHeight(x, z + 2) - y) / 2;
+          const tone = land.ashen(x, z) > 0.5 ? tones.burnt : tones.grey;
+          // They lie in heaps, not evenly.
+          const heap = 0.35 + 0.65 * Math.max(0, Math.sin(x / 23 + Math.sin(z / 31) * 2) * Math.cos(z / 27 + Math.sin(x / 19) * 2));
+          if (y < 5 && slope < 1) {
+            if (dice < 0.6 * crag * heap) put(kind, x, y + 0.1, z, 0.5 + 3.4 * s ** 3, a, b, tone, snow, 0.7);
+          }
+        } else if (y > 0.5 && y < 3.6) {
+          if (dice < 0.012) put('log', x, y - 0.12, z, 0.5 + 0.7 * s, a, b, tones.drift, snow, 0.12);
+          else if (dice < 0.045) put(kind, x, y, z, 0.2 + 0.9 * s ** 3, a, b, land.ashen(x, z) > 0.5 ? tones.burnt : tones.grey, snow, 0.5);
+        }
+      }
+    }
+  }
+  /** Stones as large as a fist or a head, close to the camera only. */
+  function* shingle(cx, cz) {
+    const STEP = 1.5;
+    const n = 36;
+    const [ix, iz] = [Math.round(cx / STEP), Math.round(cz / STEP)];
+    for (let i = ix - n; i <= ix + n; i++) {
+      if (i % 6 === 0) yield;
+      for (let j = iz - n; j <= iz + n; j++) {
+        const dice = hash(i, j, 41);
+        const [x, z] = [(i + hash(i, j, 42)) * STEP, (j + hash(i, j, 43)) * STEP];
+        if (Math.hypot(x - cx, z - cz) > n * STEP || dice > 0.8) continue;
+        const y = land.getHeight(x, z);
+        if (y < -1.5 || y > 6 || dice > 0.8 * land.rocky(x, z)) continue;
+        const s = hash(i, j, 44);
+        put('pebble', x, y + 0.02, z, 0.09 + 0.42 * s ** 3, hash(i, j, 45), hash(i, j, 46), land.ashen(x, z) > 0.5 ? tones.burnt : (s * 7) % 1 < 0.3 ? tones.rust : tones.grey, 0, 0.5);
+      }
+    }
+  }
   const spot = {};
   function* sow(cx, cz) {
+    yield* shingle(viewer.x, viewer.z);
+    yield* strand(cx, cz);
     const n = Math.ceil(REACH / SPACING);
     const [ix, iz] = [Math.round(cx / SPACING), Math.round(cz / SPACING)];
     for (let i = ix - n; i <= ix + n; i++) {
@@ -330,7 +413,7 @@ export function createWilds(THREE, kit, { land, quality = 'medium' }) {
         const rocky = 0.012 + 0.09 * rubble * rubble + 0.12 * Math.min(1, slope * 2);
         if (roll < rocky * (1 - 0.95 * farm)) {
           const big = 0.35 + 2.3 * s ** 4 + (sand > 0.5 ? 0.5 * s : 0);
-          put(STONES[Math.floor(pick * 3)], x, y + big * 0.12, z, big, a, b, sand > 0.4 ? (pick < 0.5 ? tones.red : tones.pale) : snow > 0.3 ? tones.cold : tones.grey, snow > 0.25 ? Math.min(1, snow * 1.4) : 0, 0.5);
+          put(STONES[Math.floor(pick * 3)], x, y + big * 0.12, z, big, a, b, sand > 0.4 ? (pick < 0.5 ? tones.red : tones.pale) : snow > 0.3 ? tones.cold : land.ashen(x, z) > 0.5 ? tones.burnt : tones.grey, snow > 0.25 ? Math.min(1, snow * 1.4) : 0, 0.5);
           continue;
         }
         const rest = (roll - rocky) / 0.3;
@@ -388,6 +471,7 @@ export function createWilds(THREE, kit, { land, quality = 'medium' }) {
       if (pools.busy() && moved < REACH) return pools.step(1);
       if (last.on && moved < REACH * 0.09) return;
       const now = moved > REACH;
+      Object.assign(viewer, { x, z });
       Object.assign(last, { x: cx, z: cz, on });
       pools.start(sow(cx, cz), { now });
     },

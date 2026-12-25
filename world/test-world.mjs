@@ -43,7 +43,8 @@ for (const { origin, half_size, id } of world.regions) {
   for (let i = 0; i < 400; i++) {
     const along = (i / 400) * 2 - 1;
     for (const [x, z, dx, dz] of [[along * half_size[0], half_size[1], 0, 1], [along * half_size[0], -half_size[1], 0, -1], [half_size[0], along * half_size[1], 1, 0], [-half_size[0], along * half_size[1], -1, 0]]) {
-      const [inside, outside] = [-0.5, 0.5].map((d) => land.getHeight(origin[0] + x + dx * d, origin[1] + z + dz * d));
+      // Close together: a cliff may cross the border, a step may not.
+      const [inside, outside] = [-0.02, 0.02].map((d) => land.getHeight(origin[0] + x + dx * d, origin[1] + z + dz * d));
       if (inside > 0 === outside > 0) assert.ok(Math.abs(inside - outside) < 1.5, `${id} joins the land at ${x}, ${z}`);
     }
   }

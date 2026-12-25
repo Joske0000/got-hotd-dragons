@@ -40,7 +40,8 @@ The wings beat faster when speeding up or climbing, and slower or not at all whe
 | `ground.js` | draws the land round the camera: ground, trees, grass, standing stones, and the coast map for the sea |
 | `view.js` | draws each picture off screen first and hands a copy of its colours and depth to the water |
 | `water.js` | sea, lakes and rivers: moving waves, the bed seen through the water, reflections, foam (`kings-landing/01-terrain/sea.js` is the simpler sea of the city's own viewer) |
-| `wilds.js` | boulders, logs, cacti, bones and ice round the camera; falling snow, blowing sand, pollen and leaves in the air |
+| `stone.js` | the pictures of broken rock and of surf-worn stones that cover cliffs, boulders and shingle beaches |
+| `wilds.js` | boulders, stones and driftwood on the shore, logs, cacti, bones and ice round the camera; falling snow, blowing sand, pollen and leaves in the air |
 | `atlas.js` | world map, travel and the small map in the corner |
 | `regions/` | new regions, one folder each |
 | `regions/cinderhold/` | volcanic island fortress: `terrain.js` ground, `cliffs.js` basalt columns, `fortress.js` castle, `harbour.js` village and boats, `volcano.js` lava and smoke, `effects.js` shaders, `life.js` people, stalls, sheep and stone dragons, `shapes.js` hexagons |

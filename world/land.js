@@ -228,6 +228,47 @@ export function createLand(map, seats = []) {
     return tall * (27 * wave(430, 0.95, 3) * (0.55 + 0.45 * noise(wide / 520, run / 900) + 0.25) + 4.5 * wave(96, 0.8, 17)) * 0.9;
   }
 
+  /** 0..1, how rocky the coast is: cliffs, shingle and stacks where it is 1, sand where it is 0. */
+  const rocky = (x, z) => smooth(0.02, 0.3, noise(x / 5200 + 3, z / 5200));
+  /** 0..1, how close a volcano is, between `from` and `to` times its width; the rock of its whole island is dark. */
+  const ashen = (x, z, from = 1.9, to = 2.4) => {
+    let v = 0;
+    for (const { at, width_km } of map.volcanoes) v = Math.max(v, 1 - smooth(from, to, Math.hypot(x - at[0] * KM, z - at[1] * KM) / (width_km * KM)));
+    return v;
+  };
+  const roll = (a, b, k) => {
+    const v = Math.sin(a * 127.1 + b * 311.7 + k * 74.7 + map.seed) * 43758.5453;
+    return v - Math.floor(v);
+  };
+  /** Height of the cliffs above the beach `inland` metres from the shore: coves and buttresses, with ledges in them. */
+  function cliffs(x, z, inland, much) {
+    const edge = inland + 44 * noise(x / 150, z / 150) + 20 * noise(x / 52 + 5, z / 52) + 8 * (1 - 2 * Math.abs(noise(x / 21, z / 21 + 9)));
+    const t = Math.min(1, Math.max(0, (edge - 16) / (30 + 16 * noise(x / 200, z / 200 + 31)))) * smooth(0, 5, inland);
+    if (t === 0) return 0;
+    const tall = 42 * (0.85 + 0.75 * noise(x / 520 + 11, z / 520)) * much;
+    if (t === 1) return tall;
+    // Hard layers stand out as ledges, at heights that wander along the coast.
+    const at = t * 3.4 + 0.7 * noise(x / 120, z / 120 + 17);
+    const step = Math.floor(at);
+    const ledged = (step + smooth(0.12, 0.78, at - step) - 0.7 * noise(x / 120, z / 120 + 17)) / 3.4;
+    return tall * Math.min(1, Math.max(0, mix(t, ledged, 0.75 * smooth(0, 0.12, t) * smooth(1, 0.88, t))));
+  }
+  /** Rocks that the sea has cut off from a rocky coast; `bed` is the height of the sea floor there. */
+  let standing = true;
+  function stacks(x, z, inland, bed, much) {
+    if (!standing || much < 0.35 || inland > -10 || inland < -130) return bed;
+    const SIZE = 74;
+    const [i, j] = [Math.floor(x / SIZE), Math.floor(z / SIZE)];
+    if (roll(i, j, 1) > 0.4 * much) return bed;
+    const r = 4 + 9 * roll(i, j, 2) ** 1.6;
+    const [dx, dz] = [x - (i + 0.3 + 0.4 * roll(i, j, 3)) * SIZE, z - (j + 0.3 + 0.4 * roll(i, j, 4)) * SIZE];
+    const d = Math.hypot(dx * (0.8 + 0.5 * roll(i, j, 5)), dz) + 2.6 * noise(x / 9, z / 9) + 1.1 * noise(x / 3.7, z / 3.7);
+    if (d > r * 1.7) return bed;
+    const top = (r * (0.8 + 1.7 * roll(i, j, 6)) + 2 * noise(x / 6, z / 6 + 40)) * smooth(-10, -24, inland) * smooth(-130, -100, inland);
+    return Math.max(bed, mix(bed, top, 0.85 * smooth(r * 1.12, r * 0.62, d) + 0.15 * smooth(r * 1.7, r, d)));
+  }
+  const ridge = (x, z) => (1 - Math.min(1, Math.abs(noise(x, z)))) ** 2 - 0.45;
+
   /** The open land, before building sites and regions are set into it. */
   function shape(x, z, wild) {
     const bend = 0.12 + 0.88 * wild;
@@ -235,11 +276,19 @@ export function createLand(map, seats = []) {
     const wz = z + (noise(x / 5200 + 31, z / 5200) * 1500 + noise(x / 1700, z / 1700 + 23) * 520 + noise(x / 520 + 13, z / 520) * 110) * bend;
     readFields(wx, wz);
     const [inland, mountain] = field;
-    if (inland <= 0) return Math.max(-45, inland * 0.07);
-    const cliff = 42 * smooth(0.02, 0.3, noise(x / 5200 + 3, z / 5200)) * smooth(4, 75, inland) * wild;
+    const much = inland > -140 ? rocky(x, z) * wild : 0;
+    // Off a rocky coast the water is deep sooner.
+    if (inland <= 0) return stacks(x, z, inland, Math.max(-45, inland * (0.07 + 0.07 * much * smooth(0, -60, inland))), much);
+    const cliff = much > 0 ? cliffs(x, z, inland, much) : 0;
     const rolling = (30 + 45 * smooth(-0.3, 0.6, noise(x / 9000, z / 9000 + 40))) * (layers(x / 2300, z / 2300, 5) + 0.5) * smooth(60, 1700, inland);
     let h = 3 * smooth(0, 60, inland) + 7 * smooth(60, 900, inland) + 16 * smooth(800, 7000, inland) + cliff + rolling * (0.12 + 0.88 * wild);
-    if (mountain > 1) h += mountain * smooth(100, 2600, inland) * (0.22 + 0.95 * ridges(x / 3600, z / 3600));
+    if (mountain > 1) {
+      const rise = mountain * smooth(100, 2600, inland) * (0.22 + 0.95 * ridges(x / 3600, z / 3600));
+      h += rise;
+      // High up frost has broken the slopes into ribs and gullies.
+      const broken = smooth(170, 620, rise) * wild;
+      if (broken > 0) h += broken * (115 * ridge(x / 640 + 3, z / 640) + 46 * ridge(x / 210, z / 210 + 8) + 15 * ridge(x / 71 + 5, z / 71));
+    }
     if (field[3] > 0.05) h += field[3] * smooth(200, 1200, inland) * dunes(x, z);
     for (const { at, width_km, height, crater } of map.volcanoes) {
       const d = Math.hypot(wx - at[0] * KM, wz - at[1] * KM);
@@ -298,7 +347,7 @@ export function createLand(map, seats = []) {
   const warmth = (x, z, h) => belt(z) + noise(x / 7000, z / 7000 + 60) * 0.05 - Math.max(0, h) / 5200;
 
   const TONES = Object.fromEntries(
-    Object.entries({ meadow: '#5c7036', lush: '#4b6730', heath: '#7d7650', tundra: '#7b7a62', dry: '#9a8a52', sand: '#c2a26c', beach: '#a8946c', floor: '#38481f', firs: '#2c3a26', ash: '#4a4541', bed: '#a69a78', weed: '#3f4a33', reed: '#5f6336' }).map(([k, v]) => [
+    Object.entries({ meadow: '#5c7036', lush: '#4b6730', heath: '#7d7650', tundra: '#7b7a62', dry: '#9a8a52', sand: '#c2a26c', beach: '#a8946c', floor: '#38481f', firs: '#2c3a26', ash: '#4a4541', bed: '#a69a78', shingle: '#7b756b', weed: '#3f4a33', reed: '#5f6336' }).map(([k, v]) => [
       k,
       // sRGB to linear, as THREE.Color would do it.
       [1, 3, 5].map((i) => {
@@ -349,8 +398,11 @@ export function createLand(map, seats = []) {
     out.farm = farm * (1 - out.wood);
     blend(out, TONES.floor, out.wood * 0.85);
     blend(out, TONES.firs, out.wood * 0.85 * smooth(0.47, 0.37, warm));
-    for (const { at, width_km } of map.volcanoes) blend(out, TONES.ash, 1 - smooth(0.7, 1.15, Math.hypot(x - at[0] * KM, z - at[1] * KM) / (width_km * KM)));
-    blend(out, TONES.beach, smooth(4.5, 2.2, h + patch * 2) * (1 - wet));
+    out.ashen = ashen(x, z);
+    blend(out, TONES.ash, ashen(x, z, 0.7, 1.15));
+    out.crag = rocky(x, z) * wildness();
+    blend(out, TONES.beach, smooth(4.5, 2.2, h + patch * 2) * (1 - wet) * (1 - out.crag));
+    blend(out, TONES.shingle, smooth(7, 3.5, h + patch * 2) * (1 - wet) * out.crag * 0.9);
     blend(out, TONES.bed, smooth(0.5, -3, h));
     // Beds of weed darken the bottom here and there.
     if (h < -1.5) blend(out, TONES.weed, 0.8 * smooth(0.02, 0.2, noise(x / 46, z / 46 + 31) + 0.5 * noise(x / 13, z / 13 + 7)) * smooth(-1.5, -4, h));
@@ -505,6 +557,8 @@ export function createLand(map, seats = []) {
       out.flowers *= 1 - 0.7 * cold;
       out.scrub = Math.max(out.scrub, 0.045 * cold * smooth(0, 0.5, patch));
     }
+    // Between the stones of a rocky shore there is little soil.
+    if (h < 8) out.dense *= 1 - soil.crag * smooth(8, 4.5, h) * 0.9;
     if (h < 5) {
       const bank = smooth(5, 3, h) * (1 - sand);
       // Reeds in fresh water, marram grass on the beach.
@@ -541,5 +595,14 @@ export function createLand(map, seats = []) {
     return true;
   }
 
-  return { getHeight, describe, warmth, trees, growth, toRiver, sites, half: HALF, isWater: (x, z) => getHeight(x, z) < 0 };
+  /** Runs `work` on a land without rocks in the sea: breakers follow the coast, not every rock. */
+  function withoutStacks(work) {
+    standing = false;
+    try {
+      return work();
+    } finally {
+      standing = true;
+    }
+  }
+  return { getHeight, withoutStacks, describe, ashen, rocky: (x, z) => (findSeat(x, z), seatAt.distance === 0 && !guest() ? 0 : rocky(x, z) * wildness()), warmth, trees, growth, toRiver, sites, half: HALF, isWater: (x, z) => getHeight(x, z) < 0 };
 }

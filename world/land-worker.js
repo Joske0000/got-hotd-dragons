@@ -2,6 +2,7 @@
 // of the distance to the coast that the sea needs, and the picture for the world map.
 import { packSoil } from '../kings-landing/shared/grass.js';
 import { createLand } from './land.js';
+import { shingleData, stoneData } from './stone.js';
 
 let land = null;
 
@@ -23,6 +24,7 @@ const jobs = {
     const color = new Float32Array(total * 3);
     const low = new Float32Array(total);
     const grow = new Uint8Array(total * 4);
+    const crag = new Float32Array(total * 2);
     const spot = {};
     const h = (i, j) => heights[(j + 1) * n + i + 1];
     for (let j = 0, k = 0; j < side; j++) {
@@ -36,6 +38,8 @@ const jobs = {
         land.describe(x + i * step, z + j * step, y, spot);
         color.set([spot.r, spot.g, spot.b], k * 3);
         grow.set([spot.snow * 255, spot.wood * 255, spot.farm * 255, spot.sand * 255], k * 4);
+        crag[k * 2] = spot.crag;
+        crag[k * 2 + 1] = spot.ashen;
         // The height this point has on the next coarser grid; the shader slides between the two.
         low[k] = i % 2 && j % 2 ? (h(i + 1, j - 1) + h(i - 1, j + 1)) / 2 : i % 2 ? (h(i - 1, j) + h(i + 1, j)) / 2 : j % 2 ? (h(i, j - 1) + h(i, j + 1)) / 2 : y;
       }
@@ -48,10 +52,11 @@ const jobs = {
         normal.set(normal.subarray(from * 3, from * 3 + 3), k * 3);
         color.set(color.subarray(from * 3, from * 3 + 3), k * 3);
         grow.set(grow.subarray(from * 4, from * 4 + 4), k * 4);
+        crag.set(crag.subarray(from * 2, from * 2 + 2), k * 2);
         low[k] = low[from] - drop;
       }
     }
-    return [{ position, normal, color, low, grow, highest }, [position, normal, color, low, grow]];
+    return [{ position, normal, color, low, grow, crag, highest }, [position, normal, color, low, grow, crag]];
   },
 
   trees({ x, z, size }) {
@@ -79,7 +84,9 @@ const jobs = {
     const step = size / count;
     const total = count * count;
     const heights = new Float32Array(total);
-    for (let j = 0, n = 0; j < count; j++) for (let i = 0; i < count; i++, n++) heights[n] = land.getHeight(x + (i + 0.5) * step, z + (j + 0.5) * step);
+    land.withoutStacks(() => {
+      for (let j = 0, n = 0; j < count; j++) for (let i = 0; i < count; i++, n++) heights[n] = land.getHeight(x + (i + 0.5) * step, z + (j + 0.5) * step);
+    });
     // Every point passes on the nearest piece of shoreline it knows of, which gives smooth, exact distances.
     const px = new Float32Array(total).fill(1e6);
     const pz = new Float32Array(total).fill(1e6);
@@ -131,6 +138,11 @@ const jobs = {
       }
     }
     return [{ data }, [data]];
+  },
+
+  stone() {
+    const [rock, shingle] = [stoneData(), shingleData()];
+    return [{ rock, shingle }, [rock, shingle]];
   },
 
   /** The whole world from above, as pixels for a canvas. */
