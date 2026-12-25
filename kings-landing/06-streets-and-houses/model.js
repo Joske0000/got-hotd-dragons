@@ -5,7 +5,7 @@ export function createModule(THREE, { layout, terrain, quality = 'medium', seed 
   const random = createRandom(seed);
   const ring = layout.walls.segments[0];
   const marks = layout.landmarks;
-  const TILE = 750;
+  const TILE = 1500;
 
   function segmentDistance(x, z, [ax, az], [bx, bz]) {
     const dx = bx - ax;
@@ -227,9 +227,9 @@ export function createModule(THREE, { layout, terrain, quality = 'medium', seed 
 
   // ---------- Main streets ----------
   const paving = kit.material({ color: '#b39b78', map: kit.blocks(10, 10) });
+  const p = [];
+  const u = [];
   for (const street of layout.streets) {
-    const p = [];
-    const u = [];
     walk(street.points, 12, ({ x, z, dx, dz, length }) => {
       const corner = (along, side) => {
         const px = x + dx * along - dz * side;
@@ -240,9 +240,8 @@ export function createModule(THREE, { layout, terrain, quality = 'medium', seed 
       const a = length / 2 + 0.5;
       quad(p, u, corner(-a, h), corner(a, h), corner(a, -h), corner(-a, -h));
     });
-    const mesh = kit.mesh(geometry(p, u), paving);
-    mesh.castShadow = false;
   }
+  kit.mesh(geometry(p, u), paving).castShadow = false;
 
   return kit.finish({ houseCount: houses });
 }

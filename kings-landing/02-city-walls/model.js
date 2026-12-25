@@ -72,11 +72,11 @@ export function createModule(THREE, { layout, terrain, gatesOpen = true, seed = 
     walk(line, 10, ({ x, z, dx, dz, length, ry }) => {
       if (nearGate(x, z, 21)) return;
       const g = ground(x, z);
-      kit.add(kit.box, stone, { x, y: g - 6, z, sx: length + 0.6, sy: height + 6, sz: thickness, ry, tile: 1500 });
-      kit.add(kit.box, trim, { x, y: g + height, z, sx: length + 0.6, sy: 0.7, sz: thickness + 1.4, ry, tile: 1500 });
+      kit.add(kit.box, stone, { x, y: g - 6, z, sx: length + 0.6, sy: height + 6, sz: thickness, ry, tile: 2000 });
+      kit.add(kit.box, trim, { x, y: g + height, z, sx: length + 0.6, sy: 0.7, sz: thickness + 1.4, ry, tile: 2000 });
       for (const side of [-1, 1]) {
         for (const o of [-length / 4, length / 4]) {
-          kit.add(kit.box, trim, { x: x + dx * o - dz * side * (thickness / 2 + 0.2), y: g + height + 0.7, z: z + dz * o + dx * side * (thickness / 2 + 0.2), sx: length / 4, sy: 1.6, sz: 0.8, ry, tile: 1500 });
+          kit.add(kit.box, trim, { x: x + dx * o - dz * side * (thickness / 2 + 0.2), y: g + height + 0.7, z: z + dz * o + dx * side * (thickness / 2 + 0.2), sx: length / 4, sy: 1.6, sz: 0.8, ry, tile: 2000 });
         }
       }
     });
@@ -97,34 +97,30 @@ export function createModule(THREE, { layout, terrain, gatesOpen = true, seed = 
     }
   }
 
+  // Gate parts go through kit.add, so all seven gatehouses share one draw call per geometry and material.
+  const shape = new THREE.Shape();
+  shape.moveTo(-9, 0).lineTo(-5, 0).lineTo(-5, 7).absarc(0, 7, 5, Math.PI, 0, true).lineTo(5, 0).lineTo(9, 0).lineTo(9, 28).lineTo(-9, 28).closePath();
+  const middle = kit.own(new THREE.ExtrudeGeometry(shape, { depth: 16, bevelEnabled: false }));
+  middle.translate(0, 0, -8);
+  const uv = middle.attributes.uv;
+  for (let k = 0; k < uv.count; k++) uv.setXY(k, uv.getX(k) / 18, uv.getY(k) / 28);
+
+  // Door leaves move, so they get their own instanced mesh that update() rewrites.
   const leaves = [];
   const ring = segments[0];
   for (const gate of gates) {
     const i = ring.findIndex((p) => p[0] === gate.pos[0] && p[1] === gate.pos[1]);
     const prev = ring[Math.max(0, i - 1)];
     const next = ring[Math.min(ring.length - 1, i + 1)];
-    const house = new THREE.Group();
-    house.name = gate.id;
     const [x, z] = gate.pos;
-    house.position.set(x, ground(x, z), z);
-    house.rotation.y = -Math.atan2(next[1] - prev[1], next[0] - prev[0]);
-    kit.group.add(house);
+    const y = ground(x, z);
+    const ry = -Math.atan2(next[1] - prev[1], next[0] - prev[0]);
+    const cos = Math.cos(ry);
+    const sin = Math.sin(ry);
+    const world = (px, py, pz) => ({ x: x + px * cos + pz * sin, y: y + py, z: z - px * sin + pz * cos });
+    const part = (geometry, mat, px, py, pz, sx, sy, sz) => kit.add(geometry, mat, { ...world(px, py, pz), sx, sy, sz, ry });
 
-    const shape = new THREE.Shape();
-    shape.moveTo(-9, 0).lineTo(-5, 0).lineTo(-5, 7).absarc(0, 7, 5, Math.PI, 0, true).lineTo(5, 0).lineTo(9, 0).lineTo(9, 28).lineTo(-9, 28).closePath();
-    const middle = new THREE.ExtrudeGeometry(shape, { depth: 16, bevelEnabled: false });
-    middle.translate(0, 0, -8);
-    const uv = middle.attributes.uv;
-    for (let k = 0; k < uv.count; k++) uv.setXY(k, uv.getX(k) / 18, uv.getY(k) / 28);
-    kit.mesh(middle, stone, 0, 0, 0, house);
-    const part = (geometry, mat, px, py, pz, sx, sy, sz) => {
-      const m = new THREE.Mesh(geometry, mat);
-      m.position.set(px, py, pz);
-      m.scale.set(sx, sy, sz);
-      m.castShadow = m.receiveShadow = true;
-      house.add(m);
-      return m;
-    };
+    part(middle, stone, 0, 0, 0, 1, 1, 1);
     for (const side of [-1, 1]) {
       part(kit.box, towerStone, side * 15.5, -5, 0, 13, 39, 21);
       part(kit.box, trim, side * 15.5, 34, 0, 15, 2.5, 23);
@@ -135,23 +131,32 @@ export function createModule(THREE, { layout, terrain, gatesOpen = true, seed = 
         part(kit.box, dark, side * 15.5, 20, f * 10.6, 1.2, 4, 0.3);
         part(kit.box, banner, side * 15.5, 6, f * 10.9, 5, 11, 0.15);
       }
-      const hinge = new THREE.Group();
-      hinge.position.set(side * 5, 0, 6);
-      house.add(hinge);
-      const leaf = new THREE.Mesh(kit.box, wood);
-      leaf.position.set(-side * 2.5, 0, 0);
-      leaf.scale.set(5, 11, 0.6);
-      hinge.add(leaf);
-      leaves.push({ hinge, side });
+      leaves.push({ hinge: world(side * 5, 0, 6), ry, side });
     }
     for (let k = -4; k <= 4; k += 2) part(kit.box, iron, k, gatesOpen ? 10 : 0, -6, 0.35, 12, 0.35);
     part(kit.box, trim, 0, 28, 0, 18, 1.5, 17);
     for (let k = -6; k <= 6; k += 4) for (const f of [-1, 1]) part(kit.box, trim, k, 29.5, f * 8, 2, 2, 1.2);
   }
 
+  const doors = new THREE.InstancedMesh(kit.box, wood, leaves.length);
+  doors.castShadow = doors.receiveShadow = true;
+  kit.group.add(doors);
+  const dummy = new THREE.Object3D();
+
   let open = gatesOpen;
   let amount = open ? 1 : 0;
-  const swing = () => leaves.forEach(({ hinge, side }) => (hinge.rotation.y = -side * amount * 1.75));
+  const swing = () => {
+    leaves.forEach(({ hinge, ry, side }, i) => {
+      const angle = ry - side * amount * 1.75;
+      dummy.position.set(hinge.x - side * 2.5 * Math.cos(angle), hinge.y, hinge.z + side * 2.5 * Math.sin(angle));
+      dummy.rotation.y = angle;
+      dummy.scale.set(5, 11, 0.6);
+      dummy.updateMatrix();
+      doors.setMatrixAt(i, dummy.matrix);
+    });
+    doors.instanceMatrix.needsUpdate = true;
+    doors.computeBoundingSphere();
+  };
   swing();
 
   return kit.finish({
