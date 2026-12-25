@@ -141,10 +141,11 @@ export function createModule(THREE, { layout, terrain, quality = 'medium', seed 
     return geometry(p, u);
   })();
 
-  const walls2 = kit.material({ color: 0xffffff, map: facade(2) });
-  const walls3 = kit.material({ color: 0xffffff, map: facade(3) });
+  const surfaced = (map, strength, extra) => kit.material({ color: 0xffffff, map, normalMap: kit.normalMap(map, strength), ...extra });
+  const walls2 = surfaced(facade(2), 2.5);
+  const walls3 = surfaced(facade(3), 2.5);
   const plain = kit.material({ color: 0xffffff });
-  const roofs = kit.material({ color: 0xffffff, map: tiles, side: THREE.DoubleSide });
+  const roofs = surfaced(tiles, 3.5, { side: THREE.DoubleSide, roughness: 0.82 });
 
   const plaster = ['#d6c4a2', '#c9b591', '#e2d5b8', '#b9a484', '#cfae8a', '#a9977b', '#d8c9ad', '#bfa98c'];
   const terracotta = ['#b05a3c', '#9c4a33', '#c06a45', '#8a4432', '#a9603f', '#7c3d2e', '#b87450', '#93503a'];
@@ -281,7 +282,7 @@ export function createModule(THREE, { layout, terrain, quality = 'medium', seed 
       }
     }
   });
-  const paving = kit.material({ color: '#b39b78', map: cobbles });
+  const paving = kit.material({ color: '#b39b78', map: cobbles, normalMap: kit.normalMap(cobbles, 1.5) });
   const p = [];
   const u = [];
   for (const street of layout.streets) {

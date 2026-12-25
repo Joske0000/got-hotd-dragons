@@ -64,8 +64,36 @@ export function createKit(THREE, id) {
     map.wrapS = map.wrapT = THREE.RepeatWrapping;
     map.repeat.set(...repeat);
     map.colorSpace = THREE.SRGBColorSpace;
-    map.anisotropy = 4;
+    map.anisotropy = 8;
     return map;
+  }
+
+  // Relief from a painted texture: its brightness is read as height.
+  function normalMap(map, strength = 2) {
+    if (!map) return null;
+    const { width: w, height: h } = map.image;
+    const source = map.image.getContext('2d').getImageData(0, 0, w, h).data;
+    const canvas = document.createElement('canvas');
+    canvas.width = w;
+    canvas.height = h;
+    const ctx = canvas.getContext('2d');
+    const out = ctx.createImageData(w, h);
+    const at = (x, y) => source[(((y + h) % h) * w + ((x + w) % w)) * 4] / 255;
+    for (let y = 0; y < h; y++) {
+      for (let x = 0; x < w; x++) {
+        const dx = (at(x - 1, y) - at(x + 1, y)) * strength;
+        // Canvas rows run downwards, texture v runs upwards.
+        const dy = (at(x, y + 1) - at(x, y - 1)) * strength;
+        const length = Math.hypot(dx, dy, 1);
+        out.data.set([128 + (127 * dx) / length, 128 + (127 * dy) / length, 128 + 127 / length, 255], (y * w + x) * 4);
+      }
+    }
+    ctx.putImageData(out, 0, 0);
+    const result = own(new THREE.CanvasTexture(canvas));
+    result.wrapS = result.wrapT = THREE.RepeatWrapping;
+    result.repeat.copy(map.repeat);
+    result.anisotropy = 8;
+    return result;
   }
 
   function material(params) {
@@ -166,5 +194,5 @@ export function createKit(THREE, id) {
     return object;
   }
 
-  return { group, own, texture, material, blocks, add, flush, mesh, finish, anchor, box, cylinder, cone, pyramid };
+  return { group, own, texture, normalMap, material, blocks, add, flush, mesh, finish, anchor, box, cylinder, cone, pyramid };
 }

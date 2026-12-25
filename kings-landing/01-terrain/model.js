@@ -1,4 +1,6 @@
 import { createKit, createRandom, insidePolygon } from '../shared/kit.js';
+import { createVegetation } from './vegetation.js';
+import { createSea } from './sea.js';
 
 export function createModule(THREE, { layout, terrain, quality = 'medium', seed = 129 } = {}) {
   const kit = createKit(THREE, 'terrain');
@@ -22,7 +24,7 @@ export function createModule(THREE, { layout, terrain, quality = 'medium', seed 
       ctx.fillRect(r() * w, r() * h, r.range(1, 4), r.range(1, 4));
     }
   });
-  const ground = kit.material({ vertexColors: true, map: detail, roughness: 1 });
+  const ground = kit.material({ vertexColors: true, map: detail, normalMap: kit.normalMap(detail, 1.4), roughness: 1 });
 
   function colorAt(x, z, h, slope, out) {
     if (slope > 0.42 || h < 0) out.copy(palette.rock);
@@ -85,26 +87,7 @@ export function createModule(THREE, { layout, terrain, quality = 'medium', seed 
   patch(-far, z0, far + x0, z1 - z0, 100);
   patch(x1, z0, far - x1, z1 - z0, 100);
 
-  // Water: tiling ripple normal map, scrolled in update().
-  let ripples = null;
-  if (typeof document !== 'undefined') {
-    ripples = kit.texture(256, 256, (ctx, w, h) => {
-      const image = ctx.createImageData(w, h);
-      const height = (u, v) => Math.sin((u * 3 + v) * Math.PI * 2) + 0.6 * Math.sin((u * 2 - v * 5) * Math.PI * 2) + 0.35 * Math.sin((u * 9 + v * 7) * Math.PI * 2);
-      for (let y = 0; y < h; y++) {
-        for (let x = 0; x < w; x++) {
-          const dx = height((x + 1) / w, y / h) - height(x / w, y / h);
-          const dy = height(x / w, (y + 1) / h) - height(x / w, y / h);
-          image.data.set([128 - dx * 320, 128 - dy * 320, 255, 255], (y * w + x) * 4);
-        }
-      }
-      ctx.putImageData(image, 0, 0);
-    }, [220, 220]);
-    ripples.colorSpace = THREE.NoColorSpace;
-  }
-  const water = kit.material({ color: '#4a6470', roughness: 0.22, metalness: 0.15, normalMap: ripples });
-  if (ripples) water.normalScale.set(0.55, 0.55);
-  kit.mesh(new THREE.PlaneGeometry(far * 2, far * 2).rotateX(-Math.PI / 2), water).castShadow = false;
+  const sea = createSea(THREE, kit, layout, far);
 
   // Rocks along the north shore, larger below the Red Keep.
   const rock = kit.own(new THREE.DodecahedronGeometry(1, 0));
@@ -126,26 +109,7 @@ export function createModule(THREE, { layout, terrain, quality = 'medium', seed 
     }
   }
 
-  // Trees outside the walls, grouped in groves.
-  const crown = kit.own(new THREE.IcosahedronGeometry(1, 0).translate(0, 0.8, 0));
-  const leaves = kit.material({ color: 0xffffff, flatShading: true });
-  const tourney = layout.landmarks.tourney_grounds;
-  for (let grove = 0; grove < 750; grove++) {
-    const gx = random.range(x0 - 800, x1 + 800);
-    const gz = random.range(z0 - 800, z1 + 800);
-    for (let t = random.range(4, 22); t > 0; t--) {
-      const x = gx + random.range(-45, 45);
-      const z = gz + random.range(-45, 45);
-      if (insidePolygon(ring, x, z) || terrain.isWater(x, z) || terrain.getHeight(x, z) < 5) continue;
-      if (Math.abs(x - tourney.center[0]) < 200 && Math.abs(z - tourney.center[1]) < 140) continue;
-      if (Math.abs(x - 1350) < 260 && Math.abs(z - 800) < 210) continue;
-      const nearGate = layout.walls.gates.some((g) => Math.hypot(x - g.pos[0], z - g.pos[1]) < 150);
-      const nearWall = ring.some((p) => Math.hypot(x - p[0], z - p[1]) < 60);
-      if (nearGate || nearWall) continue;
-      const s = random.range(2.2, 4.5);
-      kit.add(crown, leaves, { x, y: terrain.getHeight(x, z) - 0.5, z, sx: s, sy: s * random.range(1, 1.8), sz: s, ry: random() * 6, color: random.pick(['#4c5730', '#5a6236', '#43502c', '#65693a']), tile: 6000, shadow: false });
-    }
-  }
+  const vegetation = createVegetation(THREE, kit, { layout, terrain, quality, seed, colorAt });
 
   // Mountain ring on the horizon, open towards the sea in the east.
   const peaks = [];
@@ -168,10 +132,9 @@ export function createModule(THREE, { layout, terrain, quality = 'medium', seed 
   kit.mesh(mountains, kit.material({ color: '#6d6f5c', side: THREE.DoubleSide, flatShading: true })).castShadow = false;
 
   return kit.finish({
-    update(dt) {
-      if (!ripples) return;
-      ripples.offset.x = (ripples.offset.x + dt * 0.012) % 1;
-      ripples.offset.y = (ripples.offset.y + dt * 0.007) % 1;
+    update(dt, { camera, time = 0 } = {}) {
+      sea.update(time);
+      vegetation.update(camera, time);
     },
   });
 }
