@@ -1,4 +1,5 @@
 import { createKit, createRandom } from '../shared/kit.js';
+import { createDetail } from './detail.js';
 
 // Street life: squares, the dragon statue, market clutter, a crowd and the tourney grounds.
 // Everything repeated is instanced without tiling, so the module stays under ten draw calls.
@@ -74,16 +75,21 @@ export function createModule(THREE, { layout, terrain, seed = 129 } = {}) {
     (x > forecourt.x[0] && x < forecourt.x[1] && z > forecourt.z[0] && z < forecourt.z[1]);
 
   // ---------- Props ----------
-  let stalls = 0;
-  let carts = 0;
-  function stall(x, z, ry) {
+  // Positions are kept for the near-camera detail. `back` is the side (+/-v) the keeper stands on.
+  const stallList = [];
+  const cartList = [];
+  function stall(x, z, ry, back) {
     const y = paved(x, z);
     const at = turn(x, z, ry);
     box(x, y + 0.75, z, 2.6, 0.25, 1.3, random.pick(woods), ry);
     for (const u of [-1.3, 1.3]) for (const v of [-0.7, 0.7]) box(at(u, v)[0], y - 0.1, at(u, v)[1], 0.12, 2.5, 0.12, '#3b2c1f', ry);
     roof(x, y + 2.4, z, 3, 0.6, 2, random.pick(cloths), ry);
-    for (let i = -1; i <= 1; i++) box(at(i * 0.8, 0)[0], y + 1, at(i * 0.8, 0)[1], 0.6, random.range(0.2, 0.45), 0.8, random.pick(goods), ry);
-    stalls++;
+    const crates = [-1, 0, 1].map((i) => {
+      const height = random.range(0.2, 0.45);
+      box(at(i * 0.8, 0)[0], y + 1, at(i * 0.8, 0)[1], 0.6, height, 0.8, random.pick(goods), ry);
+      return height;
+    });
+    stallList.push({ x, y, z, ry, back, crates });
   }
   function cart(x, z, ry) {
     const y = paved(x, z);
@@ -92,7 +98,7 @@ export function createModule(THREE, { layout, terrain, seed = 129 } = {}) {
     for (const v of [-0.85, 0.85]) drum(at(-0.4, v)[0], y + 0.6, at(-0.4, v)[1], 1.2, 0.16, '#3b2c1f', { ry, rx: Math.PI / 2 });
     for (const v of [-0.45, 0.45]) box(at(2.2, v)[0], y + 0.8, at(2.2, v)[1], 1.7, 0.1, 0.1, '#4f3a28', ry);
     if (random() < 0.7) box(at(-0.3, 0)[0], y + 1.3, at(-0.3, 0)[1], 1.6, random.range(0.4, 0.8), 1.1, random.pick(['#c2a96a', '#8a6a43', '#9a8a70']), ry);
-    carts++;
+    cartList.push({ x, y, z, ry });
   }
   function barrels(x, z) {
     for (let i = 0; i < 3; i++) {
@@ -123,8 +129,8 @@ export function createModule(THREE, { layout, terrain, seed = 129 } = {}) {
         const roll = random();
         const slum = Math.hypot(p.x - flea.center[0], p.z - flea.center[1]) < flea.radius;
         if (slum && roll < 0.25) laundry(p.x, p.z, ry);
-        else if (roll < 0.09 && stalls < 130) stall(p.x, p.z, ry);
-        else if (roll < 0.13 && carts < 68) cart(p.x, p.z, ry);
+        else if (roll < 0.09 && stallList.length < 130) stall(p.x, p.z, ry, side);
+        else if (roll < 0.13 && cartList.length < 68) cart(p.x, p.z, ry);
         else if (roll < 0.19) barrels(p.x, p.z);
       }
     }
@@ -166,8 +172,8 @@ export function createModule(THREE, { layout, terrain, seed = 129 } = {}) {
         if (streets.some((s) => streetDistance(s, x, z) < s.width / 2 - 1)) continue;
         const roll = random();
         const ry = -a - Math.PI / 2;
-        if (roll < 0.66 && stalls < 250) stall(x, z, ry);
-        else if (roll < 0.72 && carts < 80) cart(x, z, ry);
+        if (roll < 0.66 && stallList.length < 250) stall(x, z, ry, -1);
+        else if (roll < 0.72 && cartList.length < 80) cart(x, z, ry);
         else if (roll < 0.82) barrels(x, z);
         else if (roll < 0.86) laundry(x, z, ry);
       }
@@ -311,6 +317,7 @@ export function createModule(THREE, { layout, terrain, seed = 129 } = {}) {
   const HEIGHT = 1.75; // model height with the head
   let people = 0;
   const walkers = [];
+  const records = [];
 
   function place(i, x, y, z, yaw, scale) {
     dummy.position.set(x, y, z);
@@ -323,9 +330,11 @@ export function createModule(THREE, { layout, terrain, seed = 129 } = {}) {
   function person(x, y, z, yaw, color = random.pick(clothes)) {
     if (people >= PEOPLE) return -1;
     const scale = random.range(1.6, 1.85) / HEIGHT;
+    const skin = random.pick(skins);
     bodies.setColorAt(people, tint.set(color));
-    heads.setColorAt(people, tint.set(random.pick(skins)));
+    heads.setColorAt(people, tint.set(skin));
     place(people, x, y, z, yaw, scale);
+    records.push({ id: people, x, y, z, yaw, scale, color, skin, guard: color === '#c9a227', walking: false, stride: 0 });
     return people++;
   }
 
@@ -370,6 +379,8 @@ export function createModule(THREE, { layout, terrain, seed = 129 } = {}) {
     walker.scale = random.range(1.6, 1.85) / HEIGHT;
     walker.x = p.x;
     walker.z = p.z;
+    walker.person = records[walker.index];
+    Object.assign(walker.person, { scale: walker.scale, walking: true });
     walkers.push(walker);
     place(walker.index, p.x, paved(p.x, p.z), p.z, yaw, walker.scale);
   }
@@ -379,6 +390,15 @@ export function createModule(THREE, { layout, terrain, seed = 129 } = {}) {
     mesh.computeBoundingSphere();
     kit.group.add(mesh);
   }
+
+  const detail = createDetail(THREE, kit, {
+    people: records,
+    stalls: stallList,
+    carts: cartList,
+    // Swaps the simple figure out while the detailed one stands in for it.
+    setFar: (p, visible) => place(p.id, p.x, p.y, p.z, p.yaw, visible ? p.scale : 0),
+    seed,
+  });
 
   return kit.finish({
     update(dt, { camera } = {}) {
@@ -394,11 +414,15 @@ export function createModule(THREE, { layout, terrain, seed = 129 } = {}) {
         const p = walk(w);
         w.x = p.x;
         w.z = p.z;
-        place(w.index, p.x, paved(p.x, p.z), p.z, Math.atan2(p.dx * w.speed, p.dz * w.speed), w.scale);
+        const y = paved(p.x, p.z);
+        const yaw = Math.atan2(p.dx * w.speed, p.dz * w.speed);
+        Object.assign(w.person, { x: p.x, y, z: p.z, yaw, stride: w.person.stride + Math.abs(w.speed) * dt });
+        place(w.index, p.x, y, p.z, yaw, w.scale);
         moved = true;
       }
+      if (detail.update(dt, camera)) moved = true;
       if (moved) bodies.instanceMatrix.needsUpdate = heads.instanceMatrix.needsUpdate = true;
     },
-    counts: { people, walkers: walkers.length, stalls, carts, tents },
+    counts: { people, walkers: walkers.length, stalls: stallList.length, carts: cartList.length, tents },
   });
 }
