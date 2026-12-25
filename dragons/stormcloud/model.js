@@ -582,6 +582,7 @@ export function createDragon(THREE, options = {}) {
   const matHead = matScaleHead.clone();
   matHead.vertexColors = true;
   const matGular = matScale.clone(); // throat skin of the jaw
+  matGular.vertexColors = true;
   const matMembrane = new THREE.MeshPhysicalMaterial({
     color: membraneMap ? 0xffffff : STORMCLOUD_META.colors.membrane,
     map: membraneMap || null,
@@ -1634,6 +1635,17 @@ export function createDragon(THREE, options = {}) {
   }
   const bodySurface = (z, a, P, N) => stampedSurface(bodyRings, bodyStamps, z, a, P, N);
 
+  // The blue-gray of the face fades into the tan of the hide over the cheeks and the
+  // upper neck, in uneven patches. Head and neck ask the same function, so the colour
+  // runs on across the joint. along: du in front of the skull joint; up: -1 throat .. +1 crown
+  const FACE = new THREE.Color(0.80, 1.36, 1.92);  // hide -> face colour
+  const HIDE = new THREE.Color(1.36, 0.74, 0.47); // face -> hide colour
+  const WHITE = new THREE.Color(1, 1, 1);
+  function faceTone(x, y, along, up) {
+    const n = valueNoise3(x * 1.1 + 11, y * 1.1, along * 0.8) + 0.45 * valueNoise3(x * 3.1, y * 3.1 + 4, along * 2.6);
+    return THREE.MathUtils.smoothstep(along + 1.1 * up + 1.3 * n, -2.6, 4.4);
+  }
+
   {
     const geo = sculptedLoft(denseRings(bodyRings, 0.185), 76, true, false, 1, 3); // open inside the skull: the gullet runs through
     applyStamps(geo, bodyStamps);
@@ -1645,7 +1657,7 @@ export function createDragon(THREE, options = {}) {
     const back = new THREE.Color(0.62, 0.58, 0.56);
     const flank = new THREE.Color(1.00, 1.00, 1.00);
     const belly = new THREE.Color(1.38, 1.40, 1.40);
-    const FACE = new THREE.Color(0.80, 1.30, 1.80);
+    const own = new THREE.Color();
     const fleck = new THREE.Color(1.25, 1.24, 1.22);
     const tmp = new THREE.Color();
     for (let v = 0; v < pos.count; v++) {
@@ -1665,7 +1677,7 @@ export function createDragon(THREE, options = {}) {
       const worn = 1 - THREE.MathUtils.smoothstep(f2, 0.02, 0.10);
       const zone = THREE.MathUtils.smoothstep(h, -0.55, 0.0) * (1 - THREE.MathUtils.smoothstep(h, 0.60, 1.10));
       tmp.multiplyScalar(1 - 0.36 * streak * zone).lerp(fleck, 0.26 * worn * zone * (1 - streak));
-      tmp.lerp(FACE, THREE.MathUtils.smoothstep(z, 12.2, 15.3) * THREE.MathUtils.smoothstep(h, -0.95, -0.10)); // the blue-gray of the face runs onto the nape
+      tmp.multiply(own.copy(WHITE).lerp(FACE, faceTone(x, y - NECK_ROOT_Y, z - HEAD_Z, Math.max(-1, Math.min(1, h)))));
       col[v * 3] = tmp.r;
       col[v * 3 + 1] = tmp.g;
       col[v * 3 + 2] = tmp.b;
@@ -1941,6 +1953,7 @@ export function createDragon(THREE, options = {}) {
   // Everything below hangs on `cranium`, which only scales (3.6 m, +Z = snout).
   // ------------------------------------------------------------------
   /** A dark tone settles in the folds, a pale one on whatever stands proud. */
+  const headUp = (y) => Math.max(-1, Math.min(1, (y - 0.15) / 0.95));
   function tintHead(geo, base, skullOnly) {
     const p = geo.attributes.position;
     const c = new Float32Array(p.count * 3);
@@ -1948,6 +1961,7 @@ export function createDragon(THREE, options = {}) {
     const umber = new THREE.Color(0.66, 0.62, 0.62);
     const socket = new THREE.Color(0.30, 0.28, 0.28);
     const pale = new THREE.Color(1.22, 1.24, 1.26);
+    const own = new THREE.Color();
     for (let v = 0; v < p.count; v++) {
       const x = p.getX(v);
       const y = p.getY(v);
@@ -1963,6 +1977,7 @@ export function createDragon(THREE, options = {}) {
       const line = 0.40 + 0.22 * THREE.MathUtils.smoothstep(1.95 - z, 0, 1.6); // climbs toward the nape
       const reach = THREE.MathUtils.smoothstep(z, -0.7, 0.2) * (1 - THREE.MathUtils.smoothstep(z, 2.15, 2.75));
       tone.lerp(socket, 0.95 * gx * reach * Math.exp(-Math.pow((y - line) / 0.32, 2)));
+      tone.multiply(own.copy(HIDE).lerp(WHITE, faceTone(x, y, z, headUp(y))));
       tone.toArray(c, v * 3);
     }
     geo.setAttribute('color', new THREE.BufferAttribute(c, 3));
@@ -2176,7 +2191,9 @@ export function createDragon(THREE, options = {}) {
     const Z = new THREE.Vector3();
     const A = new THREE.Vector3();
     const v = new THREE.Vector3();
+    const own = new THREE.Color();
     for (const k of list) {
+      own.copy(HIDE).lerp(WHITE, faceTone(k.p.x, k.p.y, k.p.z, headUp(k.p.y)));
       Z.copy(k.sweep || BACKWARD);
       Z.addScaledVector(k.n, -Z.dot(k.n)).normalize();
       X.crossVectors(k.n, Z).normalize();
@@ -2192,7 +2209,7 @@ export function createDragon(THREE, options = {}) {
             .addScaledVector(X, Math.cos(b) * r * k.w).addScaledVector(Z, Math.sin(b) * r * k.w * (1.25 - 0.35 * t));
           positions.push(v.x, v.y, v.z);
           const q = c * k.tone * (Math.sin(b) > 0.9 ? 0.8 : 1);
-          colors.push(SCALE_TIP[0] * q, SCALE_TIP[1] * q, SCALE_TIP[2] * q);
+          colors.push(SCALE_TIP[0] * q * own.r, SCALE_TIP[1] * q * own.g, SCALE_TIP[2] * q * own.b);
           if (i < rings.length - 1) {
             const a = off + i * CN + j;
             const a1 = off + i * CN + (j + 1) % CN;
@@ -2203,7 +2220,7 @@ export function createDragon(THREE, options = {}) {
       const tip = positions.length / 3;
       v.copy(k.p).addScaledVector(A, k.len).addScaledVector(k.n, 0.02 * k.len); // the point hooks up a little
       positions.push(v.x, v.y, v.z);
-      colors.push(SCALE_TIP[0] * k.tone, SCALE_TIP[1] * k.tone, SCALE_TIP[2] * k.tone);
+      colors.push(SCALE_TIP[0] * k.tone * own.r, SCALE_TIP[1] * k.tone * own.g, SCALE_TIP[2] * k.tone * own.b);
       const last = off + (rings.length - 1) * CN;
       for (let j = 0; j < CN; j++) indices.push(last + j, tip, last + (j + 1) % CN);
     }
@@ -2543,6 +2560,15 @@ export function createDragon(THREE, options = {}) {
     }
     gular.geo.setAttribute('position', new THREE.BufferAttribute(gular.pos, 3));
     gular.geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+    const tint = new Float32Array(GULAR_COLS * GULAR_ROWS * 3);
+    const own = new THREE.Color();
+    for (let r = 0; r < GULAR_ROWS; r++) {
+      for (let c = 0; c < GULAR_COLS; c++) {
+        const p = gular.jaw[c];
+        own.copy(WHITE).lerp(FACE, faceTone(p.x, p.y, 1.05 - 2.1 * (r / (GULAR_ROWS - 1)), -1)).toArray(tint, (r * GULAR_COLS + c) * 3);
+      }
+    }
+    gular.geo.setAttribute('color', new THREE.BufferAttribute(tint, 3));
     gular.geo.setIndex(idx);
     const mesh = new THREE.Mesh(gular.geo, matGular);
     mesh.name = 'gularPouch';
@@ -3528,7 +3554,8 @@ export function createDragon(THREE, options = {}) {
       osteoAnchors.push(bindAnchor(anchor, pos.z, new THREE.Matrix4().compose(
         T, Q, new THREE.Vector3(size, size * (lift || 1), size * (0.92 + 0.25 * rnd())))));
       const k = 0.66 + 0.46 * rnd();
-      const face = anchor === cranium || anchor === jawPivot ? 1 : anchor === SPINE ? THREE.MathUtils.smoothstep(pos.z, 12.2, 15.6) : 0;
+      const face = anchor === cranium || anchor === jawPivot ? faceTone(pos.x, pos.y, pos.z, headUp(pos.y))
+        : anchor === SPINE ? faceTone(pos.x, pos.y - NECK_ROOT_Y, pos.z - HEAD_Z, normal.y) : 0;
       const own = HEAD_TINT.map((c) => 1 + (c - 1) * face);
       osteoTints.push((tint || (rnd() > 0.72 ? [k * 1.26, k * 1.28, k * 1.30] : [k * 0.96, k * 0.98, k])).map((c, i) => c * own[i]));
     };

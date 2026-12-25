@@ -157,6 +157,10 @@ check('visina grebena 1 m (±10 %)', Math.abs(withers - 1) < 0.1, `${withers.toF
   // od zglobne točke na zatiljku do vrha nosa
   const nose = get('cranium').localToWorld(new THREE.Vector3(0, -0.45, 4.38)), nape = at('headGroup');
   check('lubanja 0,35 m (±8 %)', Math.abs(nose.distanceTo(nape) - 0.35) < 0.028, `${nose.distanceTo(nape).toFixed(2)} m`);
+  // boja lica prelazi u smeđu postupno: zatiljak lubanje je topliji od gubice, a gornji vrat hladniji od trupa
+  const warmth = (o, z0, z1) => { const p = o.geometry.attributes.position, c = o.geometry.attributes.color; let r = 0, b = 0; for (let i = 0; i < p.count; i++) if (p.getZ(i) >= z0 && p.getZ(i) <= z1) { r += c.getX(i); b += c.getZ(i); } return r / b; };
+  const back = warmth(get('skull'), -0.6, 0.6), front = warmth(get('skull'), 3.4, 4.4), neck = warmth(get('torso'), 14, 15.6), trunk = warmth(get('torso'), 0, 5);
+  check('plava boja lica postupno prelazi u smeđu', back > 1.35 * front && neck < 0.95 * trunk, `gubica ${front.toFixed(2)}, zatiljak ${back.toFixed(2)}, vrat ${neck.toFixed(2)}, trup ${trunk.toFixed(2)}`);
 }
 
 console.log('--- sklopljena krila i držanje glave ---');

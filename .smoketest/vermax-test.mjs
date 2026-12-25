@@ -157,6 +157,11 @@ check('visina grebena 6,2 m (±10 %)', Math.abs(withers - 6.2) < 0.62, `${wither
   // od zglobne točke na zatiljku do vrha nosa
   const nose = get('cranium').localToWorld(new THREE.Vector3(0, -0.45, 4.38)), nape = at('headGroup');
   check('lubanja 2,2 m (±8 %)', Math.abs(nose.distanceTo(nape) - 2.2) < 0.176, `${nose.distanceTo(nape).toFixed(2)} m`);
+  // kratka njuška: od oka do nosa manje od 45 % lubanje
+  let eyeZ = 0; const v = new THREE.Vector3();
+  get('cranium').children.forEach((m) => { if (m.isMesh && m.geometry.type === 'SphereGeometry' && Math.abs(m.geometry.parameters.radius - 0.190) < 1e-6) eyeZ = v.copy(m.position).z; });
+  const snout = (4.38 - eyeZ) / 4.38;
+  check('njuška kraća od 45 % lubanje', eyeZ > 0 && snout < 0.45, `${(100 * snout).toFixed(0)} %`);
 }
 
 console.log('--- sklopljena krila i držanje glave ---');
