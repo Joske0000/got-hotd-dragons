@@ -294,7 +294,7 @@
     buildLandmarks();
     buildScaleReferences();
     addLabel('Dragonpit', 1340, 215, -700);
-    addLabel('Red Keep', 1350, 205, 800);
+    addLabel('Red Keep', 1350, 262, 800);
     addLabel('Grand Sept', -840, 140, -90);
     addLabel('Flea Bottom', 930, 45, -30);
     addLabel('Blackwater Rush', -900, 20, 1650);
@@ -308,7 +308,7 @@
       heading.textContent = 'Time of day';
       const row = document.createElement('div');
       row.id = 'times';
-      const names = { golden: 'golden hour', overcast: 'overcast', night: 'night' };
+      const names = { golden: 'golden hour', day: 'clear day', overcast: 'overcast', night: 'night' };
       for (const time of module.times) {
         const button = document.createElement('button');
         button.textContent = names[time] ?? time;

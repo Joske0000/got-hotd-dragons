@@ -6,6 +6,6 @@
   "side_domes": { "count": 6, "radius_m": 9 },
   "plaza_radius_m": 100,
   "colors": ["plaster_light", "stone_warm", "roof_dark"],
-  "triangle_budget": 60000,
+  "triangle_budget": 110000,
   "references": ["../../reference-images/kings-landing/02_crvena_utvrda.jpg"]
 }

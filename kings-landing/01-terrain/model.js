@@ -1,4 +1,5 @@
 import { createKit, createRandom, insidePolygon } from '../shared/kit.js';
+import { createCliff } from './cliff.js';
 import { createVegetation } from './vegetation.js';
 import { createSea } from './sea.js';
 
@@ -89,7 +90,9 @@ export function createModule(THREE, { layout, terrain, quality = 'medium', seed 
 
   const sea = createSea(THREE, kit, layout, far);
 
-  // Rocks along the north shore, larger below the Red Keep.
+  createCliff(THREE, kit, { layout, terrain, quality, seed });
+
+  // Loose rocks along the north shore, most of them at the foot of the cliff.
   const rock = kit.own(new THREE.DodecahedronGeometry(1, 0));
   const rockMaterial = kit.material({ color: layout.palette.rock, flatShading: true });
   for (let x = -1800; x < 3300; x += 7) {
@@ -100,12 +103,12 @@ export function createModule(THREE, { layout, terrain, quality = 'medium', seed 
     const shore = az + ((x - ax) / (bx - ax)) * (bz - az);
     const cliff = x > 850 && x < 2000;
     if (!cliff && (random() > 0.22 || (x > -1650 && x < 350))) continue;
-    for (let k = 0; k < (cliff ? 5 : 1); k++) {
-      const inland = random.range(-6, cliff ? 55 : 8);
-      const size = cliff ? random.range(4, 13) : random.range(1.5, 4);
+    for (let k = 0; k < (cliff ? 2 : 1); k++) {
+      const inland = cliff ? random.range(-75, -14) : random.range(-6, 8);
+      const size = cliff ? random.range(1, 5) : random.range(1.5, 4);
       const px = x + random.range(-6, 6);
       const pz = shore - inland;
-      kit.add(rock, rockMaterial, { x: px, y: terrain.getHeight(px, pz - 3) * (inland > 0 ? 0.8 : 0) + 1, z: pz, sx: size, sy: size * random.range(0.7, 1.7), sz: size, ry: random() * 6, rx: random(), tile: 1600 });
+      kit.add(rock, rockMaterial, { x: px, y: terrain.getHeight(px, pz - 3) * (inland > 0 ? 0.8 : 0) + (cliff ? -0.4 : 1), z: pz, sx: size, sy: size * random.range(0.7, 1.7), sz: size, ry: random() * 6, rx: random(), tile: 1600 });
     }
   }
 
@@ -129,7 +132,7 @@ export function createModule(THREE, { layout, terrain, quality = 'medium', seed 
   mountains.setAttribute('position', new THREE.Float32BufferAttribute(peaks, 3));
   mountains.setIndex(faces);
   mountains.computeVertexNormals();
-  kit.mesh(mountains, kit.material({ color: '#6d6f5c', side: THREE.DoubleSide, flatShading: true })).castShadow = false;
+  kit.mesh(mountains, kit.material({ color: '#6d6f5c', side: THREE.DoubleSide })).castShadow = false;
 
   return kit.finish({
     update(dt, { camera, time = 0 } = {}) {

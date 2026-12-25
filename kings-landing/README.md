@@ -9,6 +9,9 @@ The world for this repository's dragons, in the *House of the Dragon* version. S
 | [WORLD_MODULE_CONTRACT.md](./WORLD_MODULE_CONTRACT.md) | technical rules that apply to every module |
 | [layout.json](./layout.json) | map: hills, river, walls, gates, landmarks, streets, dragon anchors |
 | [shared/terrain-math.js](./shared/terrain-math.js) | the only formula for ground height |
+| [shared/kit.js](./shared/kit.js) | building parts, stone, roof tile and plank materials, instancing by tile |
+| [shared/surface.js](./shared/surface.js) | textures measured in metres, stains, moss, windows lit at night |
+| [shared/near.js](./shared/near.js) | small details drawn only around the camera |
 
 References: [../reference-images/kings-landing/](../reference-images/kings-landing/pregled.html)
 
@@ -38,6 +41,8 @@ For a model that reads files itself (an agent with repository access) the path t
 
 ## Known limitations
 
+- The widest views draw about 2.1 to 2.6 million triangles, above the 2 million target in the contract; draw calls stay under 300.
+- Buildings and cliffs have no collision: a dragon can fly through them.
 - Sizes are design estimates. From the books: Dragonpit doors wide enough for 30 knights, 80,000 seats and 40 vaults.
 - The Dragonpit vaults (10 × 9 m) are too small for adult dragons; they only fit on the arena sand.
 - Balerion (34 m tall) does not fit through the Dragonpit doors (28 m).

@@ -41,11 +41,13 @@ export function createModule(THREE, { layout, terrain, cutaway = false, seed = 1
       }
     });
 
-  const stone = kit.material({ color: '#a59c8b', map: ashlar(16, 10, 70) });
-  const trim = kit.material({ color: '#b9ae97', map: ashlar(3, 6, 25) });
-  const domeStone = kit.material({ color: '#918a7c', map: ashlar(12, 48, 160), side: THREE.DoubleSide });
+  // Relief from the painted joints, stains from shared/surface.js.
+  const carved = ({ map, ...params }, strength = 2.2) => kit.shade(kit.material({ ...params, map, normalMap: kit.normalMap(map, strength) }), { weather: 0.8 });
+  const stone = carved({ color: '#a59c8b', map: ashlar(16, 10, 70) });
+  const trim = carved({ color: '#b9ae97', map: ashlar(3, 6, 25) });
+  const domeStone = carved({ color: '#918a7c', map: ashlar(12, 48, 160), side: THREE.DoubleSide });
   const recess = kit.material({ color: '#241f1b' });
-  const seats = kit.material({ color: '#857a69', map: ashlar(2, 24, 40), side: THREE.DoubleSide });
+  const seats = carved({ color: '#857a69', map: ashlar(2, 24, 40), side: THREE.DoubleSide });
   const bronze = kit.material({ color: '#7a5a32', metalness: 0.75, roughness: 0.4 });
   const iron = kit.material({ color: '#2f2b29', metalness: 0.6, roughness: 0.55 });
   const wood = kit.material({ color: '#4a3424' });
@@ -443,7 +445,7 @@ export function createModule(THREE, { layout, terrain, cutaway = false, seed = 1
   }
 
   // ---------- Forecourt: paving, braziers and keepers' posts ----------
-  const paving = kit.material({ color: '#9c8f79', map: ashlar(20, 20, 0) });
+  const paving = carved({ color: '#9c8f79', map: ashlar(20, 20, 0) });
   add(paving, -half - 60, -3.2, 0, 122, 3.6, 208);
   for (const z of [-90, -45, 45, 90]) {
     for (const x of [-half - 8, -half - 112]) {

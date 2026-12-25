@@ -1,4 +1,5 @@
 // Small helpers shared by the world modules. THREE is always passed in.
+import { shade } from './surface.js';
 
 export function createRandom(seed) {
   let a = seed >>> 0;
@@ -50,9 +51,13 @@ export function createKit(THREE, id) {
   const tint = new THREE.Color();
 
   const box = own(new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0));
-  const cylinder = own(new THREE.CylinderGeometry(0.5, 0.5, 1, 14).translate(0, 0.5, 0));
-  const cone = own(new THREE.ConeGeometry(0.5, 1, 14).translate(0, 0.5, 0));
-  const pyramid = own(new THREE.ConeGeometry(Math.SQRT1_2, 1, 4).rotateY(Math.PI / 4).translate(0, 0.5, 0));
+  // Marks a geometry as round (1) or conical (2), so metric textures wrap around it; see surface.js.
+  const wrapped = (geometry, kind) => own(geometry.setAttribute('surf', new THREE.Float32BufferAttribute(new Array(geometry.attributes.position.count).fill(kind), 1)));
+  const round = (segments, top = 0.5) => wrapped(new THREE.CylinderGeometry(top, 0.5, 1, segments).translate(0, 0.5, 0), 1);
+  const spire = (segments) => wrapped(new THREE.ConeGeometry(0.5, 1, segments, 1, true).translate(0, 0.5, 0), 2);
+  const cylinder = round(14);
+  const cone = wrapped(new THREE.ConeGeometry(0.5, 1, 14).translate(0, 0.5, 0), 2);
+  const pyramid = wrapped(new THREE.ConeGeometry(Math.SQRT1_2, 1, 4).rotateY(Math.PI / 4).translate(0, 0.5, 0), 2);
 
   function texture(width, height, draw, repeat = [1, 1]) {
     if (typeof document === 'undefined') return null;
@@ -85,7 +90,11 @@ export function createKit(THREE, id) {
         // Canvas rows run downwards, texture v runs upwards.
         const dy = (at(x, y + 1) - at(x, y - 1)) * strength;
         const length = Math.hypot(dx, dy, 1);
-        out.data.set([128 + (127 * dx) / length, 128 + (127 * dy) / length, 128 + 127 / length, 255], (y * w + x) * 4);
+        const i = (y * w + x) * 4;
+        out.data[i] = 128 + (127 * dx) / length;
+        out.data[i + 1] = 128 + (127 * dy) / length;
+        out.data[i + 2] = 128 + 127 / length;
+        out.data[i + 3] = 255;
       }
     }
     ctx.putImageData(out, 0, 0);
@@ -117,6 +126,188 @@ export function createKit(THREE, id) {
     }, repeat);
   }
 
+  // Gable roof (or any prism): ridge along x, unit size, origin at the middle of the eaves.
+  const prism = (() => {
+    const a = [-0.5, 0, 0.5], b = [0.5, 0, 0.5], c = [0.5, 1, 0], d = [-0.5, 1, 0], e = [0.5, 0, -0.5], f = [-0.5, 0, -0.5];
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute([a, b, c, a, c, d, e, f, d, e, d, c, b, e, c, f, a, d].flat(), 3));
+    g.setAttribute('uv', new THREE.Float32BufferAttribute(new Array(36).fill(0), 2));
+    g.setAttribute('surf', new THREE.Float32BufferAttribute([...new Array(12).fill(3), ...new Array(6).fill(0)], 1));
+    g.computeVertexNormals();
+    return own(g);
+  })();
+
+  // Joins small parts into one vertex-coloured geometry (use with a material that has vertexColors).
+  function merge(parts) {
+    const position = [];
+    const normal = [];
+    const colors = [];
+    const v = new THREE.Vector3();
+    const normals = new THREE.Matrix3();
+    for (const { geometry, x = 0, y = 0, z = 0, sx = 1, sy = 1, sz = 1, rx = 0, ry = 0, rz = 0, color = '#ffffff' } of parts) {
+      const flat = geometry.index ? geometry.toNonIndexed() : geometry;
+      dummy.position.set(x, y, z);
+      dummy.rotation.set(rx, ry, rz, 'YXZ');
+      dummy.scale.set(sx, sy, sz);
+      dummy.updateMatrix();
+      normals.getNormalMatrix(dummy.matrix);
+      tint.set(color);
+      for (let i = 0; i < flat.attributes.position.count; i++) {
+        position.push(...v.fromBufferAttribute(flat.attributes.position, i).applyMatrix4(dummy.matrix));
+        normal.push(...v.fromBufferAttribute(flat.attributes.normal, i).applyMatrix3(normals).normalize());
+        colors.push(tint.r, tint.g, tint.b);
+      }
+      if (flat !== geometry) flat.dispose();
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(position, 3));
+    g.setAttribute('normal', new THREE.Float32BufferAttribute(normal, 3));
+    g.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+    return own(g);
+  }
+
+  // Pointed window: a pane and its stone surround. Unit opening x in [-0.5, 0.5], y in [0, 1], facing +z.
+  const lancet = () =>
+    once('lancet', () => {
+      const outline = (path, w, foot, top) => path.moveTo(-w, foot).lineTo(w, foot).lineTo(w, top * 0.72).quadraticCurveTo(w, top * 0.9, 0, top).quadraticCurveTo(-w, top * 0.9, -w, top * 0.72).closePath();
+      const flat = outline(new THREE.Shape(), 0.5, 0, 1);
+      const ring = outline(new THREE.Shape(), 0.72, -0.05, 1.12);
+      ring.holes.push(outline(new THREE.Path(), 0.46, 0.02, 0.98));
+      const extrude = (shape) => new THREE.ExtrudeGeometry(shape, { depth: 1, bevelEnabled: false, curveSegments: 3 });
+      return {
+        pane: own(extrude(flat)),
+        frame: merge([
+          { geometry: extrude(ring) },
+          { geometry: box, y: -0.09, z: 0.7, sx: 1.7, sy: 0.05, sz: 1.5 },
+          { geometry: box, z: 0.35, sx: 0.08, sy: 0.94, sz: 0.5 },
+          { geometry: box, y: 0.45, z: 0.35, sx: 0.94, sy: 0.03, sz: 0.5 },
+        ]),
+      };
+    });
+
+  // ---------- Surfaces in real metres, with relief ----------
+  function speckle(ctx, w, h, random, count, strength) {
+    for (let i = 0; i < count; i++) {
+      ctx.fillStyle = random() < 0.6 ? `rgba(50,42,34,${random.range(0.03, strength)})` : `rgba(255,250,238,${random.range(0.03, strength)})`;
+      ctx.fillRect(random() * w, random() * h, random.range(1, 5), random.range(1, 4));
+    }
+  }
+  const painted = {};
+  const once = (key, make) => (key in painted ? painted[key] : (painted[key] = make()));
+  function surfaced(params, map, strength, effects) {
+    const relief = map && once(map.uuid, () => normalMap(map, strength));
+    return shade(material({ ...params, map, normalMap: relief }), effects);
+  }
+
+  // Dressed stone laid in courses; `course` is the height of one course in metres.
+  function masonry(params, { course = 0.6, weather = 0.8, moss = null } = {}) {
+    const map = once('ashlar', () =>
+      texture(1024, 1024, (ctx, w, h) => {
+        const random = createRandom(97);
+        ctx.fillStyle = '#6f695f';
+        ctx.fillRect(0, 0, w, h);
+        const rows = 16;
+        const rh = h / rows;
+        for (let row = 0; row < rows; row++) {
+          const start = random() * w;
+          for (let x = 0; x < w - 1; ) {
+            let bw = random.range(0.9, 2.4) * rh;
+            if (w - x - bw < rh * 0.9) bw = w - x;
+            const v = Math.floor(random.range(188, 246));
+            // Drawn twice so a block that runs over the edge continues on the other side.
+            for (const left of [start + x, start + x - w]) {
+              const rect = [left + 2.5, row * rh + 2.5, bw - 5, rh - 5];
+              ctx.fillStyle = `rgb(${v - 34},${v - 38},${v - 46})`;
+              ctx.beginPath();
+              ctx.roundRect(...rect, 7);
+              ctx.fill();
+              ctx.fillStyle = `rgb(${v},${v - 4},${v - 12})`;
+              ctx.beginPath();
+              ctx.roundRect(rect[0] + 3, rect[1] + 3, rect[2] - 6, rect[3] - 6, 6);
+              ctx.fill();
+            }
+            x += bw;
+          }
+        }
+        speckle(ctx, w, h, random, 16000, 0.2);
+        // Chips and cracks.
+        for (let i = 0; i < 120; i++) {
+          ctx.strokeStyle = `rgba(60,52,44,${random.range(0.2, 0.5)})`;
+          ctx.lineWidth = random.range(1, 2.4);
+          let x = random() * w, y = random() * h;
+          ctx.beginPath();
+          ctx.moveTo(x, y);
+          for (let k = 0; k < 4; k++) ctx.lineTo((x += random.range(-14, 14)), (y += random.range(3, 16)));
+          ctx.stroke();
+        }
+      })
+    );
+    return surfaced(params, map, 2.6, { metric: [course * 16, course * 16], weather, moss });
+  }
+
+  // Overlapping roof slates or clay tiles, 16 rows over `size` metres.
+  function roofing(params, { size = 5, weather = 0.8 } = {}) {
+    const map = once('slates', () =>
+      texture(512, 512, (ctx, w, h) => {
+        const random = createRandom(53);
+        const rows = 16;
+        const th = h / rows;
+        const tw = w / 16;
+        for (let row = rows - 1; row >= -1; row--) {
+          for (let col = -1; col < 17; col++) {
+            const v = Math.floor(createRandom(((row + rows) % rows) * 37 + ((col + 16) % 16)).range(165, 245));
+            const x = (col + (row % 2 ? 0.5 : 0)) * tw;
+            const fall = ctx.createLinearGradient(0, row * th, 0, (row + 1.2) * th);
+            fall.addColorStop(0, `rgb(${v - 95},${v - 97},${v - 100})`);
+            fall.addColorStop(0.35, `rgb(${v - 25},${v - 27},${v - 30})`);
+            fall.addColorStop(1, `rgb(${v},${v - 2},${v - 5})`);
+            ctx.fillStyle = fall;
+            ctx.beginPath();
+            ctx.roundRect(x + 1, row * th, tw - 2, th * 1.12, [0, 0, 9, 9]);
+            ctx.fill();
+          }
+        }
+        speckle(ctx, w, h, random, 4000, 0.16);
+      })
+    );
+    return surfaced(params, map, 2.4, { metric: [size, size], weather });
+  }
+
+  // Sawn boards running along the texture's u axis, 12 over `size` metres.
+  function planks(params, { size = 3, weather = 0.6, local = false } = {}) {
+    const map = once('planks', () =>
+      texture(512, 512, (ctx, w, h) => {
+        const random = createRandom(29);
+        const boards = 12;
+        const bh = h / boards;
+        ctx.fillStyle = '#3a332c';
+        ctx.fillRect(0, 0, w, h);
+        for (let b = 0; b < boards; b++) {
+          const v = Math.floor(random.range(170, 245));
+          ctx.fillStyle = `rgb(${v},${v - 8},${v - 18})`;
+          ctx.fillRect(0, b * bh + 1.5, w, bh - 3);
+          for (let i = 0; i < 26; i++) {
+            ctx.strokeStyle = `rgba(60,44,30,${random.range(0.08, 0.34)})`;
+            ctx.lineWidth = random.range(0.6, 1.8);
+            const y = b * bh + random.range(3, bh - 3);
+            ctx.beginPath();
+            ctx.moveTo(0, y);
+            ctx.bezierCurveTo(w * 0.3, y + random.range(-3, 3), w * 0.6, y + random.range(-3, 3), w, y);
+            ctx.stroke();
+          }
+          const joint = random() * w;
+          ctx.fillStyle = '#3a332c';
+          ctx.fillRect(joint, b * bh, 3, bh);
+          for (const o of [-8, 10]) for (const k of [0.28, 0.72]) ctx.fillRect(joint + o, b * bh + bh * k, 3, 3);
+        }
+      })
+    );
+    return surfaced(params, map, 2, { metric: [size, size], weather, local });
+  }
+
+  // Lit from inside, but only at night.
+  const glow = (params) => shade(material({ emissive: '#ffb45a', emissiveIntensity: 4, ...params }), { night: true });
+
   function add(geometry, mat, { x, y, z, sx = 1, sy = 1, sz = 1, rx = 0, ry = 0, rz = 0, color, tile = 0, shadow = true }) {
     const cell = tile ? `${Math.floor(x / tile)},${Math.floor(z / tile)}` : '';
     const key = `${geometry.uuid}|${mat.uuid}|${cell}|${shadow}`;
@@ -127,6 +318,16 @@ export function createKit(THREE, id) {
     dummy.scale.set(sx, sy, sz);
     dummy.updateMatrix();
     batch.items.push({ matrix: dummy.matrix.clone(), color });
+  }
+
+  // Two roof slabs over a w x d plan, ridge along the local x axis; (x, y, z) is the middle of the eaves.
+  function gable(mat, { x, y, z, w, d, rise, ry = 0, thick = 0.25, ...rest }) {
+    const slope = Math.hypot(rise, d / 2);
+    const pitch = Math.atan2(rise, d / 2);
+    for (const side of [-1, 1]) {
+      const v = (side * d) / 4;
+      add(box, mat, { ...rest, x: x + Math.sin(ry) * v, y: y + rise / 2, z: z + Math.cos(ry) * v, sx: w, sy: thick, sz: slope + thick, rx: -pitch, ry: ry + (side > 0 ? Math.PI : 0) });
+    }
   }
 
   function flush(parent = group) {
@@ -194,5 +395,5 @@ export function createKit(THREE, id) {
     return object;
   }
 
-  return { group, own, texture, normalMap, material, blocks, add, flush, mesh, finish, anchor, box, cylinder, cone, pyramid };
+  return { group, own, texture, normalMap, material, shade, masonry, roofing, planks, glow, round, spire, prism, merge, lancet, blocks, add, gable, flush, mesh, finish, anchor, box, cylinder, cone, pyramid };
 }

@@ -63,7 +63,7 @@
   "dragon_anchors": [
     { "id": "dragonpit_forecourt", "pos": [1140, 70, -700], "yaw_deg": -90, "kind": "landing", "max_wingspan_m": 160 },
     { "id": "dragonpit_dome", "pos": [1340, 180, -700], "kind": "perch", "max_wingspan_m": 205 },
-    { "id": "red_keep_top", "pos": [1350, 170, 800], "kind": "perch", "max_wingspan_m": 70 },
+    { "id": "red_keep_top", "pos": [1350, 226, 800], "kind": "perch", "max_wingspan_m": 70 },
     { "id": "bay_approach", "pos": [3300, 250, 900], "kind": "flight", "max_wingspan_m": 205 },
     { "id": "over_flea_bottom", "pos": [930, 160, -30], "kind": "flight", "max_wingspan_m": 205 },
     { "id": "over_river", "pos": [-530, 90, 1500], "kind": "flight", "max_wingspan_m": 205 }

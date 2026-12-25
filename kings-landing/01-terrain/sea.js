@@ -1,7 +1,7 @@
 // River and sea: layered travelling waves in the shader, sky tint at grazing angles, foam along the shores.
 export function createSea(THREE, kit, layout, far) {
   const clock = { value: 0 };
-  const water = kit.material({ color: '#2f5566', roughness: 0.16, metalness: 0.1 });
+  const water = kit.material({ color: '#4a6d72', roughness: 0.2, metalness: 0.1 });
   water.onBeforeCompile = (shader) => {
     shader.uniforms.seaTime = clock;
     shader.vertexShader = shader.vertexShader

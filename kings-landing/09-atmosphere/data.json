@@ -6,7 +6,7 @@
   "smoke_columns": 120,
   "birds": 200,
   "shadow_area_m": 600,
-  "time_presets": ["golden", "overcast", "night"],
+  "time_presets": ["golden", "day", "overcast", "night"],
   "triangle_budget": 10000,
   "references": ["../../reference-images/kings-landing/01_grad_i_dragonpit.jpg", "../../reference-images/kings-landing/02_crvena_utvrda.jpg"]
 }

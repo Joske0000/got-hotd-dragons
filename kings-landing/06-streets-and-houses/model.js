@@ -19,7 +19,11 @@ export function createModule(THREE, { layout, terrain, quality = 'medium', seed 
   const walls = lines([...ring, ring[0]]);
 
   const inRect = (x, z, m, margin) => Math.abs(x - m.center[0]) < m.footprint[0] / 2 + margin && Math.abs(z - m.center[1]) < m.footprint[1] / 2 + margin;
+  // Plots kept free for halls, bell towers and small gardens.
+  const plots = [];
+  const taken = (x, z, r) => plots.some((p) => Math.abs(p.x - x) < p.r + r && Math.hypot(p.x - x, p.z - z) < p.r + r);
   function reserved(x, z, r) {
+    if (taken(x, z, r)) return true;
     if (terrain.isWater(x, z) || terrain.getHeight(x, z) < 4.5) return true;
     if (inRect(x, z, marks.dragonpit, 26) || inRect(x, z, marks.red_keep, 24)) return true;
     const f = marks.dragonpit.forecourt;
@@ -31,45 +35,122 @@ export function createModule(THREE, { layout, terrain, quality = 'medium', seed 
   }
 
   // ---------- Geometry ----------
+  // Four facades side by side (see `variants` in shared/surface.js): plain plaster, timber framing, a stone
+  // ground floor, crumbling plaster over brick. Windows and doors sit at the same places in all of them,
+  // because the close-up layer puts its frames there.
+  const VARIANTS = 4;
+  const SIZE = 256;
+  const openings = (storeys, visit) => {
+    const floor = SIZE / storeys;
+    for (let s = 0; s < storeys; s++) {
+      for (const u of [36, 112, 188]) {
+        if (s === storeys - 1 && u === 112) visit(u - 4, s * floor + floor * 0.34, 40, floor * 0.66, true);
+        else visit(u, s * floor + floor * 0.28, 30, floor * 0.42, false);
+      }
+    }
+  };
   const facade = (storeys) =>
-    kit.texture(256, 256, (ctx, w, h) => {
+    kit.texture(SIZE * VARIANTS, SIZE, (ctx, W, h) => {
       const r = createRandom(storeys * 17);
+      const w = SIZE;
+      const floor = h / storeys;
       ctx.fillStyle = '#efe9de';
-      ctx.fillRect(0, 0, w, h);
+      ctx.fillRect(0, 0, W, h);
       // Uneven plaster: soft stains, then fine grain.
-      for (let i = 0; i < 90; i++) {
-        ctx.fillStyle = `rgba(120,95,70,${r.range(0.02, 0.07)})`;
+      for (let i = 0; i < 420; i++) {
+        ctx.fillStyle = `rgba(120,95,70,${r.range(0.03, 0.09)})`;
         ctx.beginPath();
-        ctx.ellipse(r() * w, r() * h, r.range(8, 34), r.range(6, 20), r() * 3, 0, Math.PI * 2);
+        ctx.ellipse(r() * W, r() * h, r.range(8, 34), r.range(6, 20), r() * 3, 0, Math.PI * 2);
         ctx.fill();
       }
-      for (let i = 0; i < 2600; i++) {
-        ctx.fillStyle = `rgba(90,70,50,${r.range(0.04, 0.16)})`;
-        ctx.fillRect(r() * w, r() * h, r.range(1, 4), r.range(1, 3));
-      }
-      const floor = h / storeys;
-      const opening = (x, y, width, height) => {
-        ctx.fillStyle = '#7a6450';
-        ctx.fillRect(x - 3, y - 3, width + 6, height + 6);
-        const glass = ctx.createLinearGradient(0, y, 0, y + height);
-        glass.addColorStop(0, '#17110d');
-        glass.addColorStop(1, '#3d3026');
-        ctx.fillStyle = glass;
-        ctx.fillRect(x, y, width, height);
+      const stones = (x0, y0, width, height, row, colour) => {
+        for (let y = y0; y < y0 + height; y += row) {
+          for (let x = x0 - r() * row; x < x0 + width; ) {
+            const bw = r.range(1, 2.2) * row;
+            const v = r.range(0.72, 1);
+            const left = Math.max(x0, x);
+            ctx.fillStyle = `rgb(${colour.map((c) => Math.floor(c * v)).join()})`;
+            ctx.fillRect(left + 0.7, y + 0.7, Math.min(x + bw, x0 + width) - left - 1.4, Math.min(row, y0 + height - y) - 1.4);
+            x += bw;
+          }
+        }
       };
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(w, 0, w, h);
+      ctx.clip();
+      ctx.strokeStyle = '#6a4d36';
       for (let s = 0; s < storeys; s++) {
-        ctx.fillStyle = 'rgba(70,45,30,0.55)';
-        ctx.fillRect(0, s * floor, w, 5);
-        for (const u of [36, 112, 188]) {
-          if (s === storeys - 1 && u === 112) opening(u - 4, s * floor + floor * 0.34, 40, floor * 0.66);
-          else opening(u, s * floor + floor * 0.28, 30, floor * 0.42);
-          // Rain streak under the sill.
-          ctx.fillStyle = 'rgba(80,60,40,0.12)';
-          ctx.fillRect(u + 6, s * floor + floor * 0.72, 16, floor * 0.2);
+        const y = s * floor;
+        ctx.lineWidth = 7;
+        for (const x of [4, 88, 166, 252]) ctx.strokeRect(w + x, y, 0.1, floor);
+        ctx.strokeRect(w, y + 4, w, 0.1);
+        ctx.lineWidth = 5;
+        for (const [a, b] of [[4, 34], [252, 222]]) {
+          ctx.beginPath();
+          ctx.moveTo(w + a, y + floor);
+          ctx.lineTo(w + b, y);
+          ctx.stroke();
         }
       }
+      ctx.restore();
+      ctx.fillStyle = '#7d7466';
+      ctx.fillRect(w * 2, h - floor, w, floor);
+      stones(w * 2, h - floor, w, floor, 11, [214, 203, 182]);
+      for (let i = 0; i < 9; i++) {
+        const [px, py, pw, ph] = [w * 3 + r() * (w - 60), r() * (h - 40), r.range(26, 60), r.range(16, 44)];
+        ctx.fillStyle = '#85705c';
+        ctx.fillRect(px, py, pw, ph);
+        stones(px, py, pw, ph, 5, [196, 150, 118]);
+      }
+      for (let i = 0; i < 9000; i++) {
+        ctx.fillStyle = `rgba(90,70,50,${r.range(0.04, 0.16)})`;
+        ctx.fillRect(r() * W, r() * h, r.range(1, 4), r.range(1, 3));
+      }
+      for (let v = 0; v < VARIANTS; v++) {
+        const x0 = v * w;
+        for (let s = 0; s < storeys; s++) {
+          ctx.fillStyle = 'rgba(70,45,30,0.55)';
+          ctx.fillRect(x0, s * floor, w, 5);
+        }
+        openings(storeys, (u, y, width, height, door) => {
+          const x = x0 + u;
+          ctx.fillStyle = v === 2 ? '#c9bca2' : '#7a6450';
+          ctx.fillRect(x - 4, y - 5, width + 8, height + 9);
+          const glassy = ctx.createLinearGradient(0, y, 0, y + height);
+          glassy.addColorStop(0, '#17110d');
+          glassy.addColorStop(1, '#3d3026');
+          ctx.fillStyle = door ? '#4a3524' : glassy;
+          ctx.fillRect(x, y, width, height);
+          ctx.fillStyle = 'rgba(20,14,10,0.7)';
+          if (door) for (let k = 8; k < width; k += 8) ctx.fillRect(x + k, y, 1.5, height);
+          else {
+            ctx.fillStyle = '#6a5442';
+            ctx.fillRect(x + width / 2 - 1, y, 2, height);
+            ctx.fillRect(x, y + height * 0.4, width, 2);
+            // Shutters, open against the wall.
+            ctx.fillStyle = ['#8a745c', '#6f4a34', '#7f8770', '#8a6a4a'][v];
+            for (const side of [-15, width + 4]) ctx.fillRect(x + side, y - 1, 11, height + 2);
+            ctx.fillStyle = 'rgba(80,60,40,0.12)';
+            ctx.fillRect(x + 6, y + height + 4, 16, floor * 0.2);
+          }
+        });
+      }
       ctx.fillStyle = 'rgba(70,55,40,0.35)';
-      ctx.fillRect(0, h - 12, w, 12);
+      ctx.fillRect(0, h - 12, W, 12);
+    });
+  // Window panes only; lit at night, a different handful in every house.
+  const panes = (storeys) =>
+    kit.texture(SIZE * VARIANTS, SIZE, (ctx, W, h) => {
+      ctx.fillStyle = '#000000';
+      ctx.fillRect(0, 0, W, h);
+      ctx.fillStyle = '#ffffff';
+      for (let v = 0; v < VARIANTS; v++) {
+        openings(storeys, (u, y, width, height, door) => {
+          if (door) return;
+          for (const [a, b] of [[0, 0.44], [0.54, 0.46]]) for (const [c, d] of [[0, 0.38], [0.46, 0.54]]) ctx.fillRect(v * SIZE + u + a * width, y + c * height, b * width, d * height);
+        });
+      }
     });
   // Rows of rounded clay tiles.
   const tiles = kit.texture(256, 256, (ctx, w, h) => {
@@ -128,7 +209,7 @@ export function createModule(THREE, { layout, terrain, quality = 'medium', seed 
   })();
   const gableEnds = geometry(
     [0.5, 0, 0.5, 0.5, 0, -0.5, 0.5, 0.96, 0, -0.5, 0, -0.5, -0.5, 0, 0.5, -0.5, 0.96, 0],
-    [0, 0, 0.3, 0, 0.15, 0.3, 0, 0, 0.3, 0, 0.15, 0.3]
+    [0, 0, 1, 0, 0.5, 1, 0, 0, 1, 0, 0.5, 1]
   );
   const hipRoof = (() => {
     const p = [];
@@ -141,16 +222,43 @@ export function createModule(THREE, { layout, terrain, quality = 'medium', seed 
     return geometry(p, u);
   })();
 
-  const surfaced = (map, strength, extra) => kit.material({ color: 0xffffff, map, normalMap: kit.normalMap(map, strength), ...extra });
-  const walls2 = surfaced(facade(2), 2.5);
-  const walls3 = surfaced(facade(3), 2.5);
+  const surfaced = (map, strength, extra, effects) => kit.shade(kit.material({ color: 0xffffff, map, normalMap: kit.normalMap(map, strength), ...extra }), { weather: 0.7, ...effects });
+  const lived = (storeys) => {
+    const emissiveMap = panes(storeys);
+    return surfaced(facade(storeys), 2.5, emissiveMap && { emissive: '#ffb060', emissiveIntensity: 5, emissiveMap }, { variants: VARIANTS, ...(emissiveMap && { night: true, windows: [3 * VARIANTS, storeys] }) });
+  };
+  const walls2 = lived(2);
+  const walls3 = lived(3);
   const plain = kit.material({ color: 0xffffff });
+  const attic = kit.texture(256, 128, (ctx, w, h) => {
+    const r = createRandom(41);
+    ctx.fillStyle = '#d9d0c0';
+    ctx.fillRect(0, 0, w, h);
+    for (let i = 0; i < 1500; i++) {
+      ctx.fillStyle = `rgba(90,70,50,${r.range(0.05, 0.2)})`;
+      ctx.fillRect(r() * w, r() * h, r.range(1, 5), r.range(1, 4));
+    }
+    ctx.strokeStyle = '#6a4d36';
+    ctx.lineWidth = 6;
+    for (const [a, b, c, d] of [[0, h - 4, w, h - 4], [50, h * 0.52, 206, h * 0.52], [128, 0, 128, h * 0.52], [70, h, 70, h * 0.52], [186, h, 186, h * 0.52], [0, h, 128, 0], [w, h, 128, 0]]) {
+      ctx.beginPath();
+      ctx.moveTo(a, b);
+      ctx.lineTo(c, d);
+      ctx.stroke();
+    }
+    ctx.fillStyle = '#6a4d36';
+    ctx.fillRect(108, h * 0.56, 40, 44);
+    ctx.fillStyle = '#1d1611';
+    ctx.fillRect(113, h * 0.6, 30, 34);
+  });
+  const attics = surfaced(attic, 2);
   const roofs = surfaced(tiles, 3.5, { side: THREE.DoubleSide, roughness: 0.82 });
 
   const plaster = ['#d6c4a2', '#c9b591', '#e2d5b8', '#b9a484', '#cfae8a', '#a9977b', '#d8c9ad', '#bfa98c'];
-  const terracotta = ['#b05a3c', '#9c4a33', '#c06a45', '#8a4432', '#a9603f', '#7c3d2e', '#b87450', '#93503a'];
+  // Sun-bleached clay: ochre and brown, with a redder roof here and there.
+  const terracotta = ['#c29468', '#ad7f56', '#cda577', '#97704f', '#b88459', '#8b6a50', '#c59a68', '#a87552', '#b06a48'];
   const slumWall = ['#8d7b62', '#7d6c57', '#998468', '#6f604e'];
-  const slumRoof = ['#6e4330', '#5d4434', '#7a5136', '#57402f', '#806040'];
+  const slumRoof = ['#80604a', '#6d5644', '#8c6b4c', '#665140', '#917352'];
 
   const records = [];
   function house(x, z, width, depth, angle, { storeys, slum = false, hip = false } = {}) {
@@ -175,7 +283,7 @@ export function createModule(THREE, { layout, terrain, quality = 'medium', seed 
       kit.add(hipRoof, roofs, { ...at, y: y + h + 0.4, sx: width, sy: rise * 1.2, sz: depth, color: (roofColor = random.pick(terracotta)) });
     } else {
       kit.add(gableRoof, roofs, { ...at, y: y + h + 0.4, sx: width, sy: rise, sz: depth, color: (roofColor = random.pick(slum ? slumRoof : terracotta)) });
-      kit.add(gableEnds, plain, { ...at, y: y + h + 0.4, sx: width, sy: rise, sz: depth, color: wallColor, shadow: false });
+      kit.add(gableEnds, attics, { ...at, y: y + h + 0.4, sx: width, sy: rise, sz: depth, color: wallColor, shadow: false });
     }
     const chimney = random() < 0.16;
     if (chimney) {
@@ -208,6 +316,17 @@ export function createModule(THREE, { layout, terrain, quality = 'medium', seed 
   const slumArea = layout.districts.find((d) => d.id === 'flea_bottom');
   const density = quality === 'low' ? 0.6 : 1;
 
+  for (const [kind, count, r] of [['hall', 24, 17], ['belfry', 18, 7], ['garden', 130, 6]]) {
+    for (let placed = 0, tries = 0; placed < count && tries < 6000; tries++) {
+      const x = random.range(bounds[0], bounds[1]);
+      const z = random.range(bounds[2], bounds[3]);
+      if (!insidePolygon(ring, x, z) || reserved(x, z, r)) continue;
+      const home = seeds.reduce((a, b) => (Math.hypot(b.x - x, b.z - z) < Math.hypot(a.x - x, a.z - z) ? b : a));
+      plots.push({ kind, x, z, r, ry: home.angle });
+      placed++;
+    }
+  }
+
   seeds.forEach((district, index) => {
     const c = Math.cos(district.angle);
     const s = Math.sin(district.angle);
@@ -238,8 +357,68 @@ export function createModule(THREE, { layout, terrain, quality = 'medium', seed 
     }
   });
 
+  // ---------- Halls, bell towers and gardens ----------
+  const masonry = kit.masonry({ color: 0xffffff }, { course: 0.6 });
+  const slates = kit.roofing({ color: 0xffffff });
+  const glass = kit.glow({ color: '#1b1412' });
+  const cupola = kit.own(new THREE.SphereGeometry(0.5, 14, 6, 0, Math.PI * 2, 0, Math.PI / 2));
+  const { pane } = kit.lancet();
+  const crownShape = kit.own(new THREE.IcosahedronGeometry(1, 1));
+  const foliage = kit.material({ color: 0xffffff, flatShading: true });
+  for (const { kind, x, z, ry } of plots) {
+    const c = Math.cos(ry);
+    const s = Math.sin(ry);
+    const y = terrain.getHeight(x, z) - 1.5;
+    // u along the ridge, v across it.
+    const put = (geometry, mat, u, up, v, sx, sy, sz, extra = {}) => kit.add(geometry, mat, { x: x + u * c + v * s, y: y + up, z: z - u * s + v * c, sx, sy, sz, ...extra, ry: ry + (extra.ry ?? 0) });
+    const window = (u, up, v, face, width, height) => {
+      put(pane, glass, u, up, v, width, height, 0.2, { ry: face, shadow: false });
+      for (const [o, w, h] of [[-width * 0.62, 0.3, height], [width * 0.62, 0.3, height]]) put(kit.box, masonry, u + Math.cos(face) * o, up, v - Math.sin(face) * o, w, h * 0.85, 0.5, { ry: face, color: '#e6dcc6', shadow: false });
+    };
+    if (kind === 'hall') {
+      const wall = random.pick(['#d8ccb4', '#c4b79e', '#b9ad97', '#e0d6c0']);
+      const [length, width, height, rise] = [random.range(25, 31), random.range(12, 15), random.range(9, 12), random.range(5, 7)];
+      put(kit.box, masonry, 0, 0, 0, length, height + 1.5, width, { color: wall });
+      put(kit.prism, masonry, 0, height + 1.5, 0, length, rise, width, { color: wall, shadow: false });
+      kit.gable(slates, { x, y: y + height + 1.3, z, w: length + 1.6, d: width + 2, rise: rise + 0.8, ry, thick: 0.4, color: random.pick(terracotta) });
+      const bays = Math.round(length / 5);
+      for (let i = 0; i <= bays; i++) {
+        for (const side of [-1, 1]) {
+          put(kit.box, masonry, (i / bays - 0.5) * (length - 1), 0, side * (width / 2 + 0.6), 1.1, height * 0.85, 1.6, { color: wall });
+          if (i < bays) window(((i + 0.5) / bays - 0.5) * (length - 1), 5, side * width / 2, side > 0 ? 0 : Math.PI, 1.3, 4);
+        }
+      }
+      for (const side of [-1, 1]) {
+        window((side * length) / 2, height, 0, (side * Math.PI) / 2, 2.2, 3.4);
+        put(kit.box, plain, side * (length / 2 + 0.1), 1.4, 0, 0.3, 4.2, 3, { color: '#4a3524', shadow: false });
+      }
+      put(kit.box, plain, length * 0.28, height + rise, width * 0.12, 1.6, 4, 1.6, { color: '#8b7f70' });
+    } else if (kind === 'belfry') {
+      const wall = random.pick(['#e4d9c2', '#d5c7ab', '#cbbd9f']);
+      const [size, tall] = [random.range(5.5, 7.5), random.range(20, 29)];
+      put(kit.box, masonry, 0, 0, 0, size, tall, size, { color: wall });
+      for (const v of [0.36, 0.68, 0.98]) put(kit.box, masonry, 0, tall * v, 0, size + 0.8, 0.6, size + 0.8, { color: '#efe6d2', shadow: false });
+      for (let f = 0; f < 4; f++) {
+        const a = (f * Math.PI) / 2;
+        const out = size / 2;
+        window(Math.sin(a) * out, tall * 0.74, Math.cos(a) * out, a, 1.9, tall * 0.2);
+        window(Math.sin(a) * out, tall * 0.45, Math.cos(a) * out, a, 0.9, 2.6);
+      }
+      put(kit.cylinder, masonry, 0, tall, 0, size * 0.74, 2.6, size * 0.74, { color: '#e9dfca' });
+      put(cupola, plain, 0, tall + 2.6, 0, size * 0.86, size * 0.8, size * 0.86, { color: random.pick(['#c08c4e', '#a97a4c', '#8f8f88']) });
+      put(kit.cone, plain, 0, tall + 2.6 + size * 0.38, 0, 0.5, 2.6, 0.5, { color: '#c9a24a', shadow: false });
+    } else {
+      for (let i = 0; i < 3; i++) {
+        const [u, v] = [random.range(-4, 4), random.range(-4, 4)];
+        const size = random.range(1.7, 3.2);
+        put(kit.box, plain, u, 0, v, 0.35, 3.5 + size, 0.35, { color: '#5a4430', shadow: false });
+        for (let k = 0; k < 3; k++) put(crownShape, foliage, u + random.range(-1, 1), 4.6 + size * (0.5 + k * 0.4), v + random.range(-1, 1), size * (1 - k * 0.15), size * 0.8, size * (1 - k * 0.15), { ry: random() * 6, color: random.pick(['#3f4d26', '#4a562c', '#35431f', '#525a31']) });
+      }
+    }
+  }
+
   // Manses, small septs and watch towers break up the roofline.
-  for (let i = 0; i < 420; i++) {
+  for (let i = 0; i < 300; i++) {
     const x = random.range(bounds[0], bounds[1]);
     const z = random.range(bounds[2], bounds[3]);
     if (!insidePolygon(ring, x, z) || reserved(x, z, 14) || Math.hypot(x - slumArea.center[0], z - slumArea.center[1]) < slumArea.radius) continue;
@@ -248,8 +427,13 @@ export function createModule(THREE, { layout, terrain, quality = 'medium', seed 
     const size = random.range(5, 8);
     const color = random.pick(plaster);
     const round = random() < 0.4;
-    kit.add(round ? kit.cylinder : kit.box, plain, { x, y, z, sx: size, sy: tall, sz: size, color, tile: TILE });
-    kit.add(round ? kit.cone : kit.pyramid, roofs, { x, y: y + tall, z, sx: size * 1.2, sy: size * 0.9, sz: size * 1.2, color: random.pick(terracotta), tile: TILE });
+    kit.add(round ? kit.cylinder : kit.box, masonry, { x, y, z, sx: size, sy: tall, sz: size, color });
+    kit.add(round ? kit.cylinder : kit.box, masonry, { x, y: y + tall - 1.2, z, sx: size + 0.7, sy: 1.2, sz: size + 0.7, color, shadow: false });
+    for (let f = 0; f < 4; f++) {
+      const a = (f * Math.PI) / 2;
+      for (const v of [0.5, 0.78]) kit.add(pane, glass, { x: x + (Math.sin(a) * size) / 2, y: y + tall * v, z: z + (Math.cos(a) * size) / 2, sx: 1, sy: 2.3, sz: 0.15, ry: a, shadow: false });
+    }
+    kit.add(round ? kit.cone : kit.pyramid, roofs, { x, y: y + tall, z, sx: size * 1.2, sy: size * 0.9, sz: size * 1.2, color: random.pick(terracotta) });
     house(x + size / 2 + 6, z, 12, 10, 0, { storeys: 2, hip: true });
   }
 

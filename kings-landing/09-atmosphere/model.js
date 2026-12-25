@@ -8,7 +8,8 @@ export function createModule(THREE, { layout, terrain, scene, seed = 129 } = {})
   const haze = layout.palette.haze;
 
   const PRESETS = {
-    golden: { zenith: '#6f8fb8', horizon: haze, cloud: '#fff0d6', shade: '#b59a8c', cover: 0.46, sun: '#ffe2b8', power: 2.6, sky: '#dfe8ff', ground: '#4a3d30', fill: 1.0, fog: haze, density: 0.00018, smoke: '#b9aea2', birds: true },
+    golden: { zenith: '#6f8fb8', horizon: haze, cloud: '#fff0d6', shade: '#b59a8c', cover: 0.46, sun: '#ffe2b8', power: 2.9, sky: '#dfe8ff', ground: '#5a4a3a', fill: 1.3, fog: haze, density: 0.00018, smoke: '#b9aea2', birds: true },
+    day: { zenith: '#6f9cc4', horizon: '#cfd9dc', cloud: '#ffffff', shade: '#b4c0c9', cover: 0.34, sun: '#fff0d8', power: 3.1, sky: '#dcebf7', ground: '#5c5242', fill: 1.35, fog: '#c2ced3', density: 0.00015, smoke: '#c4c2bd', birds: true },
     overcast: { zenith: '#7f8890', horizon: '#aeb0ad', cloud: '#c9cacb', shade: '#777c84', cover: 0.82, sun: '#dfe3e8', power: 0.8, sky: '#d5dbe2', ground: '#4c4740', fill: 1.7, fog: '#a9aba9', density: 0.00024, smoke: '#8f8d8a', birds: true },
     night: { zenith: '#050a18', horizon: '#1b2438', cloud: '#2b3348', shade: '#121828', cover: 0.3, sun: '#9db4ea', power: 1.5, sky: '#6f83bd', ground: '#2a2530', fill: 1.7, fog: '#141b2c', density: 0.00016, smoke: '#3a3f4e', birds: false, stars: true },
   };
@@ -168,7 +169,7 @@ export function createModule(THREE, { layout, terrain, scene, seed = 129 } = {})
     return kit.own(g);
   })();
   const homes = [marks.red_keep.center, marks.dragonpit.center, marks.grand_sept.center, [-530, 1280], [-1300, 1300], [150, 250], [930, -30], [2100, 700]];
-  const heights = [170, 190, 110, 45, 35, 60, 55, 70];
+  const heights = [255, 190, 110, 45, 35, 60, 55, 70];
   const birds = Array.from({ length: 200 }, (_, i) => {
     const flock = i % homes.length;
     return { home: homes[flock], y: heights[flock] + random.range(-12, 12), radius: 40 + flock * 7 + random.range(-18, 18), angle: flock + random.range(-0.5, 0.5), speed: (flock % 2 ? 1 : -1) * random.range(0.14, 0.2), phase: random() * 6.28 };
