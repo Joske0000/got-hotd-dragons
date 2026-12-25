@@ -7,9 +7,9 @@
  * options: debugBounds, castShadow, receiveShadow, initialPose, withSaddle
  *
  * Scale: 1 unit = 1 meter (at `group`).
- *   Total length, nose -> tail tip along the spine: 66.0 m
- *       skull 4.8 | neck 25.8 | torso 13.2 | tail 22.3 (the looped neck makes
- *       the standing animal much shorter along Z)
+ *   Total length, nose -> tail tip as he stands: 66.0 m
+ *       skull 4.8 | neck 25.8 | torso 13.2 | tail 44 with its fork, 88 m along
+ *       the spine; the looped neck brings the standing animal back to 66 m
  *   Total wingspan (tip to tip, spread): 102.0 m
  *   Standing height at the withers:       16.0 m
  * Facing +Z, tail towards -Z, talons resting exactly on y = 0.
@@ -30,8 +30,8 @@
  *      the wingbeat is asymmetric, fingers bend under the measured load, the
  *      body heaves on the lift, two-bone IK plants the wing-knuckles.
  *   3. HIND WINGS: the mutant fins on his hind legs (`hindWingLeft` /
- *      `hindWingRight`) are real sails too: three hinged spars, the same
- *      membrane solver; furled against the leg on the ground, spread in flight.
+ *      `hindWingRight`) are real sails too: one sickle spar out of each heel, the
+ *      same membrane solver; raised behind the leg on the ground, spread in flight.
  *   4. SKULL: long wolfish muzzle after the HotD close-ups — big forward
  *      nostrils, brow horns, a beard of bone-coloured spikes, amber slit eyes.
  */
@@ -59,7 +59,7 @@ const CARAXES_META = {
 /** Meters per design unit. */
 const DU = CARAXES_META.length_m / 44.6;
 
-// Z layout along the spine (design units): tail tip -27.0, tail root -4.4,
+// Z layout along the spine (design units): tail tip -29.1, tail root -4.4,
 // hips -2.5, chest +2.4, neck root +4.5, skull origin +21.9, nose +25.14
 const TORSO_REAR_Z = -4.4;
 
@@ -349,10 +349,10 @@ export function createDragon(THREE, options = {}) {
   function drawMembrane(ctx, w) {
     const h = w;
     const grad = ctx.createLinearGradient(0, h, 0, 0); // wrist (bottom) -> hem (top)
-    grad.addColorStop(0, '#2c0b0c');
-    grad.addColorStop(0.45, '#5c1715');
-    grad.addColorStop(0.85, '#4c1312');
-    grad.addColorStop(1, '#210909');
+    grad.addColorStop(0, '#4a0d0d');
+    grad.addColorStop(0.45, '#8e1814');
+    grad.addColorStop(0.85, '#7a1511');
+    grad.addColorStop(1, '#220808');
     ctx.fillStyle = grad;
     ctx.fillRect(0, 0, w, h);
     leatherGrain(ctx, w, h, 'rgba(30,4,5,0.14)', 'rgba(214,92,62,0.060)', 5200);
@@ -368,13 +368,26 @@ export function createDragon(THREE, options = {}) {
         if (depth > 1) strokePath(ctx, pts, 'rgba(204,74,52,0.26)', width * 0.34, 0.8, -width * 0.14, 0);
       },
     });
+    { // soot: soft black blotches, dense along the bones and the hem
+      const rnd = seededRandom(0xb10d);
+      for (let i = 0; i < 2600; i++) {
+        const u = rnd();
+        const v = rnd();
+        const rim = Math.max(Math.abs(u * 2 - 1), v * 0.92);
+        if (rnd() > 0.10 + 0.75 * rim * rim * rim) continue;
+        ctx.fillStyle = `rgba(16,5,7,${(0.10 + 0.24 * rnd()).toFixed(3)})`;
+        ctx.beginPath();
+        ctx.ellipse(u * w, (1 - v) * h, 10 + 34 * rnd(), 14 + 52 * rnd(), rnd() * 3, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
     // tough, near-black skin where the membrane grips the finger bones
     const edge = ctx.createLinearGradient(0, 0, w, 0);
     edge.addColorStop(0, 'rgba(30,6,7,0.85)');
-    edge.addColorStop(0.035, 'rgba(30,6,7,0.42)');
-    edge.addColorStop(0.13, 'rgba(30,6,7,0)');
-    edge.addColorStop(0.87, 'rgba(30,6,7,0)');
-    edge.addColorStop(0.965, 'rgba(30,6,7,0.42)');
+    edge.addColorStop(0.05, 'rgba(24,6,8,0.55)');
+    edge.addColorStop(0.20, 'rgba(24,6,8,0)');
+    edge.addColorStop(0.80, 'rgba(24,6,8,0)');
+    edge.addColorStop(0.95, 'rgba(24,6,8,0.55)');
     edge.addColorStop(1, 'rgba(30,6,7,0.85)');
     ctx.fillStyle = edge;
     ctx.fillRect(0, 0, w, h);
@@ -490,7 +503,7 @@ export function createDragon(THREE, options = {}) {
     ctx.restore();
   }
 
-  const bodyPlates = makePlateMaps(2048, 0x0ca4a, 24, 0.86, { a: [0x44, 0x22, 0x1f], b: [0x5c, 0x2b, 0x25], crev: [0x1c, 0x0b, 0x0b], hi: [0.70, 0.44, 0.38], rough: 0.12 });
+  const bodyPlates = makePlateMaps(2048, 0x0ca4a, 24, 0.86, { a: [0x40, 0x26, 0x27], b: [0x58, 0x31, 0x30], crev: [0x17, 0x0c, 0x0d], hi: [0.62, 0.48, 0.46], rough: 0.12 });
   const headPlates = makePlateMaps(2048, 0x0b10d, 19, 0.95, { a: [0x52, 0x28, 0x22], b: [0x82, 0x38, 0x28], crev: [0x2a, 0x0e, 0x0d], hi: [0.55, 0.34, 0.28], rough: 0.14 });
   const membraneMap = makeCanvasTexture(2048, drawMembrane, 1, 1);
   const membraneBump = makeCanvasTexture(2048, drawMembraneBump, 1, 1);
@@ -564,7 +577,7 @@ export function createDragon(THREE, options = {}) {
     // thin skin over warm blood: the vessels carry a faint glow
     emissive: 0xffffff,
     emissiveMap: membraneMap || null,
-    emissiveIntensity: membraneMap ? 0.16 : 0,
+    emissiveIntensity: membraneMap ? 0.27 : 0,
   });
   const matHorn = new THREE.MeshPhysicalMaterial({
     color: 0xffffff,
@@ -692,6 +705,12 @@ export function createDragon(THREE, options = {}) {
     alphaTest: damageMap ? 0.5 : 0,
   });
   const matLeather = new THREE.MeshStandardMaterial({ color: 0x2b1b13, roughness: 0.78, metalness: 0.0, side: THREE.DoubleSide });
+  // finger bones, spars and tail ribs: charred, almost black against the sails
+  const matBone = matScaleDark.clone();
+  matBone.color.multiply(new THREE.Color(0.34, 0.33, 0.36));
+  matBone.emissiveIntensity *= 0.3;
+  const matArm = matScale.clone();
+  matArm.color.multiply(new THREE.Color(0.80, 0.80, 0.84));
   const matTendon = new THREE.MeshStandardMaterial({ color: 0x3a1614, roughness: 0.80, metalness: 0.0 });
   const matIron = new THREE.MeshStandardMaterial({ color: 0x4a4d52, roughness: 0.42, metalness: 0.75 });
   // ------------------------------------------------------------------
@@ -1422,7 +1441,7 @@ export function createDragon(THREE, options = {}) {
   // ------------------------------------------------------------------
   const TAIL_Y = 7.30;
   const tailSegments = [];
-  const tailLengths = [2.00, 1.94, 1.88, 1.82, 1.76, 1.70, 1.64, 1.58, 1.52, 1.46, 1.40, 1.34, 1.30, 1.26]; // 22.6 du
+  const tailLengths = [2.20, 2.13, 2.06, 1.99, 1.93, 1.86, 1.80, 1.73, 1.67, 1.60, 1.53, 1.46, 1.42, 1.32]; // 24.7 du
   tailRoot.position.set(0, TAIL_Y, TORSO_REAR_Z);
   for (let i = 0; i < tailLengths.length; i++) {
     const seg = new THREE.Group();
@@ -1531,14 +1550,14 @@ export function createDragon(THREE, options = {}) {
   // The keeled chest is the only swelling, and the neck leaves it without any
   // shoulder line and keeps its girth for all of its 26 m.
   // ------------------------------------------------------------------
-  const TAIL_LEN = 22.60;
+  const TAIL_LEN = 24.70;
   const TAIL_TIP_Z = TORSO_REAR_Z - TAIL_LEN;
   const bodyRings = [];
   {
     const N = 20;
     for (let k = N; k >= 1; k--) {
       const s = k / N;
-      const r = 0.045 + 1.05 * Math.pow(1 - s, 1.10);
+      const r = 0.10 + 0.88 * Math.pow(1 - s, 1.15);
       bodyRings.push({
         z: TORSO_REAR_Z - TAIL_LEN * s, cy: TAIL_Y, rx: r, ry: r * 1.06,
         ridge: 0.20 * (1 - s), keel: 0.05 * (1 - s), tendon: 0.045 * (1 - s), sq: 0.95,
@@ -1546,21 +1565,21 @@ export function createDragon(THREE, options = {}) {
     }
     const Y = NECK_ROOT_Y;
     bodyRings.push(
-      { z: TORSO_REAR_Z, cy: TAIL_Y, rx: 1.12, ry: 1.19, ridge: 0.21, keel: 0.07, tendon: 0.045, sq: 0.95 },
-      { z: -3.4, cy: 7.46, rx: 1.24, ry: 1.27, ridge: 0.24, keel: 0.08, sq: 0.95 },
-      { z: -2.3, cy: 7.70, rx: 1.28, ry: 1.30, ridge: 0.26, keel: 0.08, sq: 0.95 },
-      { z: -1.1, cy: 8.02, rx: 1.27, ry: 1.31, ridge: 0.28, keel: 0.08, vee: 0.12, sq: 0.95 },
-      { z: 0.1, cy: 8.28, rx: 1.40, ry: 1.53, ridge: 0.29, keel: 0.11, vee: 0.20, sq: 0.94 },
-      { z: 1.3, cy: 8.44, rx: 1.58, ry: 1.78, ridge: 0.30, keel: 0.15, vee: 0.28, sq: 0.93 },
-      { z: 2.4, cy: 8.52, rx: 1.65, ry: 1.88, ridge: 0.30, keel: 0.18, vee: 0.32, sq: 0.93 },
-      { z: 3.5, cy: 8.62, rx: 1.58, ry: 1.80, ridge: 0.28, keel: 0.17, vee: 0.29, sq: 0.94 },
-      { z: 4.6, cy: 8.78, rx: 1.46, ry: 1.62, ridge: 0.26, keel: 0.13, vee: 0.20, tendon: 0.03, sq: 0.95 },
-      { z: 5.8, cy: 8.92, rx: 1.35, ry: 1.46, ridge: 0.23, keel: 0.10, vee: 0.11, tendon: 0.07, sq: 0.96 },
-      { z: 7.6, cy: Y, rx: 1.22, ry: 1.30, ridge: 0.20, keel: 0.08, vee: 0.05, tendon: 0.105, sq: 0.97 },
-      { z: 10.2, cy: Y, rx: 1.13, ry: 1.19, ridge: 0.18, keel: 0.06, tendon: 0.120, sq: 0.97 },
-      { z: 13.2, cy: Y, rx: 1.07, ry: 1.12, ridge: 0.16, keel: 0.05, tendon: 0.120, sq: 0.97 },
-      { z: 16.0, cy: Y, rx: 1.01, ry: 1.05, ridge: 0.15, keel: 0.05, tendon: 0.110, sq: 0.97 },
-      { z: HEAD_Z - 2.90, cy: Y, rx: 0.98, ry: 1.00, ridge: 0.14, keel: 0.05, tendon: 0.090, sq: 0.96 },
+      { z: TORSO_REAR_Z, cy: TAIL_Y, rx: 0.99, ry: 1.05, ridge: 0.20, keel: 0.07, tendon: 0.045, sq: 0.95 },
+      { z: -3.4, cy: 7.46, rx: 1.13, ry: 1.16, ridge: 0.23, keel: 0.08, sq: 0.95 },
+      { z: -2.3, cy: 7.74, rx: 1.13, ry: 1.13, ridge: 0.25, keel: 0.08, sq: 0.95 },
+      { z: -1.1, cy: 8.12, rx: 1.03, ry: 1.08, ridge: 0.26, keel: 0.09, vee: 0.10, sq: 0.95 },  // wasp waist
+      { z: 0.1, cy: 8.26, rx: 1.22, ry: 1.46, ridge: 0.28, keel: 0.12, vee: 0.20, sq: 0.94 },
+      { z: 1.3, cy: 8.24, rx: 1.50, ry: 1.94, ridge: 0.30, keel: 0.16, vee: 0.28, sq: 0.94 },
+      { z: 2.4, cy: 8.18, rx: 1.66, ry: 2.22, ridge: 0.30, keel: 0.18, vee: 0.30, sq: 0.95 },   // deep chest
+      { z: 3.5, cy: 8.32, rx: 1.62, ry: 2.12, ridge: 0.28, keel: 0.17, vee: 0.26, sq: 0.95 },
+      { z: 4.6, cy: 8.66, rx: 1.46, ry: 1.74, ridge: 0.26, keel: 0.13, vee: 0.18, tendon: 0.03, sq: 0.95 },
+      { z: 5.8, cy: 8.90, rx: 1.32, ry: 1.46, ridge: 0.23, keel: 0.10, vee: 0.10, tendon: 0.07, sq: 0.96 },
+      { z: 7.6, cy: Y, rx: 1.18, ry: 1.27, ridge: 0.20, keel: 0.08, vee: 0.05, tendon: 0.105, sq: 0.97 },
+      { z: 10.2, cy: Y, rx: 1.08, ry: 1.15, ridge: 0.18, keel: 0.06, tendon: 0.120, sq: 0.97 },
+      { z: 13.2, cy: Y, rx: 1.00, ry: 1.06, ridge: 0.16, keel: 0.05, tendon: 0.120, sq: 0.97 },
+      { z: 16.0, cy: Y, rx: 0.95, ry: 0.99, ridge: 0.15, keel: 0.05, tendon: 0.110, sq: 0.97 },
+      { z: HEAD_Z - 2.90, cy: Y, rx: 0.93, ry: 0.96, ridge: 0.14, keel: 0.05, tendon: 0.090, sq: 0.96 },
       { z: HEAD_Z - 1.36, cy: Y, rx: 0.94, ry: 0.93, ridge: 0.12, keel: 0.04, tendon: 0.060, sq: 0.95 },
       { z: HEAD_Z - 0.56, cy: Y + 0.02, rx: 0.93, ry: 0.87, ridge: 0.10, keel: 0.03, tendon: 0.035, sq: 0.93 },
       { z: HEAD_Z + 0.17, cy: Y + 0.05, rx: 0.87, ry: 0.74, ridge: 0.07, keel: 0.02, tendon: 0.02, sq: 0.91 }
@@ -1594,9 +1613,9 @@ export function createDragon(THREE, options = {}) {
   // two long furrows down either side of the neck, a tendon standing out between
   // them: the most recognisable thing about it after its length
   bodyStamps.push(
-    { a: [1.12, 9.52, 5.6], b: [0.88, 9.46, HEAD_Z - 1.6], r: 0.34, amp: -0.17 },
-    { a: [1.30, 8.98, 5.2], b: [1.02, 9.02, HEAD_Z - 1.4], r: 0.30, amp: 0.11 },
-    { a: [1.22, 8.42, 5.6], b: [0.92, 8.52, HEAD_Z - 1.6], r: 0.32, amp: -0.15 }
+    { a: [1.12, 9.52, 5.6], b: [0.88, 9.46, HEAD_Z - 1.6], r: 0.36, amp: -0.26 },
+    { a: [1.30, 8.98, 5.2], b: [1.02, 9.02, HEAD_Z - 1.4], r: 0.30, amp: 0.15 },
+    { a: [1.22, 8.42, 5.6], b: [0.92, 8.52, HEAD_Z - 1.6], r: 0.34, amp: -0.23 }
   );
   const bodySurface = (z, a, P, N) => stampedSurface(bodyRings, bodyStamps, z, a, P, N);
   // Dried blood, not lacquer: charred brown along the spine, red on the flanks,
@@ -1606,6 +1625,7 @@ export function createDragon(THREE, options = {}) {
   const _tone = new THREE.Color();
   const TONE_BACK = new THREE.Color(0.66, 0.68, 0.74);
   const TONE_FLANK = new THREE.Color(1.16, 1.00, 0.95);
+  const TONE_FLUSH = new THREE.Color(1.75, 0.82, 0.70);
   const TONE_BELLY = new THREE.Color(1.10, 1.42, 1.36);
   function hideTone(x, y, z) {
     const r = ringAtZ(bodyRings, z);
@@ -1616,6 +1636,9 @@ export function createDragon(THREE, options = {}) {
     else _tone.copy(TONE_FLANK).lerp(TONE_BELLY, smoothstep(-h, 0.20, 0.90));
     const limb = Math.max(smoothstep(z, 4.5, 8), smoothstep(-z, 4.0, 7.0));
     const band = smoothstep(Math.sin(z * 3.6 + 1.4 * n + 0.9 * h), 0.25, 0.85) * smoothstep(h, -0.70, 0.10);
+    // blood under the skin: red patches on shoulders, flanks and up the neck
+    const flush = smoothstep(valueNoise3(x * 0.42 + 11, y * 0.42, z * 0.30 + 5), 0.05, 0.55) * smoothstep(h, -0.8, 0.0) * (0.45 + 0.55 * smoothstep(z, -2, 3));
+    _tone.lerp(TONE_FLUSH, 0.75 * flush);
     return _tone.multiplyScalar((1 + 0.22 * n) * (1 - (z < 0 ? 0.50 : 0.26) * limb * band));
   }
   {
@@ -1677,45 +1700,41 @@ export function createDragon(THREE, options = {}) {
   }
 
   // ------------------------------------------------------------------
-  // TAIL FIN: the whip ends in an upright sail on four curved spines, with a
-  // smaller one hanging below. Rigid, it rides the last tail joint.
+  // TAIL FLUKE: the whip ends in a flat leaf of skin that splits into two long
+  // curved prongs, jagged with small spines along its outer edges.
   // ------------------------------------------------------------------
   {
     const tip = tailSegments[tailSegments.length - 1];
-    const fan = (spines, name) => { // spines: [base z, angle off straight back, length], front to rear
-      const curves = spines.map(([z, a, len]) => {
-        const dir = (b) => new THREE.Vector3(0, Math.sin(b), -Math.cos(b));
-        const p0 = new THREE.Vector3(0, 0, z);
-        const p1 = p0.clone().addScaledVector(dir(a), len * 0.5);
-        return new THREE.CatmullRomCurve3([p0, p1, p1.clone().addScaledVector(dir(a * 0.62), len * 0.5)]);
-      });
-      for (const [i, c] of curves.entries()) {
-        const spine = new THREE.Mesh(tubeAlongCurve(c.getPoints(4), (t) => 0.075 * (1 - 0.86 * t) + 0.006, 14, 7, null, true, true), matScaleDark);
-        spine.name = name + 'Spine' + i;
-        tip.add(spine);
-      }
-      const U = 8;
-      const V = 8;
+    const fluke = new THREE.Group();
+    fluke.name = 'tailFluke';
+    fluke.scale.setScalar(1.3);
+    tip.add(fluke);
+    const ROWS = 26;
+    const COLS = 6;
+    const line = (pts) => new THREE.CatmullRomCurve3(pts.map((p) => new THREE.Vector3(p[0] * 1.40, p[1], p[2])));
+    const A = new THREE.Vector3();
+    const B = new THREE.Vector3();
+    for (const s of [-1, 1]) {
+      const outer = line([[s * 0.07, 0, 0.75], [s * 0.52, 0.03, -0.05], [s * 0.92, 0.10, -1.00], [s * 0.98, 0.20, -2.00], [s * 1.02, 0.42, -3.10], [s * 1.42, 0.90, -4.70]]);
+      const inner = line([[0, 0, 0.75], [0, 0, -0.10], [0, 0.03, -0.95], [s * 0.26, 0.12, -1.70], [s * 0.74, 0.38, -3.00], [s * 1.42, 0.90, -4.70]]);
+      const mid = line([[0, 0, -0.35], [s * 0.38, 0.08, -1.10], [s * 0.72, 0.18, -2.10], [s * 0.92, 0.42, -3.20], [s * 1.44, 0.92, -4.78]]);
       const positions = [];
       const uvs = [];
       const uv1 = [];
       const indices = [];
-      const A = new THREE.Vector3();
-      const B = new THREE.Vector3();
-      for (let q = 0; q < curves.length - 1; q++) {
-        const base = positions.length / 3;
-        for (let i = 0; i <= V; i++) {
-          for (let j = 0; j <= U; j++) {
-            const u = j / U;
-            const v = (i / V) * 0.93 * (1 - 0.30 * Math.sin(Math.PI * u)); // scalloped hem
-            curves[q].getPoint(v, A).lerp(curves[q + 1].getPoint(v, B), u);
-            positions.push(0.05 * Math.sin(Math.PI * u) * Math.sin(Math.PI * v), A.y, A.z);
-            uvs.push(u, i / V);
-            uv1.push((2.03 + 0.94 * u) / 3, (2.03 + 0.94 * (i / V)) / 3); // the undamaged tile
-            if (i < V && j < U) {
-              const a = base + i * (U + 1) + j;
-              indices.push(a, a + U + 1, a + 1, a + U + 1, a + U + 2, a + 1);
-            }
+      for (let i = 0; i <= ROWS; i++) {
+        const t = i / ROWS;
+        outer.getPoint(t, A);
+        inner.getPoint(t, B);
+        const tooth = t < 0.62 ? ((t * 11) % 1) * 0.20 : 0; // torn, saw-toothed edge
+        for (let j = 0; j <= COLS; j++) {
+          const u = j / COLS;
+          positions.push(B.x + (A.x - B.x) * u * (1 + tooth), B.y + (A.y - B.y) * u + 0.05 * Math.sin(Math.PI * u), B.z + (A.z - B.z) * u);
+          uvs.push(0.18 + 0.72 * u, 0.15 + 0.80 * t);
+          uv1.push((2.03 + 0.94 * u) / 3, (2.03 + 0.94 * t) / 3); // the undamaged tile
+          if (i < ROWS && j < COLS) {
+            const a = i * (COLS + 1) + j;
+            indices.push(a, a + COLS + 1, a + 1, a + COLS + 1, a + COLS + 2, a + 1);
           }
         }
       }
@@ -1726,11 +1745,18 @@ export function createDragon(THREE, options = {}) {
       g.setIndex(indices);
       g.computeVertexNormals();
       const sail = new THREE.Mesh(g, matMembrane);
-      sail.name = name;
-      tip.add(sail);
-    };
-    fan([[0.35, 1.25, 1.25], [-0.15, 0.98, 1.95], [-0.65, 0.66, 2.35], [-1.10, 0.26, 2.05]], 'tailFinUpper');
-    fan([[-0.30, -0.95, 0.85], [-0.72, -0.62, 1.30], [-1.12, -0.18, 1.55]], 'tailFinLower');
+      fluke.add(sail);
+      sail.name = (s < 0 ? 'left' : 'right') + 'TailFluke';
+      fluke.add(new THREE.Mesh(tubeAlongCurve(mid.getPoints(6), (t) => 0.10 * (1 - 0.88 * t) + 0.008, 24, 7, null, true, true), matBone));
+      for (let k = 0; k < 5; k++) { // ribs from the backbone out to the teeth, each ending in a spine
+        const t = 0.13 + k * 0.105;
+        outer.getPoint(t, A);
+        B.set(0, 0.02, 0.35 - k * 0.32);
+        if (k > 2) mid.getPoint(0.10 + 0.13 * (k - 2), B);
+        fluke.add(new THREE.Mesh(tubeAlongCurve([B.clone(), B.clone().lerp(A, 0.5).setY(0.09), A.clone()], (q) => 0.042 * (1 - 0.6 * q), 6, 5, null, true, true), matBone));
+        addThorn(fluke, A.clone(), new THREE.Vector3(s, 0.05, -0.25).normalize(), 0.42 - 0.03 * k, 0.55);
+      }
+    }
   }
 
   // ------------------------------------------------------------------
@@ -1778,6 +1804,23 @@ export function createDragon(THREE, options = {}) {
       pad(3.24, 3.40, Math.PI, 4, 64, () => 0.075),                                                        // girths
       pad(4.86, 5.02, Math.PI, 4, 64, () => 0.070),
     ]), matLeather, 'saddle');
+    { // chest harness: a broad studded collar round the root of the neck, a net of
+      // straps running back to the saddle and loose thongs hanging off it
+      const on = (z, d, h) => { bodySurface(z, HALF_TURN - d, P, N); return P.clone().addScaledVector(N, h); };
+      const parts = [pad(5.12, 5.78, Math.PI, 6, 64, (z, d) => 0.10 + 0.025 * Math.cos(d * 26) + 0.03 * hump(Math.abs(z - 5.45), 0.29, 0.05))];
+      const strap = (pts, r) => parts.push(tubeAlongCurve(pts, () => r, 14, 5, null, true, true));
+      for (const sd of [-1, 1]) {
+        for (const [d0, d1] of [[0.35, 0.80], [0.85, 1.30], [1.35, 0.90], [1.75, 1.45], [1.25, 1.90], [2.20, 1.85]]) {
+          strap([0, 0.25, 0.5, 0.75, 1].map((q) => on(5.20 - 1.88 * q, sd * (d0 + (d1 - d0) * q), 0.055)), 0.042);
+        }
+        for (let k = 0; k < 9; k++) {
+          const p = on(3.5 + 0.25 * k, sd * (1.35 + 0.35 * hash01(k * 3.1)), 0.05);
+          const len = 0.7 + 1.0 * hash01(k * 7.7 + sd);
+          strap([p, p.clone().add(new THREE.Vector3(sd * 0.10, -0.5 * len, 0.02)), p.clone().add(new THREE.Vector3(sd * 0.06, -len, -0.06))], 0.030);
+        }
+      }
+      addSpineSkin(mergeGeos(parts), matLeather, 'harness');
+    }
     const seatAt = (z, d, h) => {
       bodySurface(z, HALF_TURN - d, P, N);
       const p = P.clone().addScaledVector(N, h);
@@ -2064,7 +2107,7 @@ export function createDragon(THREE, options = {}) {
   for (const s of [-1, 1]) {
     const V = (x, y, z) => new THREE.Vector3(s * x, y, z);
     // brow horns: the ridge over the eye sweeps straight up into them
-    H([V(0.60, 0.40, 1.22), V(0.86, 0.80, 1.00), V(1.16, 1.28, 0.70), V(1.50, 1.82, 0.38), V(1.70, 2.36, 0.24)], 0.34, 54, 18, 13);
+    H([V(0.60, 0.40, 1.22), V(0.92, 0.78, 1.00), V(1.36, 1.16, 0.72), V(1.84, 1.52, 0.42), V(2.22, 1.98, 0.26)], 0.38, 54, 18, 13);
     // swept-back crest behind them
     H([V(0.50, 0.72, 0.30), V(0.76, 1.16, -0.36), V(0.98, 1.42, -1.08), V(1.06, 1.46, -1.72)], 0.23, 36, 13, 11);
     H([V(0.84, 0.46, 0.36), V(1.26, 0.70, -0.24), V(1.52, 0.78, -0.84), V(1.60, 0.72, -1.30)], 0.18, 28, 12, 9);
@@ -2123,7 +2166,7 @@ export function createDragon(THREE, options = {}) {
           const z = -0.42 + (k + (row % 2) * 0.5) * 0.25;
           skullSurface(z, HALF_PI - s * (1.36 + row * 0.24 + 0.08 * rnd()), _hp, _hn);
           const L = (0.50 + 0.16 * row) * (1 - 0.09 * k) * (0.75 + 0.5 * rnd());
-          spikeAt(cranium, 0.86 * L, 0.060 + 0.120 * L, 0.95, 0.10 + 0.14 * row, s);
+          spikeAt(cranium, 0.66 * L, 0.060 + 0.120 * L, 0.95, 0.10 + 0.14 * row, s);
         }
       }
       for (let row = 0; row < 4; row++) {        // on the mandible
@@ -2132,7 +2175,7 @@ export function createDragon(THREE, options = {}) {
           const z = -0.22 + (k + (row % 2) * 0.5) * 0.30;
           stampedSurface(jawRings, jawStamps, z, HALF_PI - s * (1.78 + row * 0.30 + 0.08 * rnd()), _hp, _hn);
           const L = [0.62, 0.78, 0.70, 0.50][row] * Math.pow(1 - k / (n + 3), 0.8) * (0.75 + 0.5 * rnd());
-          spikeAt(jawPivot, 0.86 * L, 0.058 + 0.130 * L, 0.85, 0.30 + 0.10 * row, s);
+          spikeAt(jawPivot, 0.62 * L, 0.058 + 0.130 * L, 0.85, 0.30 + 0.10 * row, s);
         }
       }
       for (let k = 0; k < 3; k++) {              // chin tuft
@@ -2245,6 +2288,7 @@ export function createDragon(THREE, options = {}) {
         head.push({ p, n, w: 0.036 + 0.020 * rnd() + 0.13 * len, len, rake: 0.72 - 0.24 * top, tone: 0.62 + 0.42 * rnd() });
       }
     }
+    for (const q of head) if (q.len > 0.18) q.len = 0.18 + (q.len - 0.18) * 0.62;
     spikeScales(cranium, head, 'headScales');
     const jaw = [];
     const J0 = jawRings[jawRings.length - 1].z;
@@ -2768,7 +2812,7 @@ export function createDragon(THREE, options = {}) {
     const humPts = [V(-0.95, -0.80, -0.10), V(0.10, 0.02, 0), V(3.7, 0.95, -0.70), elbowPos];
     const humR = (t) => ARM * profile([[0, 1.25], [0.14, 1.24], [0.30, 1.04], [0.50, 0.92], [0.80, 0.60], [0.94, 0.70], [1, 0.64]], t);
     pivot.add(new THREE.Mesh(
-      craggyDisplace(tubeAlongCurve(humPts, humR, 52, 30, null, true, true), 0.050, 1.6, 0.6), matScale));
+      craggyDisplace(tubeAlongCurve(humPts, humR, 52, 30, null, true, true), 0.050, 1.6, 0.6), matArm));
     thornsAlongCurve(pivot, humPts, humR, 0.26, 0.94, 18,
       [V(0, 0.80, -0.60), V(0.15, 0.45, -0.89), V(0, 0.95, 0.10)],
       (t, k) => (0.62 - 0.20 * t) * (0.85 + 0.3 * hash01(k * 2.3 + side * 53)), 0.80);
@@ -2793,7 +2837,7 @@ export function createDragon(THREE, options = {}) {
     const forePts = [V(0, 0, 0), wristPos.clone().multiplyScalar(0.5).add(new THREE.Vector3(0, 0.22, 0)), wristPos];
     const foreR = (t) => ARM * profile([[0, 0.64], [0.10, 0.70], [0.28, 0.76], [0.62, 0.52], [0.86, 0.42], [0.96, 0.52], [1, 0.48]], t);
     elbow.add(alignToBone(new THREE.Mesh(
-      craggyDisplace(tubeAlongCurve(forePts, foreR, 52, 26, null, true, true), 0.040, 1.8, 0.6), matScale), wristPos));
+      craggyDisplace(tubeAlongCurve(forePts, foreR, 52, 26, null, true, true), 0.040, 1.8, 0.6), matArm), wristPos));
     thornsAlongCurve(elbow, forePts, foreR, 0.10, 0.90, 14,
       [V(0, 0.70, -0.72), V(0.10, 0.40, -0.92), V(0, 0.98, 0.05)],
       (t, k) => (0.48 - 0.16 * t) * (0.85 + 0.3 * hash01(k * 4.1 + side * 67)), 0.82);
@@ -2847,7 +2891,7 @@ export function createDragon(THREE, options = {}) {
         h.add(alignToBone(new THREE.Mesh(tubeAlongCurve(
           [new THREE.Vector3(), link[j].clone().multiplyScalar(0.5).add(new THREE.Vector3(0, 0.05, 0)), link[j]],
           (t) => (r0 + (r1 - r0) * t) * (0.86 + 0.14 * Math.cos(t * Math.PI * 2)) * (1 + 0.32 * (bump(t, 0, 0.06) + (j < 2 ? bump(t, 1, 0.06) : 0))) + 0.015,
-          18, 10, null, true, true), matScaleDark), link[j]));
+          18, 10, null, true, true), matBone), link[j]));
         if (j > 0) { // armored knuckle spur on the dorsal side of the joint
           addThorn(h, new THREE.Vector3(0, r0 * 0.9, 0), new THREE.Vector3(0, 1, 0), 0.40 - 0.09 * j, 0.75, link[j].clone().normalize());
         }
@@ -2930,9 +2974,9 @@ export function createDragon(THREE, options = {}) {
   buildWing(1);
 
   // ------------------------------------------------------------------
-  // HIND WINGS — his mutation. A fan of three hinged spars grows out of each
-  // thigh; the inner sail runs down the outside of the leg to the hock. All of
-  // it is leg-local: with the leg trailing in flight, -Y is aft and -Z is up.
+  // HIND WINGS — his mutation. One long sickle spar grows out of each heel; the
+  // sail is stretched between it and the back of the leg up to the thigh, with
+  // a deeply hollowed hem. Leg-local: with the leg trailing, -Y is aft, -Z up.
   // ------------------------------------------------------------------
   const fins = [];
   function buildHindWing(side) {
@@ -2942,9 +2986,9 @@ export function createDragon(THREE, options = {}) {
     const out = side > 0 ? 0 : Math.PI;
     const toBack = side > 0 ? -1 : 1;
     const N = new THREE.Vector3();
-    const anchorsLeg = [0.26, 0.37, 0.54, 0.70].map((t) => {
+    const anchorsLeg = [0.70, 0.58, 0.44, 0.27].map((t) => {
       const p = new THREE.Vector3();
-      legSamplers[side](t, out + toBack * 0.42, p, N);
+      legSamplers[side](t, out + toBack * 0.95, p, N);
       return p.addScaledVector(N, -0.10);
     });
     const pivot = new THREE.Group();
@@ -2953,13 +2997,11 @@ export function createDragon(THREE, options = {}) {
     leg.add(pivot);
     // fleshy root the spars grow from
     const root = new THREE.Mesh(craggyDisplace(new THREE.SphereGeometry(0.40, 20, 14), 0.03, 2.4, 0.2), matScale);
-    root.scale.set(0.85, 1.25, 1.0);
+    root.scale.set(0.70, 0.95, 0.80);
     root.name = label + 'FinRoot';
     pivot.add(root);
     const chains = [
-      [[0, 0, 0], [2.35, -0.35, -0.10], [4.60, -1.15, -0.12], [6.60, -2.35, 0.0]],
-      [[0, 0, 0], [1.75, -1.35, -0.06], [3.35, -3.00, -0.06], [4.70, -4.90, 0.0]],
-      [[0, 0, 0], [0.95, -1.75, 0.0], [1.75, -3.65, 0.0], [2.35, -5.70, 0.0]],
+      [[0, 0, 0], [1.95, -1.05, -0.40], [3.80, -2.45, -0.55], [5.30, -4.70, -0.10]],
     ];
     const spars = chains.map((chain, f) => {
       const J = chain.map((p) => V(p[0], p[1], p[2]));
@@ -2973,12 +3015,12 @@ export function createDragon(THREE, options = {}) {
         parent.add(h);
         hinges.push(h);
         parent = h;
-        const r0 = [0.23, 0.18, 0.17][f] * [1, 0.68, 0.44][j];
-        const r1 = [0.23, 0.18, 0.17][f] * [0.68, 0.44, 0.10][j];
+        const r0 = 0.27 * [1, 0.70, 0.44][j];
+        const r1 = 0.27 * [0.70, 0.44, 0.06][j];
         h.add(alignToBone(new THREE.Mesh(tubeAlongCurve(
           [new THREE.Vector3(), link[j].clone().multiplyScalar(0.5).add(new THREE.Vector3(0, 0, -0.03)), link[j]],
           (t) => (r0 + (r1 - r0) * t) * (1 + 0.30 * (bump(t, 0, 0.07) + (j < 2 ? bump(t, 1, 0.07) : 0))) + 0.012,
-          14, 9, null, true, true), matScaleDark), link[j]));
+          14, 9, null, true, true), matBone), link[j]));
         if (j > 0) addThorn(h, new THREE.Vector3(0, 0, -r0 * 0.8), new THREE.Vector3(0, 0, -1), 0.26 - 0.06 * j, 0.75, link[j].clone().normalize());
       }
       const d = J[3].clone().normalize();
@@ -2992,9 +3034,7 @@ export function createDragon(THREE, options = {}) {
     const sparSource = (i) => (out4) => { for (let k = 0; k < 4; k++) out4[k].copy(spars[i].joints[k]); };
     const legSource = (out4) => { for (let k = 0; k < 4; k++) out4[k].copy(w.anchorsNow[k]); };
     [
-      { a: sparSource(2), b: legSource, arch: 0.24, archPow: 0.80, skew: 0.05, pleats: 4, hem: 0.6 },
-      { a: sparSource(2), b: sparSource(1), arch: 0.20, archPow: 0.75, skew: 0, pleats: 4, hem: 0.6 },
-      { a: sparSource(1), b: sparSource(0), arch: 0.20, archPow: 0.75, skew: 0, pleats: 4, hem: 0.6 },
+      { a: sparSource(0), b: legSource, arch: 0.26, archPow: 0.90, skew: 0.04, pleats: 2, hem: 0.6 },
     ].forEach((def, pi) => addPanel(w, def, pi, 8, label + 'Fin'));
     fins.push(w);
   }
@@ -3476,10 +3516,9 @@ export function createDragon(THREE, options = {}) {
       }
     }
   }
-  // Furled hind wing (leg-local): spars laid back along the haunch, tips a
-  // little below the tail root, the sail pleated between them.
-  const FIN_FOLD = [[0.09, 0.03, -0.99], [0.065, -0.055, -0.99], [0.04, -0.14, -0.99]];
-  const FIN_UP = new THREE.Vector3(0, 0, -1);
+  // Standing, the sickle points back and up from the heel, clear of the ground.
+  const FIN_FOLD = [[0.16, 0.66, -0.73]];
+  const FIN_UP = new THREE.Vector3(0, 0, -1); // sail plane faces outward either way
   for (const w of fins) {
     w.spars.forEach((f, k) => {
       const d = FIN_FOLD[k];
@@ -3498,9 +3537,9 @@ export function createDragon(THREE, options = {}) {
       const tr = ctl.tremble * 0.03 * Math.sin(airflow.time * 21 + s * 2);
       // he steers with them: they roll against each other in a bank
       w.pivot.quaternion.setFromEuler(_e.set((twist + s * ctl.bank * 1.8) * open, s * (lift * open + tr), 0, 'YXZ'));
-      for (let k = 0; k < 3; k++) {
+      for (let k = 0; k < w.spars.length; k++) {
         const f = w.spars[k];
-        const load = 0.5 * (w.panels[k === 0 ? 2 : 3 - k].load + w.panels[Math.max(0, 2 - k)].load);
+        const load = w.panels[0].load;
         const goal = Math.max(-0.25, Math.min(0.34, 0.0034 * load)) * open;
         const om = 13 - k;
         const n = Math.max(1, Math.ceil(dt * 60));
@@ -3509,7 +3548,7 @@ export function createDragon(THREE, options = {}) {
           f.flex += (dt / n) * f.flexV;
         }
         const h = f.hinges;
-        h[0].quaternion.setFromAxisAngle(Z_FWD, -s * close * (2 - k) * open).slerp(f.qFold, 1 - open);
+        h[0].quaternion.setFromAxisAngle(Z_FWD, -s * close * open).slerp(f.qFold, 1 - open);
         for (let j = 0; j < 3; j++) {
           _qA.setFromAxisAngle(f.flexAxis, f.flex * FLEX_SHARE[j]);
           if (j === 0) h[0].quaternion.multiply(_qA);
@@ -3543,9 +3582,9 @@ export function createDragon(THREE, options = {}) {
     const positions = [];
     const colors = [];
     const indices = [];
-    const cEdge = new THREE.Color(0x240a0a);
-    const cBody = new THREE.Color(0x50231f);
-    const cKeel = new THREE.Color(0x66302a);
+    const cEdge = new THREE.Color(0x1d0c0d);
+    const cBody = new THREE.Color(0x4a2827);
+    const cKeel = new THREE.Color(0x613634);
     for (let i = 0; i < rings.length; i++) {
       const rg = rings[i];
       for (let j = 0; j < RAD; j++) {
@@ -3585,7 +3624,7 @@ export function createDragon(THREE, options = {}) {
   const osteoTints = [];
   const thornTints = [];
   /** Keeps spikes and scutes out from under the rider. */
-  const underSaddle = (z, delta) => opts.withSaddle && z > 2.95 && z < 5.25 && Math.abs(delta) < 1.10;
+  const underSaddle = (z, delta) => opts.withSaddle && ((z > 2.95 && z < 5.25 && Math.abs(delta) < 1.10) || (z > 4.95 && z < 5.95));
   const angAt = (s, delta) => HALF_PI - s * delta; // delta = angle off the dorsal midline
   {
     const Y = new THREE.Vector3();
@@ -3814,15 +3853,15 @@ export function createDragon(THREE, options = {}) {
     // 3. neck: a fringe of long bony spines down either flank, like the
     // close-ups, plus a sparse stubble between the fringes
     for (const s of [-1, 1]) {
-      for (const [delta, n, big] of [[1.24, 18, 0.55], [2.05, 26, 0.95]]) {
+      for (const [delta, n, big] of [[1.28, 36, 1.20], [2.35, 24, 0.95]]) {
         for (let k = 0; k < n; k++) {
-          const z = 5.4 + ((k + rnd() * 0.6) / n) * (HEAD_Z - 6.0);
+          const z = 5.4 + ((k + rnd() * 0.25) / n) * (HEAD_Z - 6.0);
           bodySurface(z, angAt(s, delta + (rnd() - 0.5) * 0.10), P, N);
           addThorn(SPINE, P, N, (0.26 + 0.16 * rnd() + 0.12 * bump(z, HEAD_Z, 5)) * big, 0.62);
         }
       }
     }
-    tintTo(1.15, 1.10, 1.0);
+    tintTo(1.75, 1.85, 1.75);
     // 4. shoulder + upper-rib spines, swept back and down
     for (const s of [-1, 1]) {
       for (let k = 0; k < 13; k++) {
@@ -4119,13 +4158,13 @@ export function createDragon(THREE, options = {}) {
   });
   // absolute pitch along the tail: down from the rump, along the ground, tip curled up
   const TAIL_CURVE = Array.from({ length: tailSegments.length }, (_, i) => {
-    const k = [-0.34, -0.56, -0.40, -0.12, 0.02, 0.16, 0.42];
+    const k = [-0.32, -0.52, -0.40, -0.10, 0.22, 0.74, 1.12];
     const x = (i / (tailSegments.length - 1)) * (k.length - 1);
     const a = Math.min(k.length - 2, Math.floor(x));
     return k[a] + (k[a + 1] - k[a]) * (x - a);
   });
   const POSE_PARAMS = {
-    idle:   { plant: 1, mantle: 0, flapAmp: 0, fly: 0, fins: 0.0, coil: 0.42, jawOpen: 0.03, roar: 0.0, bodyPitch: -0.05, lunge: 0.0, glow: 0.04, headPitch: -0.34, neck: neckCurve([0.62, 1.18, 1.02, 0.02, -0.98, -0.78]) },
+    idle:   { plant: 1, mantle: 0, flapAmp: 0, fly: 0, fins: 0.0, coil: 0.42, jawOpen: 0.03, roar: 0.0, bodyPitch: -0.05, lunge: 0.0, glow: 0.04, headPitch: -0.26, neck: neckCurve([0.78, 1.34, 1.08, -0.10, -1.16, -0.84]) },
     fly:    { plant: 0, mantle: 0, flapAmp: 1, fly: 1, fins: 1.0, coil: 0.10, jawOpen: 0.05, roar: 0.0, bodyPitch: -0.02, lunge: 0.0, glow: 0.08, headPitch: -0.05, neck: neckCurve([0.10, 0.24, 0.16, -0.08, -0.22, -0.12]) },
     roar:   { plant: 0, mantle: 1, flapAmp: 0, fly: 0, fins: 0.42, coil: 0.16, jawOpen: 1.00, roar: 1.0, bodyPitch: -0.24, lunge: 0.0, glow: 0.80, headPitch: 0.16,  neck: neckCurve([0.52, 1.14, 1.34, 1.10, 0.42, 0.02]) },
     attack: { plant: 1, mantle: 0, flapAmp: 0, fly: 0, fins: 0.2, coil: 0.20, jawOpen: 0.88, roar: 0.3, bodyPitch: 0.03,  lunge: 1.0, glow: 1.00, headPitch: -0.20, neck: neckCurve([0.55, 0.92, 0.52, -0.30, -0.72, -0.52]) },

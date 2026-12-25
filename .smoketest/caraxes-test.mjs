@@ -88,7 +88,7 @@ d.group.traverse((o) => {
   if (/frontLeg|frontArm|foreleg/i.test(o.name)) stray++;
 });
 check('wyvern: 2 noge + 2 krila, bez prednjih nogu', legs === 2 && wingPivots === 2 && stray === 0);
-check('drugi par krila visi na stražnjim nogama', get('hindWingLeft').parent.name === 'leftLegPivot' && get('hindWingRight').parent.name === 'rightLegPivot' && fins.length === 6);
+check('drugi par krila visi na stražnjim nogama', get('hindWingLeft').parent.name === 'leftLegPivot' && get('hindWingRight').parent.name === 'rightLegPivot' && fins.length === 2);
 check('sedlo se može isključiti', !!get('saddle') && !createDragon(THREE, { withSaddle: false }).group.getObjectByName('saddle'));
 const stats = d.getStats();
 check('trokuta <= 300k', stats.triangleCount > 150000 && stats.triangleCount <= 300000, `${stats.triangleCount}`);
@@ -109,10 +109,10 @@ check('kandže na y = 0', Math.abs(box.min.y) < 0.15, `${box.min.y.toFixed(2)} m
     const p = m.isMesh && m.geometry.attributes.position;
     if (p && m.geometry.userData.grid) for (let i = 0; i < p.count; i++) nose = Math.max(nose, hg.worldToLocal(m.localToWorld(v.fromBufferAttribute(p, i))).z * DU);
   });
-  len += 1.26 * DU + nose; // zadnji članak repa + lubanja ispred zatiljka
+  len += 6.1 * DU + nose; // zadnji članak repa s rašljama + lubanja ispred zatiljka
   const stand = box.max.z - box.min.z, trunk = 8.9 * DU;
   check('dužina u stavu, njuška -> vrh repa, 66 m (±1,5)', Math.abs(stand - 66) < 1.5, `${stand.toFixed(1)} m, po kralježnici ${len.toFixed(1)} m`);
-  check('rep barem 2,5 x trup', len - neck - nose - trunk > 2.5 * trunk, `${(len - neck - nose - trunk).toFixed(1)} m, trup ${trunk.toFixed(1)} m`);
+  check('rep s rašljama barem 2,5 x trup', len - neck - nose - trunk > 2.5 * trunk, `${(len - neck - nose - trunk).toFixed(1)} m, trup ${trunk.toFixed(1)} m`);
   check('vrat 25,8 m (±0,3)', Math.abs(neck - 25.75) < 0.3, `${neck.toFixed(1)} m`);
   check('lubanja 4,8 m (±0,3)', Math.abs(nose - 4.8) < 0.3, `${nose.toFixed(1)} m ispred zatiljka`);
 }
@@ -212,7 +212,7 @@ run(20, 1 / 60, (i) => {
     const f = new THREE.Box3();
     for (const m of fins) f.union(new THREE.Box3().setFromObject(m));
     finSpan = Math.max(finSpan, f.max.x - f.min.x);
-    finY.push(fins[2].localToWorld(new THREE.Vector3().fromBufferAttribute(fins[2].geometry.attributes.position, 10 * COLS + COLS - 1)).y - at('hindWingLeft').y);
+    finY.push(fins[0].localToWorld(new THREE.Vector3().fromBufferAttribute(fins[0].geometry.attributes.position, 14 * COLS + 2)).y - at('hindWingLeft').y);
     span = Math.max(span, b.max.x - b.min.x);
     lowest = Math.min(lowest, b.min.y);
     gap = Math.max(gap, edgeGap());
@@ -228,7 +228,7 @@ run(20, 1 / 60, (i) => {
 });
 for (const m of panels) m.geometry.computeBoundingBox();
 check('raspon 102 m (±2)', Math.abs(span - 102) < 2, `${span.toFixed(1)} m`);
-check('stražnja krila raširena u letu', finSpan > 18 && finSpan < 30, `${finSpan.toFixed(1)} m`);
+check('stražnja krila raširena u letu', finSpan > 13 && finSpan < 30, `${finSpan.toFixed(1)} m`);
 check('stražnja krila mašu', Math.max(...finY) - Math.min(...finY) > 1, `${(Math.max(...finY) - Math.min(...finY)).toFixed(1)} m`);
 check('krila u letu ne diraju tlo', lowest > 3, `najniže ${lowest.toFixed(1)} m`);
 check('membrana ostaje na kostima', gap < 0.12, `najveći razmak ${(gap * DU * 100).toFixed(0)} cm`);
