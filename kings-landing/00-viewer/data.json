@@ -9,6 +9,8 @@
     "dragonpit": { "pos": [700, 160, -300], "target": [1340, 90, -700] },
     "red_keep": { "pos": [2100, 200, 1550], "target": [1350, 110, 800] },
     "harbour": { "pos": [-200, 110, 1600], "target": [-650, 0, 1270] },
+    "market": { "pos": [215, 32, 325], "target": [150, 14, 250] },
+    "tourney": { "pos": [-2480, 75, 1140], "target": [-2600, 8, 1000] },
     "street": { "pos": [514, 11, -469], "target": [1057, 40, -621] }
   },
   "scale_references": ["human 1.8 m", "house 9 m", "wall 20 m", "dragon from ../dragons/<slug>/model.js"],

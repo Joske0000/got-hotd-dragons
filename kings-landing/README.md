@@ -24,7 +24,7 @@ Reference: [../reference-images/kings-landing/](../reference-images/kings-landin
 | [05-grand-sept](./05-grand-sept/build-prompt.md) | sept na Visenyinom brdu | napravljeno |
 | [06-streets-and-houses](./06-streets-and-houses/build-prompt.md) | ulice i kuće | napravljeno |
 | [07-harbour](./07-harbour/build-prompt.md) | luka i brodovi | napravljeno |
-| [08-squares-and-props](./08-squares-and-props/build-prompt.md) | trgovi, ljudi, turnirsko polje | prompt spreman |
+| [08-squares-and-props](./08-squares-and-props/build-prompt.md) | trgovi, ljudi, turnirsko polje | napravljeno |
 | [09-atmosphere](./09-atmosphere/build-prompt.md) | nebo, svjetlo, dim | prompt spreman |
 
 ## Kako raditi s drugim modelom

@@ -78,7 +78,7 @@ export function createModule(THREE, { layout, terrain, quality = 'medium', seed 
     kit.mesh(g, ground).castShadow = false;
   }
 
-  for (let x = x0; x < x1; x += 1000) for (let z = z0; z < z1; z += 1000) patch(x, z, 1000, 1000, cell);
+  for (let x = x0; x < x1; x += 2000) for (let z = z0; z < z1; z += 2000) patch(x, z, Math.min(2000, x1 - x), Math.min(2000, z1 - z), cell);
   const far = 9000;
   patch(-far, -far, far * 2, far + z0, 150);
   patch(-far, z1, far * 2, far - z1, 150);
@@ -143,7 +143,7 @@ export function createModule(THREE, { layout, terrain, quality = 'medium', seed 
       const nearWall = ring.some((p) => Math.hypot(x - p[0], z - p[1]) < 60);
       if (nearGate || nearWall) continue;
       const s = random.range(2.2, 4.5);
-      kit.add(crown, leaves, { x, y: terrain.getHeight(x, z) - 0.5, z, sx: s, sy: s * random.range(1, 1.8), sz: s, ry: random() * 6, color: random.pick(['#4c5730', '#5a6236', '#43502c', '#65693a']), tile: 3000, shadow: false });
+      kit.add(crown, leaves, { x, y: terrain.getHeight(x, z) - 0.5, z, sx: s, sy: s * random.range(1, 1.8), sz: s, ry: random() * 6, color: random.pick(['#4c5730', '#5a6236', '#43502c', '#65693a']), tile: 6000, shadow: false });
     }
   }
 
