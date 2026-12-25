@@ -27,7 +27,7 @@ References: `../reference-images/kings-landing/` (kept locally, not in the repos
 | [03-dragonpit](./03-dragonpit/build-prompt.md) | the Dragonpit | done |
 | [04-red-keep](./04-red-keep/build-prompt.md) | the Red Keep | done |
 | [05-grand-sept](./05-grand-sept/build-prompt.md) | sept on Visenya's Hill | done |
-| [06-streets-and-houses](./06-streets-and-houses/build-prompt.md) | streets and houses | done: about 23,000 houses with yards, lanes and parks (layout.js, houses.js), near-camera detail (detail.js) |
+| [06-streets-and-houses](./06-streets-and-houses/build-prompt.md) | streets and houses | done: about 16,500 houses of 14 kinds in six sorts of district, with yards, lanes, orchards, parks, chapels, wells and windmills (layout.js, houses.js), near-camera detail (detail.js) |
 | [07-harbour](./07-harbour/build-prompt.md) | harbour and ships | done |
 | [08-squares-and-props](./08-squares-and-props/build-prompt.md) | squares, people, tourney grounds | done |
 | [09-atmosphere](./09-atmosphere/build-prompt.md) | sky, light, smoke | done |

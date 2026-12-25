@@ -1,5 +1,5 @@
 // Sea cliff under the Red Keep: a dense rock face laid over the coarse terrain, a broken shelf at the
-// waterline, scrub in the ledges and pale shallows. Purely visual; ground height still comes from terrain.
+// waterline, and scrub in the ledges. Purely visual; ground height still comes from terrain.
 import { createRandom } from '../shared/kit.js';
 
 export function createCliff(THREE, kit, { layout, terrain, quality, seed }) {
@@ -210,32 +210,4 @@ export function createCliff(THREE, kit, { layout, terrain, quality, seed }) {
     const size = random.range(2.2, 6.5);
     kit.add(bush, green, { x, y: y - 0.4, z, sx: size, sy: size * random.range(0.7, 1.1), sz: size, ry: random() * 6, color: random.pick(['#8a9a4c', '#75893f', '#9aa050', '#667a3c']), shadow: false });
   }
-
-  // Pale shallows, fading out over the deep water.
-  const positions2 = [];
-  const fade = [];
-  const strip = [[0, 0.75], [26, 0.6], [75, 0.28], [170, 0]];
-  const corners = line.filter((_, i) => i > 0);
-  const out = corners.map((_, i) => {
-    const a = corners[Math.max(0, i - 1)];
-    const b = corners[Math.min(corners.length - 1, i + 1)];
-    const l = Math.hypot(b[0] - a[0], b[1] - a[1]);
-    return [-(b[1] - a[1]) / l, (b[0] - a[0]) / l];
-  });
-  for (let i = 1; i < corners.length; i++) {
-    for (let k = 1; k < strip.length; k++) {
-      const at = (c, s) => [corners[c][0] + out[c][0] * strip[s][0], 0.06, corners[c][1] + out[c][1] * strip[s][0]];
-      for (const [c, s] of [[i - 1, k - 1], [i - 1, k], [i, k], [i - 1, k - 1], [i, k], [i, k - 1]]) {
-        positions2.push(...at(c, s));
-        fade.push(0.42, 0.43, 0.32, strip[s][1]);
-      }
-    }
-  }
-  const shallow = new THREE.BufferGeometry();
-  shallow.setAttribute('position', new THREE.Float32BufferAttribute(positions2, 3));
-  shallow.setAttribute('color', new THREE.Float32BufferAttribute(fade, 4));
-  shallow.computeVertexNormals();
-  const mesh = kit.mesh(shallow, kit.material({ color: 0xffffff, vertexColors: true, transparent: true, depthWrite: false, opacity: 0.75, side: THREE.DoubleSide, roughness: 0.35 }));
-  mesh.castShadow = false;
-  mesh.renderOrder = -1;
 }

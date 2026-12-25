@@ -4,8 +4,9 @@ import { createDetail } from './detail.js';
 import { createHouses } from './houses.js';
 import { createPlan } from './layout.js';
 
-// The city between the landmarks: town houses along the main streets, lanes with cottages, manors and their
-// yards, the crowded huts of Flea Bottom, halls, bell towers, parks, and everything green that grows there.
+// The city between the landmarks: districts with a character of their own (tall narrow houses in the old core,
+// manors and courts below the castle, farms and orchards by the walls, the crowded huts of Flea Bottom), halls,
+// chapels, bell towers, windmills, squares with wells, parks, and everything green that grows there.
 export function createModule(THREE, { layout, terrain, quality = 'medium', seed = 129 } = {}) {
   const kit = createKit(THREE, 'streets-and-houses');
   const random = createRandom(seed);
@@ -26,12 +27,14 @@ export function createModule(THREE, { layout, terrain, quality = 'medium', seed 
 
   // ---------- Plots kept free for halls, bell towers, watch towers and parks ----------
   const plots = [];
-  for (const [kind, count, r] of [['hall', 24, 17], ['belfry', 18, 7], ['park', 34, 27], ['tower', 70, 9], ['garden', 90, 11]]) {
+  for (const [kind, count, r] of [['hall', 24, 17], ['belfry', 18, 7], ['park', 34, 27], ['tower', 34, 9], ['garden', 60, 11], ['chapel', 16, 12], ['well', 26, 13], ['mill', 9, 11]]) {
     for (let placed = 0, tries = 0; placed < count && tries < 8000; tries++) {
       const x = random.range(bounds[0], bounds[1]);
       const z = random.range(bounds[2], bounds[3]);
       if (!inside(x, z) || reserved(x, z, r) || isTaken(x, z, r + 1)) continue;
-      if (inSlums(x, z, r) && kind !== 'hall' && kind !== 'belfry') continue;
+      if (inSlums(x, z, r) && !['hall', 'belfry', 'well', 'chapel'].includes(kind)) continue;
+      // Mills want wind: high ground, or the open land by the walls.
+      if (kind === 'mill' && terrain.getHeight(x, z) < 30 && !plan.walls.some(([a, b]) => plan.segmentDistance(x, z, a, b) < 170)) continue;
       take(x, z, r);
       plots.push({ kind, x, z, r, ry: plan.angleAt(x, z) });
       placed++;
@@ -53,6 +56,19 @@ export function createModule(THREE, { layout, terrain, quality = 'medium', seed 
     }
   };
   const hedge = hedgeMaterial(kit);
+  // A clipped hedge: rounded on top, bumpy, and never quite straight.
+  const bush = (() => {
+    const g = new THREE.BoxGeometry(1, 1, 1, 9, 3, 2).translate(0, 0.5, 0);
+    const p = g.attributes.position;
+    for (let i = 0; i < p.count; i++) {
+      const [x, y, z] = [p.getX(i), p.getY(i), p.getZ(i)];
+      const bump = Math.sin(x * 23 + y * 5) * 0.06 + Math.sin(x * 41 + z * 7 + y * 11) * 0.05;
+      const round = Math.abs(z) > 0.4 ? 1 - 0.45 * y ** 3 : 1;
+      p.setXYZ(i, x, y * (1 + bump * 1.4) - (Math.abs(z) > 0.4 && y > 0.9 ? 0.12 : 0), z * round * (1 + bump * 2));
+    }
+    g.computeVertexNormals();
+    return kit.own(g);
+  })();
   const boards = kit.planks({ color: 0xffffff }, { size: 1.6 });
   // Runs along local u (turned by `ry`) at the offset (u, v) of a yard.
   function border(place, angle, u, v, length, across, type) {
@@ -62,28 +78,56 @@ export function createModule(THREE, { layout, terrain, quality = 'medium', seed 
     // Leans with the ground.
     const rise = Math.atan2(terrain.getHeight(half.x, half.z) - y, length / 2);
     const extra = { ...at, y: y - 0.35, sx: length, ry: angle - (across ? Math.PI / 2 : 0), rz: rise, tile: FINE, shadow: type !== 'fence' };
-    if (type === 'hedge') kit.add(fine.box, hedge, { ...extra, sy: random.range(1.5, 2.1), sz: 1, color: random.pick(['#6c8b42', '#5e7d3a', '#7a9749']) });
+    if (type === 'hedge') kit.add(bush, hedge, { ...extra, sy: random.range(1.4, 2.1), sz: 1.15, color: random.pick(['#4f6b30', '#455f2c', '#5a7538', '#53692f']) });
     else if (type === 'wall') kit.add(fine.box, materials.rubble, { ...extra, sy: 2, sz: 0.4, color: random.pick(palette.groundTone) });
     else kit.add(fine.box, boards, { ...extra, sy: 1.45, sz: 0.09, color: random.pick(['#8a6f52', '#7a6350', '#9a8468']) });
   }
 
   const lanes = [];
   plan.fillDistricts(
-    ({ x, z, angle, w, d, gap, yard, kind, poor }) => {
+    ({ x, z, angle, w, d, gap, yard, kind, name, style }) => {
+      const poor = name === 'slum';
       const place = turned(x, z, angle);
       const middle = place(0, -d / 2 - yard / 2);
       const wide = w + gap * 0.8;
       const free = inside(middle.x, middle.z) && !reserved(middle.x, middle.z, 3) && !isTaken(middle.x, middle.z, 3);
-      if (!build(kind, x, z, angle, w, d)) {
+      if (!kind) {
+        // An empty plot: orchard, vegetable field or a bit of wild green.
+        const roll = random();
+        const deep = d + (free ? yard : 0);
+        const heart = place(0, (d - deep) / 2);
+        mark(heart.x, heart.z, Math.max(w, deep) / 2 + 1, { yard: true, x: heart.x, z: heart.z, c: Math.cos(angle), s: Math.sin(angle), hw: w / 2, hd: deep / 2, crop: roll > 0.45 && roll < 0.75 && !poor ? random() : null });
+        if (roll < 0.45 && !poor) {
+          for (let u = -w / 2 + 2.5; u < w / 2 - 1; u += 5.2) {
+            for (let v = -deep / 2 + 2.5; v < deep / 2 - 1; v += 5.2) {
+              const p = turned(heart.x, heart.z, angle)(u + random.range(-0.5, 0.5), v + random.range(-0.5, 0.5));
+              if (random() < 0.88) plant(p.x, p.z, TREE.orchard, random.range(0.7, 1), blossom());
+            }
+          }
+        } else if (roll >= 0.75 || poor) {
+          for (let i = poor ? 1 : 3; i > 0; i--) {
+            const p = place(random.range(-0.4, 0.4) * w, random.range(-0.4, 0.3) * d);
+            plant(p.x, p.z, random.pick([TREE.oak, TREE.birch, TREE.pine, TREE.oak]), random.range(0.7, 1.25));
+          }
+        }
+        if (!poor && random() < 0.6) {
+          const type = random.pick(['hedge', 'fence', 'wall']);
+          border(place, angle, 0, d / 2, w * 0.96, false, type);
+          for (const side of [-1, 1]) border(turned(heart.x, heart.z, angle), angle, (side * w) / 2, 0, deep, true, type);
+        }
+        return true;
+      }
+      if (!build(kind, x, z, angle, w, d, style)) {
+        if (w > 9) return false; // something smaller may still fit
         // Too steep to build on: trees take the plot.
         for (let i = 0; i < 3; i++) plant(x + random.range(-6, 6), z + random.range(-6, 6), random.pick([TREE.pine, TREE.oak, TREE.cypress]), random.range(0.6, 1));
-        return;
+        return true;
       }
-      if (poor || !free) {
-        if (random() < 0.12 && free) plant(middle.x, middle.z, TREE.orchard, random.range(0.7, 1));
-        return;
+      if (poor || !free || kind === 'ell') {
+        if (random() < 0.16 && free && kind !== 'ell') plant(middle.x, middle.z, TREE.orchard, random.range(0.7, 1));
+        return true;
       }
-      const manor = kind === 'manor';
+      const manor = kind === 'manor' || kind === 'court';
       const crop = random();
       mark(middle.x, middle.z, Math.max(wide, yard) / 2 + 1, { yard: true, x: middle.x, z: middle.z, c: Math.cos(angle), s: Math.sin(angle), hw: wide / 2 - 0.4, hd: yard / 2 - 0.4, crop: crop < 0.3 ? random() : null });
       const type = manor ? 'wall' : random() < 0.34 ? 'hedge' : random() < 0.4 ? 'wall' : random() < 0.6 ? 'fence' : null;
@@ -104,6 +148,7 @@ export function createModule(THREE, { layout, terrain, quality = 'medium', seed 
         const p = place(w / 2 + gap / 2, random.range(-0.3, 0.3) * d);
         plant(p.x, p.z, random() < 0.5 ? TREE.cypress : TREE.birch, random.range(0.55, 0.85));
       }
+      return true;
     },
     (piece) => {
       lanes.push(piece);
@@ -117,6 +162,7 @@ export function createModule(THREE, { layout, terrain, quality = 'medium', seed 
   const glass = kit.glow({ color: '#1b1412' });
   const cupola = kit.own(new THREE.SphereGeometry(0.5, 14, 6, 0, Math.PI * 2, 0, Math.PI / 2));
   const { pane } = kit.lancet();
+  const pond = kit.material({ color: '#39606a', roughness: 0.12 });
   for (const { kind, x, z, ry } of plots) {
     const c = Math.cos(ry);
     const s = Math.sin(ry);
@@ -175,9 +221,108 @@ export function createModule(THREE, { layout, terrain, quality = 'medium', seed 
     }
   }
 
+  // ---------- Chapels, wells and windmills ----------
+  const mills = [];
+  const boardsOf = (at, y, sx, sy, sz, color, extra = {}) => kit.add(kit.box, materials.plain, { ...at, y, sx, sy, sz, color, ...extra });
+  for (const { kind, x, z, ry } of plots) {
+    const place = turned(x, z, ry);
+    const y = terrain.getHeight(x, z);
+    if (kind === 'chapel') {
+      const wall = random.pick(['#e4d9c2', '#d5c7ab', '#cfc5b2']);
+      const cover = random.pick(palette.roofs[random.pick(['slate', 'old', 'red'])]);
+      const at = { ...place(0, 0), ry };
+      kit.add(kit.box, masonry, { ...at, y: y - 1.5, sx: 13, sy: 7.5, sz: 7.5, color: wall });
+      kit.add(kit.prism, masonry, { ...at, y: y + 6, sx: 13, sy: 5.2, sz: 7.5, color: wall, shadow: false });
+      kit.gable(slates, { ...at, y: y + 5.9, w: 13.8, d: 8.6, rise: 5.9, thick: 0.35, color: cover });
+      for (const side of [-1, 1]) {
+        for (const u of [-4.2, 0, 4.2]) {
+          kit.add(pane, glass, { ...place(u, side * 3.75), y: y + 1.6, sx: 1, sy: 3.2, sz: 0.15, ry: ry + (side > 0 ? 0 : Math.PI), shadow: false });
+          kit.add(kit.box, masonry, { ...place(u + 2.1, side * 4.1), y: y - 1, sx: 0.8, sy: 5.4, sz: 1.1, ry, color: wall });
+        }
+      }
+      // Tower at the end with a tall pointed roof.
+      const front = place(-7.6, 0);
+      const tall = random.range(12, 17);
+      kit.add(kit.box, masonry, { ...front, y: y - 1.5, sx: 4.4, sy: tall + 1.5, sz: 4.4, ry, color: wall });
+      kit.add(kit.box, masonry, { ...front, y: y + tall * 0.72, sx: 4.8, sy: 0.4, sz: 4.8, ry, color: '#efe6d2', shadow: false });
+      for (let f = 0; f < 4; f++) {
+        const a = ry + (f * Math.PI) / 2;
+        kit.add(pane, glass, { x: front.x + Math.sin(a) * 2.2, z: front.z + Math.cos(a) * 2.2, y: y + tall * 0.77, sx: 1.2, sy: tall * 0.17, sz: 0.15, ry: a, shadow: false });
+      }
+      kit.add(kit.pyramid, slates, { ...front, y: y + tall, sx: 5, sy: random.range(6, 9), sz: 5, ry, color: cover });
+      boardsOf(place(-9.85, 0), y - 0.2, 0.2, 3, 1.8, '#4a3524', { ry, shadow: false });
+      for (let i = 0; i < 5; i++) {
+        const p = place(random.range(-6, 9), random.pick([-1, 1]) * random.range(7, 9.5));
+        plant(p.x, p.z, random() < 0.7 ? TREE.cypress : TREE.oak, random.range(0.7, 1.05));
+      }
+    } else if (kind === 'well') {
+      mark(x, z, 8, { lane: true, x, z, c: 1, s: 0, hw: 7, hd: 7 });
+      kit.add(kit.cylinder, masonry, { x, y: y - 1.6, z, sx: 15, sy: 1.95, sz: 15, color: '#b9ad97' });
+      kit.add(kit.cylinder, masonry, { x, y: y + 0.3, z, sx: 2.6, sy: 1, sz: 2.6, color: '#d8cdb8' });
+      kit.add(kit.cylinder, pond, { x, y: y + 0.4, z, sx: 2, sy: 0.95, sz: 2, shadow: false });
+      for (const u of [-1.2, 1.2]) boardsOf(place(u, 0), y + 0.3, 0.2, 3, 0.2, '#5b4230', { ry });
+      boardsOf(place(0, 0), y + 2.5, 2.4, 0.22, 0.22, '#6b4c30', { ry });
+      kit.gable(slates, { ...place(0, 0), y: y + 3.2, w: 3.4, d: 2.8, rise: 1.3, ry, thick: 0.15, color: random.pick(palette.terracotta) });
+      for (let i = 0; i < 4; i++) {
+        const a = i * 1.571 + 0.785;
+        const p = { x: x + Math.cos(a) * 5.4, z: z + Math.sin(a) * 5.4 };
+        kit.add(kit.box, masonry, { ...p, y: y + 0.3, sx: 2.2, sy: 0.5, sz: 0.6, ry: Math.PI / 2 - a, color: '#cfc4ac' });
+        if (random() < 0.8) plant(x + Math.cos(a) * 9.5, z + Math.sin(a) * 9.5, random() < 0.7 ? TREE.oak : TREE.birch, random.range(0.7, 1));
+      }
+    } else if (kind === 'mill') {
+      const tall = random.range(11, 14);
+      const color = random.pick(['#e6dcc6', '#d8ccb4', '#c9bda4']);
+      // Four drums, each a little narrower.
+      for (let i = 0; i < 4; i++) kit.add(kit.cylinder, masonry, { x, y: y - 1.5 + (i * (tall + 1.5)) / 4, z, sx: 7.6 - i * 0.6, sy: (tall + 1.5) / 4 + 0.05, sz: 7.6 - i * 0.6, color });
+      kit.add(kit.cylinder, materials.plain, { x, y: y + tall * 0.42, z, sx: 9.6, sy: 0.25, sz: 9.6, color: '#7a5d42' });
+      kit.add(kit.cone, slates, { x, y: y + tall, z, sx: 7, sy: 4.4, sz: 7, color: random.pick(palette.roofs.old) });
+      for (let k = 0; k < 6; k++) {
+        const a = ry + k * 1.047 + 0.5;
+        boardsOf({ x: x + Math.sin(a) * 3.2, z: z + Math.cos(a) * 3.2 }, y + (k % 2 ? 6.8 : 2), 0.9, 1.4, 0.5, '#2b241e', { ry: a, shadow: false });
+      }
+      boardsOf(place(0, 3.75), y, 1.6, 2.6, 0.3, '#4a3524', { ry, shadow: false });
+      mills.push({ ...place(0, 4.6), y: y + tall + 0.6, ry, phase: random() * 6 });
+      boardsOf(place(0, 3.4), y + tall + 0.45, 0.35, 0.35, 2.6, '#5b4230', { ry });
+    }
+  }
+  // Four sails of lattice and cloth, one mesh for all mills so that they can turn.
+  const sailParts = [];
+  for (let i = 0; i < 4; i++) {
+    const a = (i * Math.PI) / 2;
+    const bar = (u, v, sx, sy, sz, w, shade) => sailParts.push({ geometry: new THREE.BoxGeometry(sx, sy, sz).translate(u, v, w).rotateZ(a), shade });
+    bar(0, 4.3, 0.26, 8.6, 0.26, 0, '#5b4230');
+    bar(1.75, 5.2, 0.1, 6.2, 0.1, 0.05, '#6b4c30');
+    for (let k = 0; k < 7; k++) bar(0.9, 2.2 + k, 1.8, 0.1, 0.1, 0.05, '#6b4c30');
+    bar(0.92, 5.2, 1.6, 6.1, 0.05, 0.13, '#e2d8c0');
+  }
+  const sailShape = (() => {
+    const [p, n, c] = [[], [], []];
+    for (const { geometry, shade } of sailParts) {
+      const flat = geometry.toNonIndexed();
+      const tone = new THREE.Color(shade);
+      p.push(...flat.attributes.position.array);
+      n.push(...flat.attributes.normal.array);
+      for (let i = 0; i < flat.attributes.position.count; i++) c.push(tone.r, tone.g, tone.b);
+      geometry.dispose();
+      flat.dispose();
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3));
+    g.setAttribute('normal', new THREE.Float32BufferAttribute(n, 3));
+    g.setAttribute('color', new THREE.Float32BufferAttribute(c, 3));
+    return kit.own(g);
+  })();
+  const sailMaterial = kit.material({ color: 0xffffff, vertexColors: true });
+  const sails = mills.map((mill) => {
+    const mesh = kit.mesh(sailShape, sailMaterial, mill.x, mill.y, mill.z);
+    mesh.userData.soft = true;
+    mesh.rotation.order = 'YXZ';
+    mesh.rotation.set(0, mill.ry, mill.phase);
+    return { mesh, phase: mill.phase };
+  });
+
   // ---------- Parks and gardens ----------
   const basin = kit.own(new THREE.CylinderGeometry(0.5, 0.5, 1, 20, 1, true).translate(0, 0.5, 0));
-  const pond = kit.material({ color: '#39606a', roughness: 0.12 });
   for (const { kind, x, z, r, ry } of plots) {
     if (kind !== 'park' && kind !== 'garden') continue;
     const place = turned(x, z, ry);
@@ -302,7 +447,7 @@ export function createModule(THREE, { layout, terrain, quality = 'medium', seed 
   const near = [];
   for (const mesh of kit.flush()) {
     if (mesh.material === hedge) mesh.userData.soft = true;
-    if (mesh.geometry === fine.box || mesh.geometry === fine.roof) near.push(mesh);
+    if (mesh.geometry === bush || Object.values(fine).includes(mesh.geometry)) near.push(mesh);
   }
   const FINE_RANGE = { low: 500, medium: 900, high: 1500 }[quality] ?? 900;
   for (const r of records) mark(r.x, r.z, Math.max(r.width, r.depth) / 2 + 1, { built: true, x: r.x, z: r.z, c: Math.cos(r.angle), s: Math.sin(r.angle), hw: r.width / 2 + 0.25, hd: r.depth / 2 + 0.25 });
@@ -341,6 +486,7 @@ export function createModule(THREE, { layout, terrain, quality = 'medium', seed 
     treeCount: trees.length,
     update(dt, { camera, time = 0 } = {}) {
       forest.update(camera, time);
+      for (const { mesh, phase } of sails) mesh.rotation.z = phase - time * 0.55;
       meadow.update(camera);
       if (!camera) return;
       detail.update(camera);

@@ -6,7 +6,7 @@
 ## Must have
 - [ ] Ground whose height matches `terrain.getHeight(x, z)` exactly
 - [ ] Aegon's (80 m), Rhaenys's (70 m) and Visenya's Hill (60 m), with flat tops
-- [ ] The Blackwater river in the south and the bay in the east, with moving water
+- [ ] The Blackwater river in the south and the bay in the east: waves that really rise at sea and break on the coast, calm water in the river
 - [ ] A rocky cliff below the Red Keep
 - [ ] Colours by slope and position: street dirt inside the walls, dry grass outside, rock on steep parts
 - [ ] Surroundings: fields, scattered trees and mountains on the horizon
@@ -34,8 +34,8 @@ IMPLEMENT PHASE 1:
 
 ```text
 PHASE 2 (keep Phase 1):
-- Water surface at y = 0 covering the river and bay (MeshStandardMaterial, roughness ~0.25, animated procedural normal map from CanvasTexture, scrolled in update()).
-- Darker shallow band and light foam along both shores.
+- Water surface at y = 0 covering the river and bay, plus a fine mesh round the camera whose vertices rise and fall with the swell (sea.js; up to about 5 m in gusts).
+- Colour by distance to land, breakers that run towards the open coast, foam on crests and along both shores.
 - Rock outcrops (InstancedMesh, seeded) on the Aegon hill slope facing the water and along the bay.
 ```
 

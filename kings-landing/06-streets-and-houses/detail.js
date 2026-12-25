@@ -3,11 +3,13 @@
 // volumes (see houses.js) close to where the camera looks, and is empty (no draw calls) from high up.
 import { createRandom } from '../shared/kit.js';
 import { createPools } from '../shared/pools.js';
+import { LAYOUTS, SKINS } from './houses.js';
 
 const MAX_HEIGHT = 110; // camera height above ground where detail switches off
 const CELL = 40;
-// Middle of the window openings as a fraction of the facade, measured from its centre; see OPENINGS in houses.js.
-const COLUMNS = [-0.3005, -0.004, 0.2925];
+// Where the openings of every facade are, measured from its centre as fractions of its width; see houses.js.
+const FACADES = Object.fromEntries(Object.entries(LAYOUTS).map(([name, { columns, top, tall, door, ...rest }]) => [name, { ...rest, columns: columns.map(([u, w]) => [u + w / 2 - 0.5, w]), middle: top + tall / 2, tall, door: [door[0], door[1] + door[2] / 2 - 0.5, door[2]] }]));
+const facadeOf = (volume, index) => FACADES[SKINS[volume.skin][index % 2]];
 
 export function createDetail(THREE, kit, terrain, volumes, { quality = 'medium', seed = 129, sprig, leaves }) {
   const radius = { low: 75, medium: 125, high: 175 }[quality] ?? 125;
@@ -66,7 +68,9 @@ export function createDetail(THREE, kit, terrain, volumes, { quality = 'medium',
   const flat = (params) => kit.material({ color: 0xffffff, ...params });
   const { pool, ...work } = createPools(THREE, kit);
   const painted = flat({ vertexColors: true });
+  const pointed = kit.own(kit.lancet().frame.clone().translate(0, -0.5, 0).scale(1, 1, 0.22));
   const pools = {
+    arch: pool(pointed, flat(), 1500),
     frame: pool(frame, painted, 5000),
     shutter: pool(shutterPair, painted, 3000),
     door: pool(doorGeometry, painted, 500),
@@ -104,12 +108,13 @@ export function createDetail(THREE, kit, terrain, volumes, { quality = 'medium',
   const FACES = [0, Math.PI / 2, Math.PI, -Math.PI / 2];
   // For every face the window columns that do not lead into another volume; worked out once.
   function openFaces(volume) {
-    volume.open ??= FACES.map((face) => {
+    volume.open ??= FACES.map((face, index) => {
       const a = volume.angle + face;
       const long = face % Math.PI === 0;
       const reach = (long ? volume.depth : volume.width) / 2 + 0.75;
       const length = long ? volume.width : volume.depth;
-      return COLUMNS.filter((u) => !covered(volume.x + Math.sin(a) * reach + Math.cos(a) * u * length, volume.y + volume.h / 2, volume.z + Math.cos(a) * reach - Math.sin(a) * u * length, volume));
+      const { columns } = facadeOf(volume, index);
+      return columns.map((_, i) => i).filter((i) => !covered(...((u) => [volume.x + Math.sin(a) * reach + Math.cos(a) * u * length, volume.y + volume.h / 2, volume.z + Math.cos(a) * reach - Math.sin(a) * u * length])(columns[i][0]), volume));
     });
     return volume.open;
   }
@@ -146,68 +151,77 @@ export function createDetail(THREE, kit, terrain, volumes, { quality = 'medium',
 
   function dress(volume, cameraX, cameraZ) {
     const random = createRandom(seed * 31 + Math.round(volume.x * 7) * 131 + Math.round(volume.z * 7));
-    const { width, depth, angle, y, h, storeys, ground, roof, rise } = volume;
+    const { width: wide, depth: deep, angle, y, h, storeys, ground, skin, roof, rise } = volume;
+    const dressed = ground || skin === 'noble';
     const wood = random.pick(woods);
     const paint = random.pick(paints);
     const stone = random.pick(stonework);
-    const timber = !ground && random() < 0.7;
+    const timber = !dressed && skin !== 'barn' && random() < 0.7;
     const ivy = random() < 0.14 ? random.pick(ivies) : null;
-    const boxes = !ground && random() < 0.4;
+    const boxes = !dressed && skin !== 'barn' && random() < 0.4;
     const floor = h / storeys;
     base.makeRotationAxis(up, angle).setPosition(volume.x, y, volume.z);
 
-    openFaces(volume).forEach((columns, index) => {
-      if (!columns.length) return;
+    openFaces(volume).forEach((open, index) => {
+      if (!open.length) return;
+      const facade = facadeOf(volume, index);
       const face = FACES[index];
       const long = index % 2 === 0;
-      const length = long ? width : depth;
-      const out = (long ? depth : width) / 2;
+      const length = long ? wide : deep;
+      const out = (long ? deep : wide) / 2;
       const a = angle + face;
       // Only faces turned towards the camera.
       if (Math.sin(a) * (cameraX - volume.x - Math.sin(a) * out) + Math.cos(a) * (cameraZ - volume.z - Math.cos(a) * out) <= 0) return;
-      const whole = columns.length === COLUMNS.length;
+      const whole = open.length === facade.columns.length;
       const front = index === 0;
       const hasDoor = volume.door && front;
       turn.makeRotationY(face);
       faceBase.multiplyMatrices(base, turn);
 
       for (let s = 0; s < storeys; s++) {
-        const centre = h - floor * (s + 0.49);
-        for (const u of columns) {
-          if (hasDoor && u === COLUMNS[1]) continue;
-          const [w, tall] = [length * 0.117, floor * 0.42];
+        const centre = h - floor * (s + facade.middle);
+        for (const i of open) {
+          if (hasDoor && i === facade.door[0]) continue;
+          const [u, share] = facade.columns[i];
+          const [w, tall] = [length * share, floor * facade.tall];
+          if (facade.arched) {
+            emit('arch', faceBase, u * length, centre, out, w, tall, 1, stone);
+            continue;
+          }
           emit('frame', faceBase, u * length, centre, out, w, tall, 1, ground ? stone : wood);
-          if (length > 5) emit('shutter', faceBase, u * length, centre, out, w, tall, 1, paint);
+          if (length > 4.4 && facade.shutters) emit('shutter', faceBase, u * length, centre, out, w, tall, 1, paint);
           if (boxes && (front || index === 2)) {
             emit('beam', faceBase, u * length, centre - tall * 0.66, out + 0.28, w * 1.25, 0.24, 0.3, wood);
             const bloom = random.pick(petals);
-            for (const o of [-0.35, 0, 0.35]) emit('leaf', faceBase, (u + o * 0.117) * length, centre - tall * 0.66 + 0.24, out + 0.32, 0.5, 0.42, 0.42, o ? bloom : '#7fa04c', 0, 0, random() * 6);
+            for (const o of [-0.35, 0, 0.35]) emit('leaf', faceBase, (u + o * share) * length, centre - tall * 0.66 + 0.24, out + 0.32, 0.5, 0.42, 0.42, o ? bloom : '#7fa04c', 0, 0, random() * 6);
           }
         }
         // Not under eaves, which come down lower than the top of the wall.
-        if (whole && (!ground || roof === 'none')) emit('beam', faceBase, 0, h - floor * s - 0.1, out + 0.07, length + 0.2, 0.2, 0.16, ground ? stone : wood);
+        if (whole && (!ground || roof === 'none')) emit('beam', faceBase, 0, h - floor * s - (dressed && roof !== 'none' ? 0.34 : 0.1), out + 0.07, length + 0.2, 0.2, 0.16, dressed ? stone : wood);
       }
-      if (hasDoor) emit('door', faceBase, -0.002 * length, 0.25, out, Math.min(1.5, length * 0.156), floor * 0.66 - 0.25, 1, paint);
-      if (hasDoor) emit('step', faceBase, -0.002 * length, 0.25, out, Math.min(1.5, length * 0.156), 1, 1, stone);
+      const entry = facade.door[1] * length;
+      const doorway = Math.min(skin === 'barn' ? 2.4 : 1.5, facade.door[2] * length);
+      if (hasDoor) emit('door', faceBase, entry, 0.25, out, doorway, floor * 0.66 - 0.25, 1, paint);
+      if (hasDoor) emit('step', faceBase, entry, 0.25, out, doorway, 1, 1, stone);
       if (!whole) return;
 
-      if (ground) {
+      if (dressed) {
         // Stone foot and corner stones.
         for (const side of [-1, 1]) {
-          emit('beam', faceBase, side * length * 0.3, 0.2, out + 0.1, length * 0.4, 0.85, 0.2, stone);
+          if (ground) emit('beam', faceBase, side * length * 0.3, 0.2, out + 0.1, length * 0.4, 0.85, 0.2, stone);
           for (let q = 1; q * 0.62 < h - 0.2; q++) emit('beam', faceBase, side * (length / 2 - (q % 2 ? 0.2 : 0.32)), q * 0.62 + 0.1, out + 0.04, q % 2 ? 0.42 : 0.66, 0.5, 0.12, stone);
         }
       } else {
         // Ends of the floor joists that carry the jetty.
         const joists = Math.max(3, Math.round(length / 0.85));
-        if (long) for (let i = 0; i <= joists; i++) emit('beam', faceBase, (i / joists - 0.5) * (length - 0.3), -0.08, out - 0.16, 0.15, 0.2, 0.5, wood);
+        if (long && skin !== 'barn') for (let i = 0; i <= joists; i++) emit('beam', faceBase, (i / joists - 0.5) * (length - 0.3), -0.08, out - 0.16, 0.15, 0.2, 0.5, wood);
         for (const side of [-1, 1]) {
           emit('beam', faceBase, side * (length / 2 - 0.1), h / 2, out + 0.07, 0.24, h, 0.15, wood);
           if (!timber) continue;
-          emit('beam', faceBase, side * length * 0.152, h / 2, out + 0.05, 0.15, h, 0.1, wood);
+          if (facade.columns.length === 3) emit('beam', faceBase, side * length * 0.152, h / 2, out + 0.05, 0.15, h, 0.1, wood);
           // Braces in the blank panels beside the outer windows.
           const lean = Math.atan2(length * 0.11, floor);
-          for (let s = 0; s < storeys; s++) emit('beam', faceBase, side * length * 0.425, h - floor * (s + 0.5), out + 0.05, 0.14, floor / Math.cos(lean), 0.09, wood, 0, side * lean);
+          for (let s = 0; s < storeys; s++) emit('beam', faceBase, side * length * (facade.columns.length === 3 ? 0.425 : 0.07), h - floor * (s + 0.5), out + 0.05, 0.14, floor / Math.cos(lean), 0.09, wood, 0, side * lean);
         }
       }
       if (ivy && random() < 0.6) {
@@ -225,10 +239,10 @@ export function createDetail(THREE, kit, terrain, volumes, { quality = 'medium',
       const roll = random();
       const lintel = floor * 0.66 + 0.15;
       if (hasDoor && roll < 0.2) {
-        emit('beam', faceBase, 0, lintel + 0.25, out + 0.6, Math.min(3.2, length * 0.45), 0.07, 1.25, random.pick(cloths), 0.36);
-        for (const side of [-1, 1]) emit('beam', faceBase, side * Math.min(1.5, length * 0.21), lintel / 2, out + 1.1, 0.1, lintel, 0.1, wood);
+        emit('beam', faceBase, entry, lintel + 0.25, out + 0.6, Math.min(3.2, length * 0.45), 0.07, 1.25, random.pick(cloths), 0.36);
+        for (const side of [-1, 1]) emit('beam', faceBase, entry + side * Math.min(1.5, length * 0.21), lintel / 2, out + 1.1, 0.1, lintel, 0.1, wood);
       } else if (hasDoor && roll < 0.36) {
-        const x = length * 0.14;
+        const x = entry + doorway * 0.5 + 0.5;
         emit('beam', faceBase, x, lintel + 0.6, out + 0.45, 0.09, 0.09, 0.9, '#2c2521');
         emit('beam', faceBase, x, lintel + 0.15, out + 0.65, 0.07, 0.6, 0.55, random.pick(paints));
       }
@@ -258,9 +272,20 @@ export function createDetail(THREE, kit, terrain, volumes, { quality = 'medium',
       faceBase.makeRotationAxis(up, dormer.angle).setPosition(dormer.x, dormer.y, dormer.z);
       emit('frame', faceBase, 0, 0, 0.02, 0.72, 0.8, 0.6, wood);
     }
+    // Balusters of a gallery.
+    for (const { x, z, y: foot, length } of volume.rails) {
+      faceBase.makeRotationAxis(up, angle).setPosition(x, foot, z);
+      const count = Math.round(length / 0.45);
+      for (let i = 0; i <= count; i++) emit('beam', faceBase, (i / count - 0.5) * (length - 0.2), 0.48, 0, 0.07, 0.92, 0.07, wood);
+    }
     if (roof === 'none') return;
-    tint.set(volume.cover).multiplyScalar(0.72);
+    // From here on the ridge runs along x, whichever way the house looks.
+    const [width, depth] = volume.across ? [volume.depth, volume.width] : [volume.width, volume.depth];
+    if (volume.across) base.multiply(turn.makeRotationY(Math.PI / 2));
+    tint.set(volume.cover);
+    tint.multiplyScalar(tint.b > tint.r * 0.85 ? 0.4 : 0.72); // slate is laid flatter than clay
     const dark = tint.getHex();
+    if (roof === 'pyramid') return;
     if (roof === 'hip') {
       for (const side of [-1, 1]) {
         emit('beam', base, 0, h - rise * 0.05 - 0.05, side * depth * 0.6, width * 1.15, 0.16, 0.12, wood);
@@ -276,22 +301,24 @@ export function createDetail(THREE, kit, terrain, volumes, { quality = 'medium',
     }
     const pitch = Math.atan2(rise, depth * 0.5);
     const slope = Math.hypot(rise, depth * 0.5);
+    const cut = roof === 'half' ? 0.58 : 1; // how far up the gables reach
+    const crest = roof === 'half' ? 0.66 : 1;
     for (const side of [-1, 1]) {
       if (!volume.straw) {
         const courses = Math.max(4, Math.round(slope / 0.8));
         for (let i = 0; i < courses; i++) {
           const t = (i + 0.2) / courses;
-          emit('beam', base, 0, h + t * rise + Math.cos(pitch) * 0.02, side * (depth * 0.5 * (1 - t) + Math.sin(pitch) * 0.02), width * 1.085, 0.05, 0.12, dark, side * pitch);
+          emit('beam', base, 0, h + t * rise + Math.cos(pitch) * 0.02, side * (depth * 0.5 * (1 - t) + Math.sin(pitch) * 0.02), width * 1.085 * (t < cut ? 1 : 1 - ((t - cut) / (1 - cut)) * (1 - crest)), 0.05, 0.12, dark, side * pitch);
         }
       }
       emit('beam', base, 0, h - rise * 0.2, side * depth * 0.63, width * 1.09, 0.1, 0.12, wood);
-      for (const end of [-1, 1]) emit('beam', base, end * width * 0.55, h + rise * 0.47, side * depth * 0.25, 0.1, 0.26, slope + 0.1, wood, side * pitch);
+      for (const end of [-1, 1]) emit('beam', base, end * width * 0.55, h + rise * (cut / 2 - 0.03), side * depth * 0.5 * (1 - cut / 2), 0.1, 0.26, slope * cut + 0.1, wood, side * pitch);
     }
     if (volume.straw) {
       // Ridge roll with its pegs.
-      emit('barrel', base, -width * 0.555, h + rise - 0.02, 0, 0.62, width * 1.11, 0.62, dark, 0, -Math.PI / 2);
-      for (const side of [-1, 1]) emit('beam', base, 0, h + rise * 0.86, side * depth * 0.075, width * 1.1, 0.07, 0.07, wood, side * pitch);
-    } else emit('beam', base, 0, h + rise + 0.03, 0, width * 1.1, 0.18, 0.32, dark);
+      emit('barrel', base, -width * 0.555 * crest, h + rise - 0.02, 0, 0.62, width * 1.11 * crest, 0.62, dark, 0, -Math.PI / 2);
+      for (const side of [-1, 1]) emit('beam', base, 0, h + rise * 0.86, side * depth * 0.075, width * 1.1 * crest, 0.07, 0.07, wood, side * pitch);
+    } else emit('beam', base, 0, h + rise + 0.03, 0, width * 1.1 * crest, 0.18, 0.32, dark);
   }
 
   // ---------- Level of detail ----------

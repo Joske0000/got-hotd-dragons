@@ -4,8 +4,10 @@
 > **Paste with the prompt:** `../WORLD_MODULE_CONTRACT.md`, `../layout.json`, `./data.json`
 
 ## Must have
-- [ ] About 23,000 well-made houses with space between them: yards, trees, hedges, lanes and parks
-- [ ] 12 house types with colour and size variation
+- [ ] About 16,500 well-made houses with space between them: yards, orchards, trees, hedges, lanes and parks
+- [ ] 14 kinds of house, from huts to courtyard houses and family towers, in many sizes, shapes and heights
+- [ ] Districts with a character of their own: old core, burghers, lords, farms by the walls, craftsmen, Flea Bottom
+- [ ] Chapels, squares with wells, and windmills with turning sails
 - [ ] Main streets exactly as in `layout.streets`
 - [ ] Flea Bottom: lower, denser and darker
 - [ ] Shanties outside some gates
@@ -33,7 +35,7 @@ IMPLEMENT PHASE 1:
 
 ```text
 PHASE 2 (keep Phase 1):
-- 12 procedural house types (gable, hip, L-shape, tower house, shop with awning, inn...), with windows and doors via CanvasTexture atlas.
+- 14 procedural house kinds (hut, cottage, longhouse, smithy, round house, narrow house, row, town house, T- and L-shape, tower, inn, manor, courtyard house), with windows and doors via CanvasTexture atlas.
 - Chunk by 500 m tiles: one BatchedMesh (or InstancedMesh per type) per tile, per-instance color variation.
 - Sink foundations so no house floats on slopes.
 ```

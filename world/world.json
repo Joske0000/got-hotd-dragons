@@ -11,6 +11,7 @@
     {
       "id": "kings-landing",
       "name": "King's Landing",
+      "own_sea": true,
       "base": "../kings-landing/",
       "layout": "layout.json",
       "terrain": "shared/terrain-math.js",

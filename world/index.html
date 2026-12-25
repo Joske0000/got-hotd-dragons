@@ -63,8 +63,15 @@
     });
 
     const config = await loadJson('world.json');
-    const { createWater } = await loadModule(config.sea.water);
-    const { water, clock: tide } = createWater((parameters) => new THREE.MeshStandardMaterial(parameters));
+    const { createWater, createSwell } = await loadModule(config.sea.water);
+    const seaMaterial = (parameters) => new THREE.MeshStandardMaterial(parameters);
+    const { water, clock: tide } = createWater(THREE, seaMaterial);
+    // Moving waves round the camera, except where a region brings its own coast and water.
+    const waves = createWater(THREE, seaMaterial, { swell: true });
+    const swell = new THREE.Mesh(createSwell(THREE), waves.water);
+    swell.receiveShadow = true;
+    swell.frustumCulled = false;
+    scene.add(swell);
     const sea = new THREE.Mesh(new THREE.PlaneGeometry(80000, 80000).rotateX(-Math.PI / 2), water);
     sea.receiveShadow = true;
     scene.add(sea);
@@ -379,7 +386,9 @@
       }
       effects.update(dt, camera, atmosphere.light?.() ?? 1);
       sea.position.set(camera.position.x, config.sea.level, camera.position.z);
-      tide.value = clock.elapsedTime;
+      tide.value = waves.clock.value = clock.elapsedTime;
+      swell.visible = camera.position.y < 420 && !world.regions.some((r) => r.own_sea && r.modules_.length);
+      swell.position.set(Math.round(camera.position.x / 2) * 2, config.sea.level, Math.round(camera.position.z / 2) * 2);
       atmosphere.update(dt, { camera, time: clock.elapsedTime });
       world.update(dt, { camera, time: clock.elapsedTime });
       renderer.render(scene, camera);
