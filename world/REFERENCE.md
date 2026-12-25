@@ -51,5 +51,21 @@ dragon-shaped buildings and gargoyles of the original.
 Our own answer: a yard wide enough to land in, a frozen moat between the walls (not confirmed by the sources above),
 bare warm ground round the springs, and gates a middle-sized dragon can walk through. Sizes and the plan are ours.
 
+## Studied for Harrenhal
+
+- The largest castle of the realm, on the north shore of a lake: five huge towers and equally monstrous walls, melted by
+  dragonfire and half in ruins ([Harrenhal](https://iceandfire.fandom.com/wiki/Harrenhal),
+  [towers](https://awoiaf.westeros.org/index.php/Category:Towers_in_Harrenhal)).
+- The tallest tower leans under slagged stone, and a stone bridge high up joins it to its neighbour
+  ([Kingspyre](https://awoiaf.westeros.org/index.php/Kingspyre_Tower)). The most ruined one stands by a collapsed sept
+  ([Tower of Ghosts](https://awoiaf.westeros.org/index.php/Tower_of_Ghosts)).
+- A wood of about twenty acres inside the walls with a stream and a tree whose face is full of hatred; a bear pit with
+  stone benches; a yard named after stone that flowed ([bear pit](https://awoiaf.westeros.org/index.php/Bear_pit)).
+- For the series a set was joined to a digital castle
+  ([making of](https://www.artofvfx.com/house-of-the-dragon-season-2-creating-harrenhal-by-weta-fx/)).
+
+Our own answer: towers of 104 to 172 m, walls of about 41 m, a gate and a hall a middle-sized dragon can walk into, and a
+fishing village below. Sizes, the plan, the gatehouse and the village are ours; the sources above do not settle them.
+
 Before a place is built in detail, study it separately: purpose, landscape, light, materials and how a dragon would
 use it. Then design our own version of that idea.

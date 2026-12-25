@@ -66,15 +66,16 @@ should be continued in `map.json`.
 
 ### The builder
 
-Most of a town can be written down in its `layout.json`; `regions/winterfell/` is the example.
+Most of a town can be written down in its `layout.json`; `regions/winterfell/` is the example. `regions/harrenhal/melted.js` shows how a castle brings shapes of its own.
 
 | File | Purpose |
 |---|---|
 | `builder/ground.js` | use it as `terrain` with shared ground: `layout.ground.forms` level, dig, raise and colour the land, `snow` lays or clears snow |
 | `builder/plan.js` | streets drawn by hand (`streets`) and quarters filled with lanes (`districts`); `keep` stays free |
-| `builder/town.js` | a whole module: houses along the streets, squares with stalls, lamps, trees, people, sheep (`layout.town`) |
+| `builder/town.js` | a whole module: houses along the streets, squares with stalls, lamps, trees, people, sheep, landing stages with boats (`layout.town`, `piers`) |
 | `builder/homes.js` | houses of logs and rubble with steep roofs |
 | `builder/stage.js` | parts for castles: `tower`, `curtain`, `gatehouse` (dragons that fit can walk through), `hall`, `bridge`, `statue`, `well`, `banner`, `torch`, `brazier`, smoke, barrels and crates; `finish` adds people and trees |
+| `builder/weirwood.js` | a white tree with red leaves and a face, `sad` or `angry` |
 | `builder/shapes.js`, `builder/boats.js`, `builder/maths.js` | domes, arches, stone figures, rocks; boats; plane geometry |
 
 There are two kinds of ground:

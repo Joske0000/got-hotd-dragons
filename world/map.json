@@ -167,7 +167,8 @@
     {"name": "Bay of Ice", "at": [-46, -84]},
     {"name": "Summer Sea", "at": [0, 78]},
     {"name": "The Bite", "at": [0, -48]},
-    {"name": "Sea of Dorne", "at": [4, 33]}
+    {"name": "Sea of Dorne", "at": [4, 33]},
+    {"name": "Gods Eye", "at": [-6, -14.8], "reach": 4.5}
   ],
   "places": [
     {"id": "cinderhold", "name": "Dragonstone", "kind": "volcanic island dragon fortress", "at": [12, -11.9], "radius": 520},
@@ -176,7 +177,7 @@
     {"id": "white-harbor", "name": "White Harbor", "kind": "white port city of the north", "at": [-7.4, -55.6], "radius": 700},
     {"id": "pyke", "name": "Pyke", "kind": "castle on sea stacks", "at": [-37.2, -32.5], "radius": 420},
     {"id": "riverrun", "name": "Riverrun", "kind": "castle between two rivers", "at": [-19.9, -23.8], "radius": 380},
-    {"id": "harrenhal", "name": "Harrenhal", "kind": "burnt giant of a castle on a lake", "at": [-6.2, -19.6], "radius": 650},
+    {"id": "harrenhal", "name": "Harrenhal", "kind": "burnt giant of a castle on a lake", "at": [-6.3, -18.45], "radius": 650},
     {"id": "eyrie", "name": "The Eyrie", "kind": "white towers on a mountain", "at": [3.8, -33.8], "radius": 420},
     {"id": "gulltown", "name": "Gulltown", "kind": "port of the Vale", "at": [16.7, -33.4], "radius": 650},
     {"id": "casterly-rock", "name": "Casterly Rock", "kind": "castle inside a rock above the sea", "at": [-36.9, -6.4], "radius": 450},

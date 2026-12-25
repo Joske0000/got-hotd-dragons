@@ -55,6 +55,19 @@
       "half_size": [680, 860],
       "load_distance": 4000,
       "modules": ["castle.js", "../../builder/town.js"]
+    },
+    {
+      "id": "harrenhal",
+      "name": "Harrenhal",
+      "place": "harrenhal",
+      "ground": "shared",
+      "base": "regions/harrenhal/",
+      "layout": "layout.json",
+      "terrain": "../../builder/ground.js",
+      "origin": [-6300, -18450],
+      "half_size": [760, 760],
+      "load_distance": 5000,
+      "modules": ["castle.js", "../../builder/town.js"]
     }
   ]
 }

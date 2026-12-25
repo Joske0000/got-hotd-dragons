@@ -1,5 +1,6 @@
 // A town of small houses, all from `layout.town`: rows along the streets of the plan, named houses, market squares,
 // trees between the yards, people on the main streets and sheep outside. See regions/winterfell/layout.json.
+import { createFleet } from './boats.js';
 import { TREE } from '../../kings-landing/shared/plants.js';
 import { createHomes } from './homes.js';
 import { edgeOf } from './maths.js';
@@ -59,9 +60,34 @@ export function createModule(THREE, { layout, terrain, quality = 'medium', seed 
       stage.torch(x, y + 2.8, z, a + (i % 2 ? -1 : 1) * 1.571, 0.8);
     }
   }
+  // Landing stages: { from: [x, z], heading_deg, length } out into the water, with boats on both sides.
+  let fleet = null;
+  if (town.piers) {
+    fleet = createFleet(THREE, stage.kit, { ground, random, swell: town.swell ?? 0.4 });
+    const deck = town.deck ?? 1.5;
+    for (const { from, heading_deg, length } of town.piers) {
+      const a = rad(heading_deg);
+      for (let d = 0; d < length; d += 3) {
+        const [x, z] = beside(...from, a, 0, d);
+        stage.add(stage.kit.box, stage.mat.wood, x, deck - 0.25, z, 3.6, 0.25, 3.06, { ry: a });
+        if (d % 6 === 0) for (const s of [-1.7, 1.7]) stage.add(stage.kit.cylinder, stage.mat.timber, beside(x, z, a, s, 0)[0], -8, beside(x, z, a, s, 0)[1], 0.36, 8 + deck + (d % 12 ? 0 : 1), 0.36);
+        if (d % 12 === 0) stage.crates(...beside(x, z, a, -0.9, 0), 1);
+      }
+      for (let d = 10; d < length; d += 8.5) for (const s of [-1, 1]) if (random() < 0.7) fleet.float('boat', ...beside(...from, a, s * 3.6, d), a + Math.PI / 2 + (random() < 0.5 ? Math.PI : 0), { scale: random.range(0.9, 1.25) });
+      for (const s of [-1, 1]) fleet.float(town.big_boats ?? 'barge', ...beside(...from, a, s * 6, length - 6), a + Math.PI / 2, { tight: 0.7 });
+    }
+    const [bx, bz] = town.piers[0].from;
+    for (let i = 0; i < 500 && (fleet.lists.boat?.length ?? 0) < 34; i++) {
+      const [x, z] = [bx + random.range(-420, 420), bz + random.range(-120, 420)];
+      const y = ground(x, z);
+      if (y < -1.4) fleet.float('boat', x, z, random() * 6.28);
+      else if (y > 0.4 && y < 1.8) fleet.beach('boat', x, z, random() * 6.28);
+    }
+    fleet = fleet.finish();
+  }
   if (town.flock) for (let i = 0; i < town.flock.count; i++) {
     const [a, r] = [random() * 6.283, Math.sqrt(random()) * town.flock.radius];
     people.flock.push([town.flock.at[0] + Math.sin(a) * r, town.flock.at[1] + Math.cos(a) * r]);
   }
-  return stage.finish({ perRoute: town.per_route ?? 16, cloths: town.cloths, livery: town.livery, awnings: town.awnings });
+  return stage.finish({ perRoute: town.per_route ?? 16, cloths: town.cloths, livery: town.livery, awnings: town.awnings, ...(fleet && { update: (dt, camera, time) => fleet.update(time, camera) }) });
 }

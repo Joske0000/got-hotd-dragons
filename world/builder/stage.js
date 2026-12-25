@@ -55,6 +55,21 @@ export function createStage(THREE, { id, terrain, quality = 'medium', seed = 11,
     },
   });
 
+  /** A flat sheet of ice or water within an outline. */
+  function sheet(outline, holes, y, material) {
+    const path = (points, to) => to.setFromPoints(points.map(([x, z]) => new THREE.Vector2(x, -z)));
+    const s = path(outline, new THREE.Shape());
+    for (const h of holes) s.holes.push(path(h, new THREE.Path()));
+    const m = kit.mesh(new THREE.ShapeGeometry(s, 24).rotateX(-Math.PI / 2), material, 0, y, 0);
+    m.castShadow = false;
+    return m;
+  }
+  /** The shore of a pond. */
+  const ring = ([x, z], r, n = 26) => Array.from({ length: n }, (_, k) => {
+    const d = r * (1 + 0.09 * Math.sin(k * 1.7) + 0.06 * Math.sin(k * 2.9));
+    return [x + Math.sin((k / n) * 6.283) * d, z + Math.cos((k / n) * 6.283) * d];
+  });
+
   // ---------- Openings ----------
   /** A pointed window with a stone frame that is there when one comes close. */
   function slit(x, y, z, a, w = 1, h = 3.4) {
@@ -370,7 +385,7 @@ export function createStage(THREE, { id, terrain, quality = 'medium', seed = 11,
       interior(x, z) {
         for (const p of passages) {
           const [dx, dz] = [x - p.x, z - p.z];
-          if (Math.abs(dx) > 30 || Math.abs(dz) > 30) continue;
+          if (Math.hypot(dx, dz) > p.w + p.d) continue;
           if (Math.abs(dx * Math.cos(p.a) - dz * Math.sin(p.a)) < p.w && Math.abs(dx * Math.sin(p.a) + dz * Math.cos(p.a)) < p.d) return p;
         }
         return null;
@@ -379,5 +394,5 @@ export function createStage(THREE, { id, terrain, quality = 'medium', seed = 11,
     });
   }
 
-  return { kit, random, shapes, mat, add, beside, ground, near, trees, flames, smokes, people, slit, torch, brazier, banner, tower, curtain, gatehouse, hall, smoke, bridge, statue, well, barrels, crates, woodpile, finish, pane, snow };
+  return { kit, random, shapes, mat, add, beside, ground, near, trees, flames, smokes, people, passages, sheet, ring, slit, torch, brazier, banner, tower, curtain, gatehouse, hall, smoke, bridge, statue, well, barrels, crates, woodpile, finish, pane, snow };
 }

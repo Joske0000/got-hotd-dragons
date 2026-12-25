@@ -2,6 +2,7 @@
 // the tower that lightning broke, glass gardens, the crypt, and the wood with the white tree that has a face.
 import { edgeOf } from '../../builder/maths.js';
 import { createStage } from '../../builder/stage.js';
+import { plantWeirwood } from '../../builder/weirwood.js';
 import { pipe, sculpt } from '../../../kings-landing/shared/sculpt.js';
 import { TREE } from '../../../kings-landing/shared/plants.js';
 
@@ -14,23 +15,10 @@ export function createModule(THREE, { layout, terrain, quality = 'medium', seed 
     id: 'winterfell-castle', terrain, quality, seed, snow: 0.72, course: 0.75,
     colours: { stone: P.granite, dark: P.granite_dark, trim: '#9fa0a2', paving: '#77767a', roof: P.slate, timber: P.timber, banner: P.banner },
   });
-  const { kit, mat, shapes, random, add, beside, near, people, trees, tower, hall, bridge } = stage;
+  const { kit, mat, shapes, random, add, beside, people, trees, tower, hall, bridge, sheet, ring } = stage;
   const G = castle.top;
   const rad = (deg) => (deg * Math.PI) / 180;
 
-  /** A flat sheet of ice or water within an outline. */
-  function sheet(outline, holes, y, material) {
-    const path = (points, to) => to.setFromPoints(points.map(([x, z]) => new THREE.Vector2(x, -z)));
-    const s = path(outline, new THREE.Shape());
-    for (const h of holes) s.holes.push(path(h, new THREE.Path()));
-    const m = kit.mesh(new THREE.ShapeGeometry(s, 24).rotateX(-Math.PI / 2), material, 0, y, 0);
-    m.castShadow = false;
-    return m;
-  }
-  const ring = ([x, z], r, n = 26) => Array.from({ length: n }, (_, k) => {
-    const d = r * (1 + 0.09 * Math.sin(k * 1.7) + 0.06 * Math.sin(k * 2.9));
-    return [x + Math.sin((k / n) * 6.283) * d, z + Math.cos((k / n) * 6.283) * d];
-  });
   const widen = (points, by) => points.map(([x, z]) => [x * (1 + by / Math.hypot(x, z)), z * (1 + by / Math.hypot(x, z))]);
 
   // ---------- Walls, moat and gates ----------
@@ -236,41 +224,8 @@ export function createModule(THREE, { layout, terrain, quality = 'medium', seed 
     const size = random.range(0.6, 2);
     add(shapes.rock(k), mat.dark, pond.at[0] + Math.sin(a) * (pond.radius + 2.6), G - 0.9, pond.at[1] + Math.cos(a) * (pond.radius + 2.6), size, size * 0.8, size, { ry: k });
   }
-  const tips = [];
-  {
-    const s = sculpt(THREE);
-    const bark = (v) => (Math.sin(v.y * 5 + Math.sin(v.x * 4 + v.z * 3) * 2) > 0.86 ? '#cfc8bb' : P.weirwood);
-    s.add(pipe(THREE, [[0, -0.6, 0, 2.7], [0, 0.6, 0.05, 2.05], [0.1, 2.6, 0.1, 1.72], [0, 5, 0.05, 1.6], [-0.3, 7.4, -0.2, 1.5], [-0.2, 9.4, 0, 1.1]], 26, 9, 0.1), bark);
-    for (let k = 0; k < 11; k++) {
-      const a = k * 0.571 + 0.2;
-      const l = random.range(3.6, 7);
-      const at = (d, y, r) => [Math.sin(a + d * 0.06) * d, y, Math.cos(a + d * 0.06) * d, r];
-      s.add(pipe(THREE, [at(1.2, 0.9, 0.75), at(2.2, 0.35, 0.55), at(l * 0.7, 0.02, 0.32), at(l, -0.35, 0.08)], 9), bark);
-    }
-    const grow = (from, a, tilt, l, r, depth) => {
-      const mid = [from[0] + Math.sin(a) * Math.cos(tilt) * l * 0.5, from[1] + Math.sin(tilt) * l * 0.55, from[2] + Math.cos(a) * Math.cos(tilt) * l * 0.5];
-      const end = [from[0] + Math.sin(a + 0.25) * Math.cos(tilt) * l, from[1] + Math.sin(tilt) * l * 0.95, from[2] + Math.cos(a + 0.25) * Math.cos(tilt) * l];
-      s.add(pipe(THREE, [[...from, r], [...mid, r * 0.74], [...end, r * 0.45]], depth > 1 ? 6 : 10), bark);
-      tips.push(end);
-      if (depth > 1) tips.push(mid);
-      if (depth === 3) return;
-      const n = depth ? 3 : 4;
-      for (let k = 0; k < n; k++) grow(k % 2 ? end : [0, 1, 2].map((i) => mid[i] * 0.4 + end[i] * 0.6), a + (k - (n - 1) / 2) * 0.75 + random.range(-0.2, 0.2), tilt * 0.7 + random.range(-0.1, 0.4), l * random.range(0.5, 0.68), r * 0.5, depth + 1);
-    };
-    for (let k = 0; k < 7; k++) grow([0, 6.4 + (k % 3) * 1.3, 0], k * 0.898, 0.35 + (k % 3) * 0.22, random.range(6.2, 8), 0.78, 0);
-    // The face: deep eyes, a long mouth, red sap running down.
-    const [sap, deep] = ['#7d120e', '#2b0706'];
-    const on = (x, y) => [x, y, Math.sqrt(Math.max(0.1, 1.74 ** 2 - x * x)) + 0.02];
-    for (const d of [-1, 1]) {
-      s.add(new THREE.SphereGeometry(0.3, 12, 8), deep, { at: on(d * 0.58, 3.5), turn: [0, d * 0.35, d * 0.35], scale: [1.15, 0.62, 0.5] });
-      s.add(pipe(THREE, [[...on(d * 0.2, 3.72), 0.1], [...on(d * 0.6, 3.92), 0.16], [...on(d * 1.02, 3.66), 0.06]], 8), P.weirwood);
-      for (const [o, l] of [[0.42, 1.3], [0.6, 2], [0.76, 0.9]]) s.add(pipe(THREE, [[...on(d * o, 3.36), 0.07], [...on(d * (o + 0.03), 3.36 - l * 0.5), 0.05], [...on(d * o, 3.36 - l), 0.025]], 6), sap);
-    }
-    s.add(pipe(THREE, [[...on(0, 3.45), 0.07], [on(0, 3)[0], 3, on(0, 3)[2] + 0.12, 0.17], [...on(0, 2.72), 0.1]], 9), P.weirwood);
-    s.add(pipe(THREE, [[...on(-0.6, 1.92), 0.05], [...on(-0.32, 2.14), 0.15], [...on(0, 2.2), 0.21], [...on(0.32, 2.14), 0.15], [...on(0.6, 1.92), 0.05]], 9), deep);
-    for (const [o, l] of [[-0.25, 0.8], [0.1, 1.2], [0.36, 0.6]]) s.add(pipe(THREE, [[...on(o, 1.95), 0.06], [...on(o, 1.95 - l), 0.02]], 6), sap);
-    add(kit.own(s.build()), kit.shade(kit.material({ color: 0xffffff, vertexColors: true, roughness: 0.75 }), { snow: 0.25 }), hx, G - 0.1, hz, 1.25, 1.25, 1.25, { ry: Math.PI / 2 });
-  }
+  const onPond = (x, z) => Math.hypot(x - pond.at[0], z - pond.at[1]) < pond.radius + 2;
+  const grow = plantWeirwood(THREE, stage, { x: hx, z: hz, yaw: Math.PI / 2, foot: G, snow: 0.25, rest: (x, z) => (onPond(x, z) ? G - 0.71 : terrain.getHeight(x, z)) });
   for (let i = 0, n = 0; i < 6000 && n < 175; i++) {
     const [x, z] = [random.range(-206, -50), random.range(-168, -20)];
     if (wood.edge(x, z) < 5 || Math.hypot(x - hx, z - hz) < 15 || Math.hypot(x - pond.at[0], z - pond.at[1]) < pond.radius + 6 || trees.some((t) => Math.hypot(t.x - x, t.z - z) < 6.5)) continue;
@@ -299,21 +254,6 @@ export function createModule(THREE, { layout, terrain, quality = 'medium', seed 
     cloths: FURS,
     perRoute: 13,
     floor: (x, z) => terrain.getHeight(x, z) + 0.04,
-    // Red leaves on the white tree, and those it has dropped.
-    grow(forest) {
-      for (const [x, y, z] of tips) for (let k = 0; k < 5; k++) {
-        const size = random.range(1.5, 2.6);
-        // The tree stands turned by a quarter and a quarter larger.
-        const [px, py, pz] = [x + random.range(-1, 1), y + random.range(-0.9, 0.7), z + random.range(-1, 1)].map((v) => v * 1.25);
-        add(forest.sprig, forest.leaves, hx + pz, G + py - size * 0.4, hz - px, size, size, size, { ry: random() * 6.28, rz: random.range(-0.5, 0.5), color: random.pick(['#c22018', '#a81c16', '#d8392a', '#8f1512']) });
-      }
-      const fallen = kit.material({ color: 0xffffff, side: THREE.DoubleSide });
-      for (let k = 0; k < 420; k++) {
-        const [a, r] = [random() * 6.283, 2 + Math.sqrt(random()) * 13];
-        const [x, z] = [hx + Math.sin(a) * r, hz + Math.cos(a) * r];
-        const y = Math.hypot(x - pond.at[0], z - pond.at[1]) < pond.radius + 2 ? G - 0.68 : terrain.getHeight(x, z) + 0.03;
-        add(kit.box, fallen, x, y, z, random.range(0.14, 0.34), 0.015, random.range(0.12, 0.26), { ry: random() * 6, shadow: false, color: random.pick(['#a81c16', '#8f1512', '#c22018']) });
-      }
-    },
+    grow,
   });
 }

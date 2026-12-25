@@ -13,6 +13,7 @@ One piece at a time; each is usable as soon as it is added to `world.json`. The 
 | 7 | The continent redrawn after the new map, with all eighteen places | done |
 | 8 | Ground, grass and trees seen from above; fire that spreads; trees that break; a better volcano | done |
 | 9 | Winterfell, and the shared builder (`builder/`) for all towns to come | done |
+| 10 | Harrenhal: melted towers and walls, a hall to walk into, a village with piers on the lake | done |
 
 ## Places still to be built
 
@@ -22,7 +23,6 @@ One piece at a time; each is usable as soon as it is added to `world.json`. The 
 | White Harbor | the North | pale houses on straight streets, a castle on a hill, a fortified seal rock |
 | Pyke | Iron Islands | keeps on sea stacks joined by swaying bridges |
 | Riverrun | the Riverlands | a three-sided castle between two rivers and a moat |
-| Harrenhal | the Riverlands | five gigantic melted towers on a lake |
 | The Eyrie | the Vale | seven slim white towers on a peak, three waycastles, a gate in the pass |
 | Gulltown | the Vale | a walled port on a bay under the mountains |
 | Casterly Rock | the Westerlands | a castle inside and on top of a huge rock by the sea |

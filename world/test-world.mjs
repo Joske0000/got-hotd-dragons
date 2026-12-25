@@ -216,4 +216,30 @@ assert.ok(keeper.state.landed && Math.hypot(keeper.state.x - vault[0], keeper.st
   assert.ok(runner.state.y === 50 && runner.state.z < 31, 'does not run up a wall');
 }
 
+// Harrenhal: a dragon walks from the yard out of the gate and into the hall; the piers reach deep water. (Walls and towers
+// are solid only where the page draws them from above, so they are not checked here.)
+{
+  const [ox, oz] = world.regions.find((r) => r.id === 'harrenhal').origin;
+  await world.stream({ x: ox, z: oz });
+  assert.deepEqual(world.loaded(), ['harrenhal']);
+  assert.deepEqual(errors, []);
+  const { castle, dragon_anchors, town } = world.regions.find((r) => r.id === 'harrenhal').layout;
+  for (const { id, pos, kind } of dragon_anchors) {
+    const ground = world.floor(pos[0] + ox, pos[2] + oz, pos[1] + 5);
+    assert.ok(kind === 'flight' ? pos[1] > ground + 60 : Math.abs(pos[1] - ground) < 1, `${id} is at the right height (${pos[1]}, ground ${ground.toFixed(1)})`);
+  }
+  for (const { from, heading_deg, length } of town.piers) {
+    const a = (heading_deg * Math.PI) / 180;
+    assert.ok(land.getHeight(ox + from[0] + Math.sin(a) * length, oz + from[1] + Math.cos(a) * length) < -2, 'the piers end in deep water');
+  }
+  const walk = (x, z, yaw, seconds) => {
+    const guest = createFlight({ wingspan: 60, x: ox + x, y: castle.top, z: oz + z, yaw, landed: true });
+    for (let i = 0; i < seconds * 60; i++) guest.update(1 / 60, { throttle: 1 }, world.floor, world.ceiling);
+    return guest.state;
+  };
+  assert.ok(walk(castle.gate[0], 150, 0, 45).z > oz + castle.gate[1] + 24, 'walks out through the gate');
+  const hall = walk(castle.hall.at[0] - 75 + 4 * 9.375, 60, Math.PI, 14);
+  assert.ok(hall.z < oz + 22 && hall.z > oz - 20 && Math.abs(hall.y - castle.top) < 1.5, `walks into the hall (${(hall.z - oz).toFixed(1)}, ${hall.y.toFixed(1)})`);
+}
+
 console.log('world and flight: ok');

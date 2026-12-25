@@ -394,7 +394,7 @@
     function heading(state) {
       const near = (list) => list.map((s) => [Math.hypot(s.x - state.x, s.z - state.z), s]).sort((a, b) => a[0] - b[0]);
       const overSea = world.floor(state.x, state.z) <= 0;
-      const [[, country]] = near((overSea ? map.waters : map.lands).map((l) => ({ name: l.name, x: l.at[0] * 1000, z: l.at[1] * 1000 })));
+      const [[, country]] = near((overSea ? map.waters.filter((w) => !w.reach || Math.hypot(w.at[0] - state.x / 1000, w.at[1] - state.z / 1000) < w.reach) : map.lands).map((l) => ({ name: l.name, x: l.at[0] * 1000, z: l.at[1] * 1000 })));
       const lines = near(spots).slice(0, 3).map(([d, s]) => {
         const distance = s.region ? distanceToRegion(s.region, state.x, state.z) : Math.max(0, d - s.radius);
         if (distance === 0) return `${s.name}: here`;
