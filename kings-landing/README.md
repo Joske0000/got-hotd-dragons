@@ -1,43 +1,43 @@
-# King's Landing (Kraljev grudobran)
+# King's Landing
 
-Svijet za zmajeve iz ovog repozitorija, u verziji iz *House of the Dragon*. Mjerilo je `1 unit = 1 m`, isto kao kod zmajeva.
+The world for this repository's dragons, in the *House of the Dragon* version. Scale is `1 unit = 1 m`, the same as for the dragons.
 
-## Zajednički temelj
+## Shared foundation
 
-| Datoteka | Čemu služi |
+| File | Purpose |
 |---|---|
-| [WORLD_MODULE_CONTRACT.md](./WORLD_MODULE_CONTRACT.md) | tehnička pravila koja vrijede za svaki modul |
-| [layout.json](./layout.json) | karta: brda, rijeka, zidine, vrata, znamenitosti, ulice, točke za zmajeve |
-| [shared/terrain-math.js](./shared/terrain-math.js) | jedina formula za visinu tla |
+| [WORLD_MODULE_CONTRACT.md](./WORLD_MODULE_CONTRACT.md) | technical rules that apply to every module |
+| [layout.json](./layout.json) | map: hills, river, walls, gates, landmarks, streets, dragon anchors |
+| [shared/terrain-math.js](./shared/terrain-math.js) | the only formula for ground height |
 
-Reference: [../reference-images/kings-landing/](../reference-images/kings-landing/pregled.html)
+References: [../reference-images/kings-landing/](../reference-images/kings-landing/pregled.html)
 
-## Moduli (graditi ovim redom)
+## Modules (build in this order)
 
-| Modul | Sadržaj | Stanje |
+| Module | Content | Status |
 |---|---|---|
-| [00-viewer](./00-viewer/build-prompt.md) | preglednik i spajanje sa zmajevima (prva faza ide prije terena) | faza 1 gotova ([viewer.html](./viewer.html)), slijedi faza 2 (zmajevi) |
-| [01-terrain](./01-terrain/build-prompt.md) | tri brda, rijeka, zaljev, okolica | napravljeno |
-| [02-city-walls](./02-city-walls/build-prompt.md) | zidine i sedam vrata | napravljeno |
-| [03-dragonpit](./03-dragonpit/build-prompt.md) | zmajska jama | napravljeno |
-| [04-red-keep](./04-red-keep/build-prompt.md) | Crvena utvrda | napravljeno |
-| [05-grand-sept](./05-grand-sept/build-prompt.md) | sept na Visenyinom brdu | napravljeno |
-| [06-streets-and-houses](./06-streets-and-houses/build-prompt.md) | ulice i kuće | napravljeno, s detaljima blizu kamere (detail.js) |
-| [07-harbour](./07-harbour/build-prompt.md) | luka i brodovi | napravljeno |
-| [08-squares-and-props](./08-squares-and-props/build-prompt.md) | trgovi, ljudi, turnirsko polje | napravljeno |
-| [09-atmosphere](./09-atmosphere/build-prompt.md) | nebo, svjetlo, dim | napravljeno |
+| [00-viewer](./00-viewer/build-prompt.md) | viewer and dragon integration (phase 1 goes before the terrain) | phase 1 done ([viewer.html](./viewer.html)), phase 2 (dragons) next |
+| [01-terrain](./01-terrain/build-prompt.md) | three hills, river, bay, surroundings | done |
+| [02-city-walls](./02-city-walls/build-prompt.md) | walls and seven gates | done |
+| [03-dragonpit](./03-dragonpit/build-prompt.md) | the Dragonpit | done |
+| [04-red-keep](./04-red-keep/build-prompt.md) | the Red Keep | done |
+| [05-grand-sept](./05-grand-sept/build-prompt.md) | sept on Visenya's Hill | done |
+| [06-streets-and-houses](./06-streets-and-houses/build-prompt.md) | streets and houses | done, with near-camera detail (detail.js) |
+| [07-harbour](./07-harbour/build-prompt.md) | harbour and ships | done |
+| [08-squares-and-props](./08-squares-and-props/build-prompt.md) | squares, people, tourney grounds | done |
+| [09-atmosphere](./09-atmosphere/build-prompt.md) | sky, light, smoke | done |
 
-## Kako raditi s drugim modelom
+## Working with another model
 
-1. Zalijepi ugovor, `layout.json`, `data.json` modula i blok "Kontekst".
-2. Zalijepi **samo jednu fazu**.
-3. Spremi kod u `model.js` tog modula i pregledaj ga u vieweru.
-4. Prođi listu "Kontrola", pa tek onda sljedeću fazu.
+1. Paste the contract, `layout.json`, the module's `data.json` and the "Context" block.
+2. Paste **one phase only**.
+3. Save the code to that module's `model.js` and check it in the viewer.
+4. Go through the "Checklist", and only then the next phase.
 
-Kod moduleâ koji čitaju datoteke sam (agent s pristupom repozitoriju) dovoljno je dati putanju do `build-prompt.md` i broj faze.
+For a model that reads files itself (an agent with repository access) the path to `build-prompt.md` and the phase number are enough.
 
-## Poznata ograničenja
+## Known limitations
 
-- Mjere su projektne procjene. Iz knjiga su: vrata Dragonpita za 30 vitezova, 80.000 sjedala i 40 svodova.
-- Svodovi Dragonpita (10 × 9 m) premali su za odrasle zmajeve, oni stanu samo na pijesak arene.
-- Balerion (34 m visine) ne prolazi kroz vrata Dragonpita (28 m).
+- Sizes are design estimates. From the books: Dragonpit doors wide enough for 30 knights, 80,000 seats and 40 vaults.
+- The Dragonpit vaults (10 × 9 m) are too small for adult dragons; they only fit on the arena sand.
+- Balerion (34 m tall) does not fit through the Dragonpit doors (28 m).

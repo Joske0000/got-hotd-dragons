@@ -1,17 +1,17 @@
-# 03 — Dragonpit (zmajska jama)
+# 03 — Dragonpit
 
-> **Cilj:** `kings-landing/03-dragonpit/model.js`  
-> **Uz prompt zalijepi:** `../WORLD_MODULE_CONTRACT.md`, `../layout.json`, `./data.json`
+> **Target:** `kings-landing/03-dragonpit/model.js`  
+> **Paste with the prompt:** `../WORLD_MODULE_CONTRACT.md`, `../layout.json`, `./data.json`
 
-## Što mora imati
-- [ ] Četvrtastu osnovu 280 × 280 m s kolonadama (kao u seriji, **ne** okrugli koloseum)
-- [ ] Stepenastu kupolu do 110 m s malim kulama i šiljcima na uglovima
-- [ ] Glavna brončana vrata 36 × 28 m prema zapadu, koja se otvaraju
-- [ ] Unutrašnjost: pješčanu arenu (radijus 80 m), tribine i 40 podzemnih svodova
-- [ ] Predvorje 120 × 200 m za slijetanje
-- [ ] Točke za zmajeve: `dragonpit_forecourt`, `dragonpit_dome`, `dragonpit_floor`
+## Must have
+- [ ] A square 280 × 280 m base with colonnades (as in the series, **not** a round colosseum)
+- [ ] A stepped dome up to 110 m with small towers and spikes on the corners
+- [ ] Main bronze doors 36 × 28 m facing west, which open
+- [ ] Interior: sand arena (radius 80 m), stands and 40 undervaults
+- [ ] A 120 × 200 m forecourt for landing
+- [ ] Dragon anchors: `dragonpit_forecourt`, `dragonpit_dome`, `dragonpit_floor`
 
-## Kontekst (zalijepi uz svaku fazu)
+## Context (paste with every phase)
 
 ```text
 ROLE: Senior Three.js procedural architecture engineer.
@@ -20,7 +20,7 @@ The Dragonpit of House of the Dragon: a colossal square stone base with colonnad
 Real dragons up to 25 m tall and 150 m wingspan must fit inside, so the interior is genuinely hollow.
 ```
 
-## Faza 1 — vanjski oblik
+## Phase 1 — exterior shape
 
 ```text
 IMPLEMENT PHASE 1:
@@ -30,7 +30,7 @@ IMPLEMENT PHASE 1:
 - Forecourt paving and wide steps on the west side.
 ```
 
-## Faza 2 — vrata
+## Phase 2 — doors
 
 ```text
 PHASE 2 (keep Phase 1):
@@ -38,7 +38,7 @@ PHASE 2 (keep Phase 1):
 - A score of smaller side doors.
 ```
 
-## Faza 3 — unutrašnjost
+## Phase 3 — interior
 
 ```text
 PHASE 3 (keep Phase 1-2):
@@ -49,8 +49,8 @@ PHASE 3 (keep Phase 1-2):
 - options.cutaway = true hides the south half so the interior can be inspected.
 ```
 
-## Kontrola
-- [ ] Syrax (11 m visine) prolazi kroz vrata, Vhagar (25 m) jedva, Balerion (34 m) ne
-- [ ] Vhagar stane na pijesak arene bez probijanja tribina
-- [ ] Silueta odgovara slici `01_grad_i_dragonpit.jpg`
-- [ ] Do 200.000 trokuta
+## Checklist
+- [ ] Syrax (11 m tall) fits through the doors, Vhagar (25 m) barely, Balerion (34 m) does not
+- [ ] Vhagar fits on the arena sand without clipping the stands
+- [ ] The silhouette matches `01_grad_i_dragonpit.jpg`
+- [ ] Up to 200,000 triangles

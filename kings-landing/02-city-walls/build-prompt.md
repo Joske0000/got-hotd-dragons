@@ -1,16 +1,16 @@
-# 02 — Gradske zidine i sedam vrata
+# 02 — City walls and seven gates
 
-> **Cilj:** `kings-landing/02-city-walls/model.js`  
-> **Uz prompt zalijepi:** `../WORLD_MODULE_CONTRACT.md`, `../layout.json`, `./data.json`
+> **Target:** `kings-landing/02-city-walls/model.js`  
+> **Paste with the prompt:** `../WORLD_MODULE_CONTRACT.md`, `../layout.json`, `./data.json`
 
-## Što mora imati
-- [ ] Zid 20 m visok i 8 m debeo koji prati `layout.walls.segments` i teren
-- [ ] Kruništa i hodnu stazu na vrhu
-- [ ] Okrugle kule (30 m) otprilike svakih 140 m
-- [ ] Svih sedam vrata po imenu, s kulama, lučnim prolazom, rešetkom i drvenim krilima
-- [ ] Otvoren dio kod Crvene utvrde (tamo zid preuzima modul 04)
+## Must have
+- [ ] A wall 20 m high and 8 m thick following `layout.walls.segments` and the terrain
+- [ ] Crenellations and a walkway on top
+- [ ] Round towers (30 m) roughly every 140 m
+- [ ] All seven gates by name, with towers, arched passage, portcullis and wooden leaves
+- [ ] An open section at the Red Keep (module 04 takes over the wall there)
 
-## Kontekst (zalijepi uz svaku fazu)
+## Context (paste with every phase)
 
 ```text
 ROLE: Senior Three.js procedural architecture engineer.
@@ -19,7 +19,7 @@ Weathered warm-grey medieval stone walls, 20 m high, 8 m thick. Path = each poly
 Wall base follows options.terrain.getHeight and extends 3 m below ground so no gap shows on slopes.
 ```
 
-## Faza 1 — zid i kule
+## Phase 1 — wall and towers
 
 ```text
 IMPLEMENT PHASE 1:
@@ -29,7 +29,7 @@ IMPLEMENT PHASE 1:
 - Procedural stone block CanvasTexture with correct world-space tiling (one block about 1.2 x 0.6 m).
 ```
 
-## Faza 2 — sedam vrata
+## Phase 2 — seven gates
 
 ```text
 PHASE 2 (keep Phase 1):
@@ -38,7 +38,7 @@ PHASE 2 (keep Phase 1):
 - Name each gatehouse group with the gate id.
 ```
 
-## Kontrola
-- [ ] Nigdje ne lebdi i nema rupa na padinama
-- [ ] Prolaz vrata širok je 10 m i poklapa se s ulicom iz `layout.streets`
-- [ ] Do 150.000 trokuta
+## Checklist
+- [ ] Nothing floats and there are no holes on slopes
+- [ ] The gate passage is 10 m wide and lines up with the street in `layout.streets`
+- [ ] Up to 150,000 triangles

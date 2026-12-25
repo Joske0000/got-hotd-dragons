@@ -1,17 +1,17 @@
-# 06 — Ulice i kuće
+# 06 — Streets and houses
 
-> **Cilj:** `kings-landing/06-streets-and-houses/model.js`  
-> **Uz prompt zalijepi:** `../WORLD_MODULE_CONTRACT.md`, `../layout.json`, `./data.json`
+> **Target:** `kings-landing/06-streets-and-houses/model.js`  
+> **Paste with the prompt:** `../WORLD_MODULE_CONTRACT.md`, `../layout.json`, `./data.json`
 
-## Što mora imati
-- [ ] 25.000–35.000 kuća od 2–3 kata s crvenim crijepom, zbijenih, s uskim uličicama
-- [ ] 12 tipova kuća s varijacijama boje i veličine
-- [ ] Glavne ulice točno po `layout.streets`
-- [ ] Flea Bottom: niže, gušće i tamnije
-- [ ] Sirotinjske kolibe ispred nekih vrata
-- [ ] Bez kuća na znamenitostima, trgovima, ulicama, zidinama i vodi
+## Must have
+- [ ] 25,000–35,000 houses of 2–3 storeys with red tiles, packed, with narrow alleys
+- [ ] 12 house types with colour and size variation
+- [ ] Main streets exactly as in `layout.streets`
+- [ ] Flea Bottom: lower, denser and darker
+- [ ] Shanties outside some gates
+- [ ] No houses on landmarks, squares, streets, walls or water
 
-## Kontekst (zalijepi uz svaku fazu)
+## Context (paste with every phase)
 
 ```text
 ROLE: Senior Three.js procedural city generation engineer.
@@ -19,7 +19,7 @@ TASK: Build `kings-landing/06-streets-and-houses/model.js`, exporting createModu
 Dense medieval Mediterranean city inside layout.walls: low houses (7-11 m), terracotta roofs, pale plaster and warm stone, dusty dirt streets. Everything sits on terrain.getHeight and is deterministic from options.seed.
 ```
 
-## Faza 1 — ulična mreža i parcele
+## Phase 1 — street network and lots
 
 ```text
 IMPLEMENT PHASE 1:
@@ -29,7 +29,7 @@ IMPLEMENT PHASE 1:
 - Lot placement with no overlaps. Return lot count and draw a debug view of lots as flat quads.
 ```
 
-## Faza 2 — kuće
+## Phase 2 — houses
 
 ```text
 PHASE 2 (keep Phase 1):
@@ -38,7 +38,7 @@ PHASE 2 (keep Phase 1):
 - Sink foundations so no house floats on slopes.
 ```
 
-## Faza 3 — LOD i detalji
+## Phase 3 — LOD and details
 
 ```text
 PHASE 3 (keep Phase 1-2):
@@ -46,7 +46,7 @@ PHASE 3 (keep Phase 1-2):
 - Flea Bottom style, shanties outside gates, chimneys, a few trees and courtyards.
 ```
 
-## Kontrola
-- [ ] Nema kuća kroz zid, ulicu, znamenitost ili u vodi
-- [ ] Iz zraka izgleda kao `01_grad_i_dragonpit.jpg`
-- [ ] Do 800.000 vidljivih trokuta, do 150 poziva crtanja
+## Checklist
+- [ ] No houses through the wall, a street, a landmark or in water
+- [ ] From the air it looks like `01_grad_i_dragonpit.jpg`
+- [ ] Up to 800,000 visible triangles, up to 150 draw calls

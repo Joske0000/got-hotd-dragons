@@ -1,17 +1,17 @@
-# 01 — Teren: tri brda, rijeka Blackwater i zaljev
+# 01 — Terrain: three hills, the Blackwater river and the bay
 
-> **Cilj:** `kings-landing/01-terrain/model.js`  
-> **Uz prompt zalijepi:** `../WORLD_MODULE_CONTRACT.md`, `../layout.json`, `../shared/terrain-math.js`, `./data.json`
+> **Target:** `kings-landing/01-terrain/model.js`  
+> **Paste with the prompt:** `../WORLD_MODULE_CONTRACT.md`, `../layout.json`, `../shared/terrain-math.js`, `./data.json`
 
-## Što mora imati
-- [ ] Tlo čija se visina točno poklapa s `terrain.getHeight(x, z)`
-- [ ] Aegonovo (80 m), Rhaenysino (70 m) i Visenyino brdo (60 m), sa zaravnjenim vrhovima
-- [ ] Rijeku Blackwater na jugu i zaljev na istoku, s pomičnom vodom
-- [ ] Stjenovitu liticu ispod Crvene utvrde
-- [ ] Boje po nagibu i položaju: ulična zemlja unutar zidina, suha trava izvan, stijena na strminama
-- [ ] Okolicu: polja, raštrkano drveće i planine na horizontu
+## Must have
+- [ ] Ground whose height matches `terrain.getHeight(x, z)` exactly
+- [ ] Aegon's (80 m), Rhaenys's (70 m) and Visenya's Hill (60 m), with flat tops
+- [ ] The Blackwater river in the south and the bay in the east, with moving water
+- [ ] A rocky cliff below the Red Keep
+- [ ] Colours by slope and position: street dirt inside the walls, dry grass outside, rock on steep parts
+- [ ] Surroundings: fields, scattered trees and mountains on the horizon
 
-## Kontekst (zalijepi uz svaku fazu)
+## Context (paste with every phase)
 
 ```text
 ROLE: Senior Three.js procedural environment engineer.
@@ -20,7 +20,7 @@ World is 7000 x 6000 m, 1 unit = 1 m. Ground height MUST come from options.terra
 Mood: House of the Dragon King's Landing - dry, dusty, warm, Mediterranean coast.
 ```
 
-## Faza 1 — reljef
+## Phase 1 — relief
 
 ```text
 IMPLEMENT PHASE 1:
@@ -30,7 +30,7 @@ IMPLEMENT PHASE 1:
 - getStats(), dispose(), debugBounds.
 ```
 
-## Faza 2 — voda i litice
+## Phase 2 — water and cliffs
 
 ```text
 PHASE 2 (keep Phase 1):
@@ -39,7 +39,7 @@ PHASE 2 (keep Phase 1):
 - Rock outcrops (InstancedMesh, seeded) on the Aegon hill slope facing the water and along the bay.
 ```
 
-## Faza 3 — okolica
+## Phase 3 — surroundings
 
 ```text
 PHASE 3 (keep Phase 1-2):
@@ -47,7 +47,7 @@ PHASE 3 (keep Phase 1-2):
 - Low-poly mountain ring about 8000 m from the centre, 250-600 m high, hazy tint.
 ```
 
-## Kontrola
-- [ ] Vrh svakog brda ima visinu iz `layout.json`
-- [ ] Nema pukotina među pločicama ni vode na kopnu
-- [ ] Do 150.000 trokuta na `medium`
+## Checklist
+- [ ] Each hilltop has the height from `layout.json`
+- [ ] No cracks between tiles and no water on land
+- [ ] Up to 150,000 triangles on `medium`

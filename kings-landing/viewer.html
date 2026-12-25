@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="hr">
+<html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -27,21 +27,21 @@
 <body>
   <div id="hud">
     <h1>King's Landing</h1>
-    <h2>Kamere</h2>
+    <h2>Cameras</h2>
     <div id="cams"></div>
-    <h2>Zmaj</h2>
-    <select id="dragon"><option value="">— bez zmaja —</option></select>
+    <h2>Dragon</h2>
+    <select id="dragon"><option value="">— no dragon —</option></select>
     <select id="spot"></select>
-    <button id="focus">kamera na zmaja</button>
+    <button id="focus">focus dragon</button>
     <div id="dragon-info"></div>
-    <h2>Skica</h2>
-    <label><input type="checkbox" id="blockout" checked /> skica za dijelove koji još ne postoje</label>
-    <label><input type="checkbox" id="labels" checked /> natpisi</label>
-    <h2>Moduli</h2>
+    <h2>Blockout</h2>
+    <label><input type="checkbox" id="blockout" checked /> stand-ins for parts not built yet</label>
+    <label><input type="checkbox" id="labels" checked /> labels</label>
+    <h2>Modules</h2>
     <div id="modules"></div>
-    <div id="stats">Učitavam...</div>
-    <h2>Kretanje</h2>
-    <div>miš: rotacija i zum · WASD: let · Q/E: dolje/gore · Shift: brže</div>
+    <div id="stats">Loading...</div>
+    <h2>Movement</h2>
+    <div>mouse: rotate and zoom · WASD: fly · Q/E: down/up · Shift: faster</div>
   </div>
 
   <script type="module">
@@ -305,10 +305,10 @@
 
     function addTimeButtons(module) {
       const heading = document.createElement('h2');
-      heading.textContent = 'Doba dana';
+      heading.textContent = 'Time of day';
       const row = document.createElement('div');
       row.id = 'times';
-      const names = { golden: 'zlatni sat', overcast: 'oblačno', night: 'noć' };
+      const names = { golden: 'golden hour', overcast: 'overcast', night: 'night' };
       for (const time of module.times) {
         const button = document.createElement('button');
         button.textContent = names[time] ?? time;
@@ -336,7 +336,7 @@
       const url = `./${id}/model.js`;
       if (!(await fetch(url, { method: 'HEAD' })).ok) {
         label.className = 'missing';
-        text.textContent = `${id} — još nema`;
+        text.textContent = `${id} — not built yet`;
         continue;
       }
       try {
@@ -359,7 +359,7 @@
         console.error(id, error);
         label.className = 'error';
         label.title = String(error.stack ?? error);
-        text.textContent = `${id} — greška`;
+        text.textContent = `${id} — error`;
       }
     }
 
@@ -369,7 +369,7 @@
     const spotSelect = document.getElementById('spot');
     const info = document.getElementById('dragon-info');
     const built = await Promise.all(catalog.map((d) => fetch(`../dragons/${d.id}/model.js`, { method: 'HEAD' }).then((r) => r.ok)));
-    catalog.filter((_, i) => built[i]).forEach((d) => dragonSelect.add(new Option(`${d.name} (raspon ${d.dimensions.wingspan_m} m)`, d.id)));
+    catalog.filter((_, i) => built[i]).forEach((d) => dragonSelect.add(new Option(`${d.name} (wingspan ${d.dimensions.wingspan_m} m)`, d.id)));
     layout.dragon_anchors.forEach((a) => spotSelect.add(new Option(a.id.replaceAll('_', ' '), a.id)));
 
     // The holder is moved, never dragon.group, so the model keeps control of its own animation.
@@ -412,8 +412,8 @@
       holder.rotation.y = THREE.MathUtils.degToRad(anchor.yaw_deg ?? 0);
 
       const { length_m, wingspan_m } = meta.dimensions;
-      info.textContent = `duljina ${length_m} m · raspon ${wingspan_m} m`;
-      if (wingspan_m > anchor.max_wingspan_m) info.textContent += `\n⚠ preveliko za ovo mjesto (do ${anchor.max_wingspan_m} m)`;
+      info.textContent = `length ${length_m} m · wingspan ${wingspan_m} m`;
+      if (wingspan_m > anchor.max_wingspan_m) info.textContent += `\n⚠ too big for this spot (up to ${anchor.max_wingspan_m} m)`;
       focusDragon();
     }
 
@@ -481,7 +481,7 @@
       elapsed += delta;
       if (elapsed >= 0.5) {
         const { triangles, calls } = renderer.info.render;
-        stats.textContent = `FPS: ${Math.round(frames / elapsed)}\nTrokuti: ${triangles.toLocaleString('hr')}\nPozivi crtanja: ${calls}`;
+        stats.textContent = `FPS: ${Math.round(frames / elapsed)}\nTriangles: ${triangles.toLocaleString('en')}\nDraw calls: ${calls}`;
         window.__WORLD_READY__ = { fps: Math.round(frames / elapsed), triangles, calls, modules: loaded.map((m) => m.id) };
         frames = 0;
         elapsed = 0;

@@ -1,15 +1,15 @@
-# 07 — Luka na Blackwateru
+# 07 — Harbour on the Blackwater
 
-> **Cilj:** `kings-landing/07-harbour/model.js`  
-> **Uz prompt zalijepi:** `../WORLD_MODULE_CONTRACT.md`, `../layout.json`, `./data.json`
+> **Target:** `kings-landing/07-harbour/model.js`  
+> **Paste with the prompt:** `../WORLD_MODULE_CONTRACT.md`, `../layout.json`, `./data.json`
 
-## Što mora imati
-- [ ] Kameni pristan između zidina i rijeke, ispred Mud Gatea
-- [ ] 14 drvenih molova
-- [ ] Galije, teretne brodove i ribarske čamce koji se lagano ljuljaju
-- [ ] Skladišta, dizalice, bačve, mreže i štandove s ribom
+## Must have
+- [ ] A stone quay between the walls and the river, outside the Mud Gate
+- [ ] 14 wooden piers
+- [ ] Galleys, cargo ships and fishing boats that rock gently
+- [ ] Warehouses, cranes, barrels, nets and fish stalls
 
-## Kontekst (zalijepi uz svaku fazu)
+## Context (paste with every phase)
 
 ```text
 ROLE: Senior Three.js procedural environment engineer.
@@ -17,7 +17,7 @@ TASK: Build `kings-landing/07-harbour/model.js`, exporting createModule(THREE, o
 Busy medieval river harbour along the north bank of the Blackwater between layout.landmarks.harbour.quay_x, outside the city wall. Water level is y = 0; use terrain.isWater to find the shoreline.
 ```
 
-## Faza 1 — pristan i molovi
+## Phase 1 — quay and piers
 
 ```text
 IMPLEMENT PHASE 1:
@@ -25,7 +25,7 @@ IMPLEMENT PHASE 1:
 - Keep the River Gate approach clear.
 ```
 
-## Faza 2 — brodovi i teret
+## Phase 2 — ships and cargo
 
 ```text
 PHASE 2 (keep Phase 1):
@@ -34,7 +34,7 @@ PHASE 2 (keep Phase 1):
 - Warehouses, cranes, barrels, crates, nets, fish stalls (instanced).
 ```
 
-## Kontrola
-- [ ] Brodovi su na vodi, a ne u tlu
-- [ ] Ništa ne prolazi kroz zid
-- [ ] Do 150.000 trokuta
+## Checklist
+- [ ] Ships sit on the water, not in the ground
+- [ ] Nothing passes through the wall
+- [ ] Up to 150,000 triangles

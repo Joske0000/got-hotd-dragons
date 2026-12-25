@@ -1,18 +1,18 @@
-# King's Landing — tehnički ugovor za sve module
+# King's Landing — technical contract for all modules
 
-Zalijepi ovaj dokument i `layout.json` modelu koji gradi bilo koji dio grada.
-Vrijedi uz [ugovor za zmajeve](../THREEJS_MODULE_CONTRACT.md): isto mjerilo (`1 unit = 1 m`), ista pravila bez vanjskih datoteka.
+Paste this document and `layout.json` to the model building any part of the city.
+It applies alongside the [dragon contract](../THREEJS_MODULE_CONTRACT.md): same scale (`1 unit = 1 m`), same rule of no external files.
 
-## 1. Potpis modula
+## 1. Module signature
 
-Svaki modul živi u `kings-landing/<nn-ime>/model.js`:
+Every module lives in `kings-landing/<nn-name>/model.js`:
 
 ```js
 /**
- * @param {typeof import('three')} THREE - proslijeđena izvana, NE importirati
+ * @param {typeof import('three')} THREE - passed in, do NOT import
  * @param {Object} options
- * @param {Object} options.layout - parsirani kings-landing/layout.json (obavezno)
- * @param {Object} options.terrain - { getHeight(x,z), isWater(x,z) } iz shared/terrain-math.js (obavezno)
+ * @param {Object} options.layout - parsed kings-landing/layout.json (required)
+ * @param {Object} options.terrain - { getHeight(x,z), isWater(x,z) } from shared/terrain-math.js (required)
  * @param {'low'|'medium'|'high'} [options.quality='medium']
  * @param {number}  [options.seed=129]
  * @param {boolean} [options.debugBounds=false]
@@ -27,27 +27,27 @@ Svaki modul živi u `kings-landing/<nn-ime>/model.js`:
 export function createModule(THREE, options = {}) { ... }
 ```
 
-## 2. Pravila
+## 2. Rules
 
-- `+X` istok, `-Z` sjever, `+Y` gore, `y = 0` razina vode. `group` ostaje na `(0,0,0)`; sve je u koordinatama svijeta.
-- Visina tla dolazi **samo** iz `options.terrain.getHeight(x, z)`. Nijedan modul nema svoju formulu.
-- Položaji i tlocrti dolaze iz `layout.json`, ne upisuju se ručno u kod.
-- Bez mrežnih poziva, `.png/.jpg/.glb` datoteka i CDN importa. Teksture samo preko `CanvasTexture`, s rezervnom bojom ako `document` ne postoji.
-- Bez `Math.random()`: koristi generator sa sjemenom (`seed`), da se grad svaki put jednako složi.
-- Modul ne importira druge module.
-- `dispose()` oslobađa sve geometrije, materijale i teksture.
+- `+X` east, `-Z` north, `+Y` up, `y = 0` water level. `group` stays at `(0,0,0)`; everything is in world coordinates.
+- Ground height comes **only** from `options.terrain.getHeight(x, z)`. No module has its own formula.
+- Positions and footprints come from `layout.json`; they are not typed into the code by hand.
+- No network calls, `.png/.jpg/.glb` files or CDN imports. Textures only through `CanvasTexture`, with a fallback colour if `document` does not exist.
+- No `Math.random()`: use a seeded generator (`seed`) so the city is assembled the same way every time.
+- A module does not import other modules.
+- `dispose()` frees all geometries, materials and textures.
 
-## 3. Performanse
+## 3. Performance
 
-Ciljevi za cijeli grad na laptopu (mjerilo za kontrolu, ne jamstvo): 60 fps, do 2 milijuna vidljivih trokuta, do 300 poziva crtanja.
+Targets for the whole city on a laptop (a yardstick, not a guarantee): 60 fps, up to 2 million visible triangles, up to 300 draw calls.
 
-- Ponavljajuće objekte crtaj preko `InstancedMesh` ili `BatchedMesh`.
-- `InstancedMesh` se odbacuje iz kadra samo kao cjelina, zato ga dijeli na pločice od 500 m i nakon `setMatrixAt` pozovi `computeBoundingSphere()`.
-- Udaljeni dijelovi imaju jednostavniju geometriju (LOD po pločici).
-- Viewer koristi `logarithmicDepthBuffer: true`; vlastiti shaderi to moraju podržati, pa koristi standardne materijale.
+- Draw repeated objects with `InstancedMesh` or `BatchedMesh`.
+- An `InstancedMesh` is frustum-culled only as a whole, so split it into 500 m tiles and call `computeBoundingSphere()` after `setMatrixAt`.
+- Distant parts have simpler geometry (LOD per tile).
+- The viewer uses `logarithmicDepthBuffer: true`; custom shaders must support it, so use standard materials.
 
-## 4. Spajanje sa zmajevima
+## 4. Connecting with dragons
 
-- `layout.json` → `dragon_anchors` su točke za slijetanje, sjedenje i let, s najvećim rasponom krila koji stane.
-- Modul koji ima takvu točku vraća je u `anchors[id]` kao `THREE.Object3D`.
-- Zmaj se nikad ne skalira. Ako ne stane, bira se druga točka.
+- `layout.json` → `dragon_anchors` are spots for landing, perching and flight, with the largest wingspan that fits.
+- A module that owns such a spot returns it in `anchors[id]` as a `THREE.Object3D`.
+- A dragon is never scaled. If it does not fit, another spot is chosen.

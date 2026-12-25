@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Free Flight</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { background: #0d1016; color: #e6e9ef; overflow: hidden; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; font-size: 13px; }
+    .panel { position: fixed; background: rgba(15, 19, 28, 0.86); border: 1px solid rgba(255,255,255,0.12); border-radius: 10px; padding: 12px 14px; }
+    #menu { top: 50%; left: 50%; transform: translate(-50%, -50%); width: 330px; }
+    #hud { top: 14px; left: 14px; white-space: pre-line; line-height: 1.6; display: none; }
+    #help { bottom: 14px; left: 14px; line-height: 1.6; color: #b7c2d4; display: none; }
+    h1 { font-size: 17px; color: #f5c56b; margin-bottom: 8px; }
+    label { display: block; margin: 8px 0 3px; color: #9aa4b5; }
+    select, button { width: 100%; background: #1b2230; color: #eef2f7; border: 1px solid rgba(255,255,255,0.16); border-radius: 6px; padding: 6px; font-size: 13px; }
+    button { margin-top: 12px; cursor: pointer; }
+  </style>
+  <script type="importmap">
+    { "imports": { "three": "https://unpkg.com/three@0.170.0/build/three.module.js" } }
+  </script>
+</head>
+<body>
+  <div id="menu" class="panel">
+    <h1>Free Flight</h1>
+    <label for="dragon">Dragon</label>
+    <select id="dragon"></select>
+    <label for="start">Starting point</label>
+    <select id="start"></select>
+    <button id="go" disabled>Loading world…</button>
+  </div>
+  <div id="hud" class="panel"></div>
+  <div id="help" class="panel">W / S faster / slower · A / D turn · Space up · C down · Shift boost<br />F fire · R roar · V camera distance · T time of day · mouse: look and zoom · Esc menu<br />Landing: slow down (S) and descend (C). Take-off: Space.</div>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { createWorld, distanceToRegion } from './world.js';
+    import { createFlight } from './flight.js';
+
+    const params = new URLSearchParams(location.search);
+    const $ = (id) => document.getElementById(id);
+    const loadJson = (url) => fetch(url).then((r) => r.json());
+    const loadModule = (path) => import(new URL(path, location.href).href);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, logarithmicDepthBuffer: true });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    document.body.appendChild(renderer.domElement);
+
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 1, 25000);
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    const config = await loadJson('world.json');
+    const sea = new THREE.Mesh(new THREE.PlaneGeometry(80000, 80000).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: config.sea.color, roughness: 0.35 }));
+    sea.receiveShadow = true;
+    scene.add(sea);
+
+    // Sky and light belong to the world, so they survive when a region unloads.
+    const sky = config.atmosphere;
+    const skyLayout = await loadJson(sky.base + sky.layout);
+    const skyTerrain = (await loadModule(sky.base + sky.terrain)).createTerrainMath(skyLayout);
+    const atmosphere = (await loadModule(sky.base + sky.module)).createModule(THREE, { layout: skyLayout, terrain: skyTerrain, scene });
+    scene.add(atmosphere.group);
+
+    const world = await createWorld(THREE, { scene, config, loadJson, loadModule, quality: params.get('quality') ?? 'medium' });
+
+    // ---------- Menu ----------
+    const catalog = (await loadJson('../data/dragons.json')).dragons;
+    const built = await Promise.all(catalog.map((d) => fetch(`../dragons/${d.id}/model.js`, { method: 'HEAD' }).then((r) => r.ok)));
+    catalog.filter((_, i) => built[i]).forEach((d) => $('dragon').add(new Option(`${d.name} (wingspan ${d.dimensions.wingspan_m} m)`, d.id)));
+    for (const region of world.regions) {
+      for (const a of region.layout.dragon_anchors) $('start').add(new Option(`${region.name}: ${a.id.replaceAll('_', ' ')}`, `${region.id}/${a.id}`));
+    }
+    $('dragon').value = params.get('dragon') ?? 'caraxes';
+    $('start').value = params.get('start') ?? `${config.start.region}/${config.start.anchor}`;
+
+    // holder carries position and attitude; pivot puts the body on the holder's origin.
+    const holder = new THREE.Group();
+    const pivot = new THREE.Group();
+    holder.rotation.order = 'YXZ';
+    holder.add(pivot);
+    scene.add(holder);
+    let dragon = null;
+    let flight = null;
+    let wingspan = 100;
+    let bodyHeight = 10;
+    let flying = false;
+
+    async function start() {
+      $('go').disabled = true;
+      $('go').textContent = 'Preparing dragon…';
+      const meta = catalog.find((d) => d.id === $('dragon').value);
+      const module = await loadModule(`../dragons/${meta.id}/model.js`);
+      if (dragon) {
+        pivot.remove(dragon.group);
+        dragon.dispose();
+      }
+      dragon = module.createDragon(THREE, { initialPose: 'fly' });
+      for (let i = 0; i < 90; i++) dragon.update(1 / 45, { pose: 'fly' });
+      dragon.group.updateMatrixWorld(true);
+      bodyHeight = new THREE.Box3().setFromObject(dragon.group).getCenter(new THREE.Vector3()).y;
+      pivot.add(dragon.group);
+      wingspan = meta.dimensions.wingspan_m;
+
+      const [regionId, anchorId] = $('start').value.split('/');
+      const anchor = world.anchor(regionId, anchorId);
+      const landed = anchor.kind !== 'flight';
+      const [x, y, z] = anchor.pos;
+      // Flight starts look towards the region, perches follow the anchor.
+      const region = world.regions.find((r) => r.id === regionId);
+      // On a forecourt the dragon faces the building, so the camera stays out in the open.
+      const yaw = landed ? THREE.MathUtils.degToRad(anchor.yaw_deg ?? 0) + (anchor.kind === 'landing' ? Math.PI : 0) : Math.atan2(region.origin[0] - x, region.origin[1] - z);
+      flight = createFlight({ wingspan, x, y, z, yaw, landed });
+      // A perch sits on a building, which the terrain knows nothing about.
+      flight.perch = landed ? { x, y, z } : null;
+      await world.stream(flight.state);
+
+      $('go').textContent = 'Fly';
+      $('go').disabled = false;
+      $('menu').style.display = 'none';
+      $('hud').style.display = $('help').style.display = 'block';
+      $('go').blur();
+      orbit.yaw = orbit.pitch = 0;
+      cameraReady = false;
+      flying = true;
+    }
+
+    // ---------- Controls ----------
+    const pressed = new Set();
+    window.addEventListener('keydown', (e) => {
+      if (!flying) return;
+      if (e.code === 'Space') e.preventDefault();
+      if (e.code === 'Escape') {
+        flying = false;
+        pressed.clear();
+        $('menu').style.display = 'block';
+        $('hud').style.display = $('help').style.display = 'none';
+        return;
+      }
+      if (e.code === 'KeyV' && !e.repeat) orbit.range = (orbit.range + 1) % 3;
+      if (e.code === 'KeyT' && !e.repeat) {
+        const times = atmosphere.times;
+        time = times[(times.indexOf(time) + 1) % times.length];
+        atmosphere.setTime(time);
+      }
+      pressed.add(e.code);
+    });
+    window.addEventListener('keyup', (e) => pressed.delete(e.code));
+    window.addEventListener('blur', () => pressed.clear());
+
+    let time = params.get('time') ?? 'golden';
+    atmosphere.setTime(time);
+
+    const orbit = { yaw: 0, pitch: 0, zoom: 1, range: 1, dragging: false };
+    const canvas = renderer.domElement;
+    canvas.addEventListener('pointerdown', (e) => {
+      orbit.dragging = true;
+      canvas.setPointerCapture(e.pointerId);
+    });
+    canvas.addEventListener('pointerup', () => (orbit.dragging = false));
+    canvas.addEventListener('pointermove', (e) => {
+      if (!orbit.dragging) return;
+      orbit.yaw -= e.movementX * 0.005;
+      orbit.pitch = THREE.MathUtils.clamp(orbit.pitch + e.movementY * 0.004, -0.6, 1.2);
+    });
+    canvas.addEventListener('wheel', (e) => (orbit.zoom = THREE.MathUtils.clamp(orbit.zoom * (1 + Math.sign(e.deltaY) * 0.1), 0.4, 3)), { passive: true });
+
+    function readInput() {
+      const has = (...codes) => (codes.some((c) => pressed.has(c)) ? 1 : 0);
+      const input = {
+        turn: has('KeyD', 'ArrowRight') - has('KeyA', 'ArrowLeft'),
+        climb: has('Space', 'ArrowUp') - has('KeyC', 'ArrowDown'),
+        throttle: has('KeyW') - has('KeyS'),
+        boost: !!has('ShiftLeft', 'ShiftRight'),
+        fire: !!has('KeyF'),
+        roar: !!has('KeyR'),
+      };
+      const pad = navigator.getGamepads?.().find(Boolean);
+      if (pad) {
+        const axis = (v) => (Math.abs(v) > 0.15 ? v : 0);
+        const button = (i) => pad.buttons[i]?.value ?? 0;
+        input.turn ||= axis(pad.axes[0]);
+        input.climb ||= axis(pad.axes[1]);
+        input.throttle ||= button(7) - button(6);
+        input.boost ||= button(0) > 0.5;
+        input.fire ||= button(2) > 0.5;
+        input.roar ||= button(3) > 0.5;
+      }
+      return input;
+    }
+
+    // ---------- Camera ----------
+    const goal = new THREE.Vector3();
+    const look = new THREE.Vector3();
+    let cameraReady = false;
+    function chase(dt, state) {
+      if (!orbit.dragging) {
+        orbit.yaw *= Math.exp(-0.8 * dt);
+        orbit.pitch *= Math.exp(-0.8 * dt);
+      }
+      const distance = (wingspan * [0.6, 1, 1.7][orbit.range] + 18) * orbit.zoom;
+      const heading = state.yaw + orbit.yaw;
+      const lift = 0.2 + orbit.pitch - state.pitch * 0.5;
+      look.copy(holder.position);
+      if (state.landed) look.y += bodyHeight * 0.5;
+      goal.set(-Math.sin(heading) * Math.cos(lift), Math.sin(lift), -Math.cos(heading) * Math.cos(lift)).multiplyScalar(distance).add(look);
+      goal.y = Math.max(goal.y, world.floor(goal.x, goal.z) + 3);
+      // Follow the dragon rigidly and ease only the offset, so speed never leaves the camera behind.
+      goal.sub(look);
+      if (!cameraReady) camera.userData.offset = goal.clone();
+      else camera.userData.offset.lerp(goal, 1 - Math.exp(-6 * dt));
+      cameraReady = true;
+      camera.position.copy(look).add(camera.userData.offset);
+      camera.lookAt(look);
+    }
+
+    function heading(state) {
+      let nearest = null;
+      for (const region of world.regions) {
+        const distance = distanceToRegion(region, state.x, state.z);
+        if (distance === 0) continue;
+        const bearing = Math.atan2(region.origin[0] - state.x, region.origin[1] - state.z);
+        const turn = Math.atan2(Math.sin(bearing - state.yaw), Math.cos(bearing - state.yaw));
+        const side = Math.abs(turn) < 0.3 ? 'ahead' : turn > 0 ? 'left' : 'right';
+        nearest = `${nearest ? `${nearest}\n` : ''}${region.name}: ${(distance / 1000).toFixed(1)} km, ${side}`;
+      }
+      return nearest ?? '';
+    }
+
+    const clock = new THREE.Clock();
+    let tick = 0;
+    let frames = 0;
+    renderer.setAnimationLoop(() => {
+      const delta = clock.getDelta();
+      const dt = Math.min(delta, 0.05);
+      if (flying) {
+        const input = readInput();
+        const { state } = flight;
+        const perch = flight.perch;
+        const floor = perch ? (x, z) => (Math.hypot(x - perch.x, z - perch.z) < 30 ? perch.y : world.floor(x, z)) : world.floor;
+        flight.update(dt, input, floor);
+        if (!state.landed) flight.perch = null;
+
+        holder.position.set(state.x, state.y, state.z);
+        holder.rotation.set(-state.pitch, state.yaw, state.roll);
+        pivot.position.y = state.landed ? 0 : -bodyHeight;
+        const pose = input.roar ? 'roar' : input.fire ? 'attack' : state.landed ? 'idle' : 'fly';
+        dragon.update(dt, { pose, fire: input.fire });
+        chase(dt, state);
+
+        if ((tick += delta) > 0.25) {
+          world.stream(state);
+          const altitude = Math.max(0, state.y - world.floor(state.x, state.z));
+          $('hud').textContent = `${Math.round(state.speed * 3.6)} km/h · ${Math.round(altitude)} m above ground\n${state.landed ? 'on the ground' : 'flying'} · ${Math.round(frames / tick)} fps\n${heading(state)}`;
+          window.__FLIGHT__ = { ...state, regions: world.loaded(), fps: Math.round(frames / tick), calls: renderer.info.render.calls, triangles: renderer.info.render.triangles };
+          tick = frames = 0;
+        }
+      }
+      sea.position.set(camera.position.x, config.sea.level, camera.position.z);
+      atmosphere.update(dt, { camera, time: clock.elapsedTime });
+      world.update(dt, { camera, time: clock.elapsedTime });
+      renderer.render(scene, camera);
+      frames++;
+    });
+
+    $('go').onclick = start;
+    $('go').textContent = 'Fly';
+    $('go').disabled = false;
+    if (params.get('fly') === '1') await start();
+  </script>
+</body>
+</html>

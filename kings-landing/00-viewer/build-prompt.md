@@ -1,17 +1,17 @@
-# 00 — Preglednik svijeta
+# 00 — World viewer
 
-> **Cilj:** `kings-landing/viewer.html`  
-> **Uz prompt zalijepi:** `../WORLD_MODULE_CONTRACT.md`, `../layout.json`, `./data.json`
+> **Target:** `kings-landing/viewer.html`  
+> **Paste with the prompt:** `../WORLD_MODULE_CONTRACT.md`, `../layout.json`, `./data.json`
 
-## Što mora imati
-- [ ] Učitava module redom i radi i kad neki još ne postoji (samo ga preskoči i ispiše)
-- [ ] Kvačica za uključivanje/isključivanje svakog modula
-- [ ] Kamere iz `data.json` + slobodna orbita i let tipkama
-- [ ] Mjerilo: čovjek 1,8 m, kuća 9 m, zid 20 m
-- [ ] Izbornik zmaja i točke (`dragon_anchors`) na koju se zmaj postavlja
-- [ ] Prikaz FPS-a, broja trokuta i poziva crtanja
+## Must have
+- [ ] Loads modules in order and works when one does not exist yet (skips and reports it)
+- [ ] A checkbox to switch each module on and off
+- [ ] Cameras from `data.json` + free orbit and keyboard flight
+- [ ] Scale: human 1.8 m, house 9 m, wall 20 m
+- [ ] Menu for the dragon and the spot (`dragon_anchors`) it is placed on
+- [ ] Shows FPS, triangle count and draw calls
 
-## Faza 1 — scena i učitavanje modula
+## Phase 1 — scene and module loading
 
 ```text
 Create `kings-landing/viewer.html` using three@0.170.0 from an import map (same setup as ../viewer.html).
@@ -25,7 +25,7 @@ Create `kings-landing/viewer.html` using three@0.170.0 from an import map (same 
 - URL params: ?cam=<preset>&hud=0 (for screenshots). Set window.__WORLD_READY__ when loaded.
 ```
 
-## Faza 2 — zmajevi
+## Phase 2 — dragons
 
 ```text
 Extend viewer.html (keep Phase 1 intact):
@@ -36,5 +36,5 @@ Extend viewer.html (keep Phase 1 intact):
 - "Fly path" mode: holder follows a CatmullRomCurve3 through the anchors of kind "flight" at 40 m/s, facing the direction of travel (dragons face +Z).
 ```
 
-## Kontrola
-Pokreni lokalni server iz korijena repozitorija (`python3 -m http.server`) i otvori `/kings-landing/viewer.html`. Provjeri da grad radi i bez ijednog gotovog modula.
+## Checklist
+Start a local server from the repository root (`python3 -m http.server`) and open `/kings-landing/viewer.html`. Check that the city works with no finished module at all.

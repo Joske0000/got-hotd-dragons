@@ -1,16 +1,16 @@
-# 08 — Trgovi, tržnice, ljudi i turnirsko polje
+# 08 — Squares, markets, people and tourney grounds
 
-> **Cilj:** `kings-landing/08-squares-and-props/model.js`  
-> **Uz prompt zalijepi:** `../WORLD_MODULE_CONTRACT.md`, `../layout.json`, `./data.json`
+> **Target:** `kings-landing/08-squares-and-props/model.js`  
+> **Paste with the prompt:** `../WORLD_MODULE_CONTRACT.md`, `../layout.json`, `./data.json`
 
-## Što mora imati
-- [ ] Tri trga iz `layout.squares` s popločenjem
-- [ ] Kip zmaja na postolju na `statue_square`
-- [ ] Štandove, tende, kola, bačve, rublje na užadi
-- [ ] Ljude točnog mjerila (1,6–1,85 m), koji hodaju blizu kamere
-- [ ] Turnirsko polje ispred King's Gatea s tribinama i šatorima
+## Must have
+- [ ] The three squares from `layout.squares`, paved
+- [ ] A dragon statue on a pedestal at `statue_square`
+- [ ] Stalls, awnings, carts, barrels, laundry on lines
+- [ ] Correctly scaled people (1.6–1.85 m) who walk near the camera
+- [ ] Tourney grounds outside the King's Gate with stands and tents
 
-## Kontekst (zalijepi uz svaku fazu)
+## Context (paste with every phase)
 
 ```text
 ROLE: Senior Three.js procedural props and crowd engineer.
@@ -18,7 +18,7 @@ TASK: Build `kings-landing/08-squares-and-props/model.js`, exporting createModul
 Street life of House of the Dragon King's Landing: dusty, busy, warm. Exact metric scale - people give the viewer the sense of how huge the dragons are.
 ```
 
-## Faza 1 — trgovi i kip
+## Phase 1 — squares and statue
 
 ```text
 IMPLEMENT PHASE 1:
@@ -26,20 +26,20 @@ IMPLEMENT PHASE 1:
 - Instanced stalls, canopies, carts, barrels on squares and along main streets without blocking the middle of the street.
 ```
 
-## Faza 2 — ljudi
+## Phase 2 — people
 
 ```text
 PHASE 2 (keep Phase 1):
 - InstancedMesh crowd (simple low-poly figures, varied clothing colors, gold cloaks at gates). Walk along streets only within 150 m of the camera; static or hidden beyond.
 ```
 
-## Faza 3 — turnirsko polje
+## Phase 3 — tourney grounds
 
 ```text
 PHASE 3 (keep Phase 1-2):
 - Lists with barrier, wooden stands, tents and banners at layout.landmarks.tourney_grounds.
 ```
 
-## Kontrola
-- [ ] Ljudi stoje na tlu i nisu veći od vrata kuća
-- [ ] Do 200.000 trokuta
+## Checklist
+- [ ] People stand on the ground and are no taller than house doors
+- [ ] Up to 200,000 triangles
