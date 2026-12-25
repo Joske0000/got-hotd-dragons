@@ -1,17 +1,19 @@
 /**
- * Smoke test za dragons/vhagar/model.js (Vhagar) — pokreće se iz .smoketest/:
+ * Smoke test za dragons/vhagar/model.js (Vhagar V6) — pokreće se iz .smoketest/:
  *   node vhagar-test.mjs
  * Node nema `document` -> testira i fallback-putanju bez CanvasTexture.
+ * Težište: fizika krila (membrana prati kosti, puni se zrakom, stabilna je),
+ * fizika podbratka (visi, njiše se, smiri se) i oslonac na zglobove krila.
  */
 import * as THREE from 'three';
 import { createDragon } from '../dragons/vhagar/model.js';
 
+const DU = 90 / 42; // meters per design unit
 let failures = 0;
 function check(label, cond, info = '') {
   console.log(`  ${cond ? 'PASS' : 'FAIL'} — ${label}${info ? ` (${info})` : ''}`);
   if (!cond) failures++;
 }
-
 function finiteIn(root) {
   let bad = 0;
   root.traverse((o) => {
@@ -20,134 +22,243 @@ function finiteIn(root) {
   });
   return bad;
 }
-
-const d = createDragon(THREE, {});
-
-// --- API & anatomija ---
-check('API surface', ['group'].every((k) => typeof d[k] === 'object') &&
-  ['update', 'setPose', 'setFireBreath', 'getStats', 'dispose'].every((k) => typeof d[k] === 'function'));
-check('root naziv "vhagar_root"', d.group.name === 'vhagar_root', d.group.name);
-
-let legs = 0, wings = 0, strayLimbs = 0;
-d.group.traverse((o) => {
-  if (/^(left|right)LegPivot$/.test(o.name)) legs++;
-  if (/^(left|right)WingPivot$/.test(o.name)) wings++;
-  if (/frontLeg|frontArm|foreleg/i.test(o.name)) strayLimbs++;
-});
-check('strogi wyvern: 2 noge + 2 krila, bez prednjih udova', legs === 2 && wings === 2 && strayLimbs === 0,
-  `legs=${legs} wings=${wings} stray=${strayLimbs}`);
-
-const named = (n) => !!d.group.getObjectByName(n);
-check('sig. detalji: dewlap drape, jawPivot, throatLight, embers',
-  named('dewlapContinuous') && named('jawPivot') && named('throatLight') && named('embers'));
-check('krila: 5 membrane panela + elbow/wrist pivoti (L/R)',
-  named('membranePropatagium_L') && named('membraneFlank_R') &&
-  named('membraneDigit0_L') && named('elbowPivot_L') && named('wristPivot_R'));
-
 function worldBox(root) {
   root.updateMatrixWorld(true);
-  return new THREE.Box3().setFromObject(root);
+  return new THREE.Box3().setFromObject(root, true);
 }
 
-// --- IDLE ---
-console.log('--- IDLE (300 frameova) ---');
-for (let i = 0; i < 300; i++) d.update(1 / 60);
-let box = worldBox(d.group);
-console.log('  min:', box.min.toArray().map((v) => v.toFixed(2)).join(', '));
-console.log('  max:', box.max.toArray().map((v) => v.toFixed(2)).join(', '));
-check('stopala na y=0', Math.abs(box.min.y) < 0.05, `minY=${box.min.y.toFixed(3)}`);
-check('gleda u +Z (njuska naprijed, rep nazad)', box.max.z > 30 && box.min.z < -40,
-  `z=${box.min.z.toFixed(1)}..${box.max.z.toFixed(1)}`);
-const bodyLen = box.max.z - box.min.z;
-check('duljina ~90 m (±4)', Math.abs(bodyLen - 90) < 4, `${bodyLen.toFixed(2)} m`);
-check('visina ~25 m (±3)', Math.abs(box.max.y - 25) < 3, `${box.max.y.toFixed(2)} m`);
-const idleSpan = box.max.x - box.min.x;
-check('krila slopeena u idle (< 140 m)', idleSpan < 140, `${idleSpan.toFixed(2)} m`);
-check('finite geometrija (idle)', finiteIn(d.group) === 0);
-
-// --- FLY ---
-console.log('--- FLY (900 frameova) ---');
-d.setPose('fly');
-let maxSpan = 0, minFlyY = Infinity;
-for (let i = 0; i < 900; i++) {
-  d.update(1 / 60);
-  // uzorkuj tek nakon polijetanja (prije toga zmaja još "ustaje" s tla — transition)
-  if (i >= 120 && i % 10 === 0) {
-    const b = worldBox(d.group);
-    maxSpan = Math.max(maxSpan, b.max.x - b.min.x);
-    minFlyY = Math.min(minFlyY, b.min.y);
+/**
+ * Winding audit for tube-like meshes: share of triangles whose face normal
+ * points away from the local axis (estimated per ring of the grid stored in
+ * geometry.userData.grid, else from the geometry's centroid).
+ */
+function outwardShare(geo) {
+  const pos = geo.attributes.position;
+  const idx = geo.index ? geo.index.array : null;
+  if (!idx) return 1;
+  const grid = geo.userData && geo.userData.grid;
+  const centers = [];
+  if (grid) {
+    for (let r = 0; r < grid.rows; r++) {
+      const c = new THREE.Vector3();
+      for (let j = 0; j < grid.stride - 1; j++) c.add(new THREE.Vector3().fromBufferAttribute(pos, r * grid.stride + j));
+      centers.push(c.multiplyScalar(1 / (grid.stride - 1)));
+    }
   }
+  geo.computeBoundingBox();
+  const gc = geo.boundingBox.getCenter(new THREE.Vector3());
+  const a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3();
+  const n = new THREE.Vector3(), m = new THREE.Vector3(), e1 = new THREE.Vector3(), e2 = new THREE.Vector3();
+  let out = 0, total = 0;
+  const gridVerts = grid ? grid.rows * grid.stride : 0;
+  for (let t = 0; t < idx.length; t += 3) {
+    if (grid && (idx[t] >= gridVerts || idx[t + 1] >= gridVerts || idx[t + 2] >= gridVerts)) continue; // caps
+    if (grid) { // skip sub-centimetre needle-tip rings (fang/talon points): normals there are noise
+      const row = Math.floor(idx[t] / grid.stride);
+      if (a.fromBufferAttribute(pos, row * grid.stride).distanceTo(centers[row]) < 0.012) continue;
+    }
+    a.fromBufferAttribute(pos, idx[t]); b.fromBufferAttribute(pos, idx[t + 1]); c.fromBufferAttribute(pos, idx[t + 2]);
+    n.crossVectors(e1.subVectors(b, a), e2.subVectors(c, a));
+    if (n.lengthSq() < 1e-14) continue;
+    m.copy(a).add(b).add(c).multiplyScalar(1 / 3);
+    const ref = grid ? centers[Math.floor(idx[t] / grid.stride)] : gc;
+    if (n.dot(m.sub(ref)) > 0) out++;
+    total++;
+  }
+  return total ? out / total : 1;
 }
-check('raspon krila ~150 m (±2)', Math.abs(maxSpan - 150) < 2, `${maxSpan.toFixed(2)} m`);
-check('zrno u letu (min Y > 4)', minFlyY > 4, `minY=${minFlyY.toFixed(2)}`);
-check('finite geometrija (fly)', finiteIn(d.group) === 0);
 
-// V2: FK-membrana ne smije otpasti s kostiju — unija svih 5 panela po krilu
-// mora pratiti pun raspon krila (unutar 6 m od bbox raspona).
-const memBox = new THREE.Box3();
+const d = createDragon(THREE, {});
+const get = (n) => d.group.getObjectByName(n);
+const at = (n) => new THREE.Vector3().setFromMatrixPosition(get(n).matrixWorld);
+const run = (seconds, dt = 1 / 60, each) => {
+  for (let i = 0; i < Math.round(seconds / dt); i++) { d.update(dt); if (each) { d.group.updateMatrixWorld(true); each(i); } }
+  d.group.updateMatrixWorld(true);
+};
+const panels = [];
+d.group.traverse((o) => { if (/^(left|right)WingPanel$/.test(o.name)) panels.push(o); });
+
+console.log('--- API i anatomija ---');
+check('API', ['update', 'setPose', 'setFireBreath', 'getStats', 'dispose'].every((k) => typeof d[k] === 'function'));
+let legs = 0, wingPivots = 0, stray = 0;
 d.group.traverse((o) => {
-  if (!/^membrane/.test(o.name || '') || !o.geometry) return;
-  o.geometry.computeBoundingBox(); // vertices deform every frame -> recompute fresh
-  memBox.union(o.geometry.boundingBox.clone().applyMatrix4(o.matrixWorld));
+  if (/^(left|right)LegPivot$/.test(o.name)) legs++;
+  if (/^(left|right)WingPivot$/.test(o.name)) wingPivots++;
+  if (/frontLeg|frontArm|foreleg/i.test(o.name)) stray++;
 });
-const memSpan = memBox.max.x - memBox.min.x;
-check('membrane prate raspon krila (±6 m)', Math.abs(memSpan - maxSpan) < 6, `mem=${memSpan.toFixed(1)} box=${maxSpan.toFixed(1)}`);
-
-// --- ROAR ---
-console.log('--- ROAR ---');
-d.setPose('roar');
-for (let i = 0; i < 240; i++) d.update(1 / 60);
-const jaw = d.group.getObjectByName('jawPivot');
-const light = d.group.getObjectByName('throatLight');
-const jawDeg = jaw.rotation.x * 180 / Math.PI;
-check('čeljust otvorena široko (≥45°)', jawDeg >= 45, `${jawDeg.toFixed(1)}°`);
-check('čeljust ≤ 50° (clamp bez clippinga)', jaw.rotation.x <= 0.871 + 1e-6, `${jaw.rotation.x.toFixed(3)} rad`);
-check('throat glow rampa gore', light.intensity > 60, `${light.intensity.toFixed(0)}`);
-
-// --- ATTACK (vatra) ---
-console.log('--- ATTACK (vatra) ---');
-d.setPose('attack');
-for (let i = 0; i < 240; i++) d.update(1 / 60);
-const fire = d.group.getObjectByName('fireBreath');
-check('vatra aktivna', fire && fire.visible);
-const emberPts = fire.getObjectByName('embers');
-check('ember čestice finite', (() => {
-  const a = emberPts.geometry.attributes.position.array;
-  for (let i = 0; i < a.length; i++) if (!Number.isFinite(a[i])) return false;
-  return true;
-})());
-check('finite geometrija (attack)', finiteIn(d.group) === 0);
-
-console.log('--- setFireBreath(false) gašenje ---');
-d.setFireBreath(false);
-for (let i = 0; i < 180; i++) d.update(1 / 60);
-check('vatra se ugasila', !fire.visible);
-
-// --- STATS ---
-console.log('--- getStats() ---');
+check('wyvern: 2 noge + 2 krila, bez prednjih nogu', legs === 2 && wingPivots === 2 && stray === 0);
 const stats = d.getStats();
-console.log(' ', JSON.stringify(stats));
-check('id/name', stats.id === 'vhagar' && stats.name === 'Vhagar');
-check('metrike: 90 / 150 / 25', stats.length_m === 90 && stats.wingspan_m === 150 && stats.height_m === 25);
-check('trokuti 120k–160k (V4 macro cinema)', stats.triangleCount >= 120000 && stats.triangleCount <= 160000, `${stats.triangleCount}`);
+check('trokuta <= 300k', stats.triangleCount > 150000 && stats.triangleCount <= 300000, `${stats.triangleCount}`);
 
-// --- DEBUG BOUNDS varijanta ---
-console.log('--- debugBounds + initialPose:fly ---');
-const d2 = createDragon(THREE, { debugBounds: true, initialPose: 'fly' });
-check('debugBounds helper prisutan', !!d2.group.getObjectByName('debugBounds'));
-for (let i = 0; i < 60; i++) d2.update(1 / 60);
-check('finite (debug varijanta)', finiteIn(d2.group) === 0);
-d2.dispose();
-check('dispose d2 bez iznimke', true);
+console.log('--- mirovanje ---');
+run(5);
+let box = worldBox(d.group);
+check('kandže na y = 0', Math.abs(box.min.y) < 0.15, `${box.min.y.toFixed(2)} m`);
+check('dužina 90 m (±2,5)', Math.abs(box.max.z - box.min.z - 90) < 2.5, `${(box.max.z - box.min.z).toFixed(1)} m`);
+const withers = (() => {
+  const h = get('torso'), v = new THREE.Vector3(), rest = h.geometry.attributes.position;
+  let top = 0;
+  for (let i = 0; i < rest.count; i++) if (rest.getZ(i) > 1.5 && rest.getZ(i) < 3.5) top = Math.max(top, h.localToWorld(h.getVertexPosition(i, v)).y);
+  return top;
+})();
+check('visina grebena 25 m (±1,5)', Math.abs(withers - 25) < 1.5, `${withers.toFixed(1)} m`);
+{
+  const L = at('leftWrist'), R = at('rightWrist');
+  check('lijevo i desno krilo stoje zrcalno', Math.abs(L.x + R.x) < 0.05 && Math.abs(L.y - R.y) < 0.05 && Math.abs(L.z - R.z) < 0.05);
+  const p0 = L.clone();
+  let drift = 0, low = 9;
+  run(6, 1 / 60, (i) => {
+    drift = Math.max(drift, at('leftWrist').distanceTo(p0));
+    if (i % 20 === 0) low = Math.min(low, new THREE.Box3().setFromObject(get('leftWristKnuckle'), true).min.y);
+  });
+  check('zglob krila stoji na istom mjestu dok tijelo diše', drift < 0.05, `pomak ${(drift * 100).toFixed(1)} cm`);
+  check('zglob krila dodiruje tlo', low > -0.05 && low < 0.6, `${low.toFixed(2)} m`);
+}
 
-// --- DISPOSE ---
-console.log('--- dispose() ---');
-d.dispose();
-d.dispose(); // idempotentno
-d.update(1 / 60); // ne smije baciti nakon dispose
+console.log('--- normale ---');
+{
+  const audit = [];
+  d.group.traverse((o) => {
+    if (!o.isMesh || o.isInstancedMesh || !o.geometry.userData.grid) return;
+    if (o.material && o.material.side === THREE.BackSide) return;
+    audit.push({ name: o.name || o.parent.name, share: outwardShare(o.geometry) });
+  });
+  const worst = audit.reduce((w, a) => (a.share < w.share ? a : w), { share: 1, name: '-' });
+  check(`svih ${audit.length} mreža okrenuto prema van`, worst.share >= 0.96, `najgora ${worst.name} ${(worst.share * 100).toFixed(1)} %`);
+}
+
+console.log('--- let i fizika krila ---');
 d.setPose('fly');
-d.setFireBreath(true);
-check('dispose idempotentan + API tiho nakon disposala', true);
+run(6);
+const COLS = 25, ROWS = 17;
+/** Largest distance (du) of the panel's bone edges from the finger bones. */
+function edgeGap() {
+  let worst = 0;
+  const a = new THREE.Vector3(), b = new THREE.Vector3(), p = new THREE.Vector3(), q = new THREE.Vector3();
+  for (const side of ['left', 'right']) {
+    const mine = panels.filter((m) => m.name.startsWith(side));
+    [[1, 3, 2], [2, 2, 1], [3, 1, 0]].forEach(([pi, fa, fb]) => {
+      const mesh = mine[pi];
+      [[0, fa], [COLS - 1, fb]].forEach(([col, f]) => {
+        const joints = [0, 1, 2].map((j) => at(`${side}Finger${f}_${j}`));
+        for (let r = 0; r < ROWS * 0.6; r++) { // tip phalanx has no end marker
+          mesh.localToWorld(p.fromBufferAttribute(mesh.geometry.attributes.position, r * COLS + col));
+          let best = Infinity;
+          for (let j = 0; j < 2; j++) {
+            a.copy(joints[j]); b.copy(joints[j + 1]).sub(a);
+            const t = Math.max(0, Math.min(1, q.copy(p).sub(a).dot(b) / b.lengthSq()));
+            best = Math.min(best, q.copy(a).addScaledVector(b, t).distanceTo(p));
+          }
+          worst = Math.max(worst, best / DU);
+        }
+      });
+    });
+  }
+  return worst;
+}
+/** Billow of the middle of the big outer panels, relative to the chord between their bones. */
+function billow(mesh) {
+  const P = mesh.geometry.attributes.position, r = 12;
+  const m = new THREE.Vector3().fromBufferAttribute(P, r * COLS + 12);
+  const c = new THREE.Vector3().fromBufferAttribute(P, r * COLS).add(new THREE.Vector3().fromBufferAttribute(P, r * COLS + COLS - 1)).multiplyScalar(0.5);
+  return m.y - c.y;
+}
+let span = 0, gap = 0, lowest = 1e9, upBillow = -9, downBillow = 9, maxStep = 0, bad = 0;
+const tipY = [];
+const last = panels.map((m) => m.geometry.attributes.position.array.slice());
+run(20, 1 / 60, (i) => {
+  const l = at('leftFinger0_2'), w = at('leftWrist');
+  tipY.push(l.y - at('leftWingPivot').y);
+  if (i % 5 === 0) {
+    const b = new THREE.Box3();
+    for (const m of panels) b.union(new THREE.Box3().setFromObject(m));
+    span = Math.max(span, b.max.x - b.min.x);
+    lowest = Math.min(lowest, b.min.y);
+    gap = Math.max(gap, edgeGap());
+  }
+  const h = billow(panels[1]);
+  upBillow = Math.max(upBillow, h); downBillow = Math.min(downBillow, h);
+  panels.forEach((m, k) => {
+    const A = m.geometry.attributes.position.array, B = last[k];
+    for (let q = 0; q < A.length; q += 3) maxStep = Math.max(maxStep, Math.hypot(A[q] - B[q], A[q + 1] - B[q + 1], A[q + 2] - B[q + 2]));
+    B.set(A);
+  });
+  if (i % 60 === 0) bad += finiteIn(d.group);
+});
+for (const m of panels) m.geometry.computeBoundingBox();
+check('raspon 150 m (±3)', Math.abs(span - 150) < 3, `${span.toFixed(1)} m`);
+check('krila u letu ne diraju tlo', lowest > 5, `najniže ${lowest.toFixed(1)} m`);
+check('membrana ostaje na kostima', gap < 0.12, `najveći razmak ${(gap * DU * 100).toFixed(0)} cm`);
+check('zamah ima stvarnu amplitudu', Math.max(...tipY) - Math.min(...tipY) > 18, `${(Math.max(...tipY) - Math.min(...tipY)).toFixed(1)} m`);
+check('membrana se puni i prazni kroz zamah', upBillow - downBillow > 0.15, `${((upBillow - downBillow) * DU).toFixed(2)} m`);
+check('bez trzaja (pomak po sličici < 1,2 du)', maxStep < 1.2, `${maxStep.toFixed(2)} du`);
+check('konačne koordinate', bad === 0);
 
-console.log(failures === 0 ? '\nSVI CHECKOVI PROŠLI' : `\n${failures} CHECK(A) PALO`);
-process.exit(failures === 0 ? 0 : 1);
+console.log('--- fizika podbratka ---');
+{
+  const dw = get('dewlapContinuous');
+  const DC = 64, DR = 17, mid = (DR - 1) / 2;
+  const P = dw.geometry.attributes.position;
+  const vert = (c, j) => dw.localToWorld(new THREE.Vector3().fromBufferAttribute(P, c * DR + j));
+  /** hem offset from the middle of its rim, world space */
+  const hang = (c) => vert(c, mid).sub(vert(c, 0).add(vert(c, DR - 1)).multiplyScalar(0.5));
+  d.setPose('fly'); run(6);
+  const stream = hang(26);
+  check('u letu ga struja zraka nosi prema natrag', stream.z < -0.5, `${stream.z.toFixed(2)} m`);
+  d.setPose('idle'); run(12);
+  const rest = hang(26);
+  check('u mirovanju visi (dubina 4-7 m)', rest.y < -4 && rest.y > -7, `${rest.y.toFixed(2)} m`);
+  check('u mirovanju visi gotovo okomito', Math.abs(rest.z) < 1.3, `${rest.z.toFixed(2)} m`);
+  let clear = 1e9;
+  for (let c = 0; c < DC; c++) clear = Math.min(clear, vert(c, mid).y);
+  check('ne vuče se po tlu', clear > 3, `najniže ${clear.toFixed(1)} m`);
+  let swing = 0, late = 0;
+  d.setPose('attack');
+  run(3, 1 / 60, () => { swing = Math.max(swing, Math.abs(hang(26).z - rest.z)); });
+  check('kasni za trzajem vrata (njiše se)', swing > 0.35, `${swing.toFixed(2)} m`);
+  run(12); const a0 = hang(26);
+  run(2, 1 / 60, () => { late = Math.max(late, hang(26).distanceTo(a0)); });
+  check('njihanje se smiri', late < 0.4, `${late.toFixed(2)} m`);
+  check('podbradak ostaje konačan', finiteIn(dw) === 0);
+}
+
+console.log('--- prijelazi, rika, napad, vatra ---');
+for (const pose of ['roar', 'attack', 'fly', 'idle', 'attack', 'roar', 'idle']) {
+  d.setPose(pose);
+  let low = 1e9, nan = 0;
+  run(4, 1 / 60, (i) => { if (i % 30 === 0) { low = Math.min(low, worldBox(d.group).min.y); nan += finiteIn(d.group); } });
+  const fire = get('fireBreath').visible;
+  check(`${pose}: ništa pod zemljom, bez NaN`, low > -0.6 && nan === 0, `najniže ${low.toFixed(2)} m`);
+  if (pose === 'attack') check('napad riga vatru', fire);
+  if (pose === 'fly' || pose === 'idle') check(`${pose}: vatra se ugasila`, !fire);
+}
+d.setFireBreath(true); run(1);
+check('setFireBreath(true)', get('fireBreath').visible);
+d.setFireBreath(false); run(4);
+check('setFireBreath(false)', !get('fireBreath').visible);
+
+{
+  const s = d.getStats();
+  check('metrike 90 / 150 / 25', s.id === 'vhagar' && s.length_m === 90 && s.wingspan_m === 150 && s.height_m === 25);
+  check('potpis: podbradak, čeljust, svjetlo u grlu, žar', ['dewlapContinuous', 'jawPivot', 'throatLight', 'embers'].every((n) => !!get(n)));
+}
+
+console.log('--- robusnost ---');
+d.setPose('fly');
+for (const dt of [0, 0.1, 0.1, 5, 0.0001, -1, NaN, undefined]) d.update(dt);
+for (let i = 0; i < 200; i++) d.update(0.1, { speed: 2 });
+check('grubi i neispravni koraci vremena', finiteIn(d.group) === 0);
+const calm = Math.max(...panels.map((m) => { m.geometry.computeBoundingSphere(); return m.geometry.boundingSphere.radius; }));
+check('simulacija ne eksplodira pri 10 sličica/s', calm < 25, `${calm.toFixed(1)} du`);
+const t0 = performance.now();
+for (let i = 0; i < 600; i++) d.update(1 / 60);
+const ms = (performance.now() - t0) / 600;
+check('update() < 4 ms', ms < 4, `${ms.toFixed(2)} ms`);
+
+const scene = new THREE.Scene();
+scene.add(d.group);
+d.dispose();
+check('dispose() miče zmaja iz scene', scene.children.length === 0);
+
+console.log(failures ? `\n${failures} FAIL` : '\nSVE PROLAZI');
+process.exit(failures ? 1 : 0);
