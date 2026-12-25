@@ -39,7 +39,8 @@ export async function createWorld(THREE, { scene, config, loadJson, loadModule, 
         const { createModule } = await loadModule(region.base + path);
         // Let a frame through between modules, so flying does not freeze.
         await new Promise((resolve) => setTimeout(resolve, 0));
-        if (!region.wanted) return;
+        // Half a region would count as loaded when the dragon comes back.
+        if (!region.wanted) return unload(region);
         const module = createModule(THREE, { layout: region.layout, terrain: region.terrain, quality, scene, shared: !!land });
         region.root.add(module.group);
         region.modules_.push(module);

@@ -3,7 +3,7 @@ import { createNear } from '../shared/near.js';
 
 // Sept on Visenya's Hill: heptagonal drum and dome, six chapels with domes of their own, a portico to the
 // east and a round plaza with statues. The last part of the file is the close-up layer.
-export function createModule(THREE, { layout, terrain, seed = 129 } = {}) {
+export function createModule(THREE, { layout, terrain, quality = 'medium', seed = 129 } = {}) {
   const kit = createKit(THREE, 'grand-sept');
   const { center, plaza_radius: plazaRadius } = layout.landmarks.grand_sept;
   const [cx, cz] = center;
@@ -174,6 +174,7 @@ export function createModule(THREE, { layout, terrain, seed = 129 } = {}) {
   // ---------- Close-up layer: paving slabs, stairs, planters, candles, loose stones ----------
   const plain = kit.material({ color: 0xffffff });
   const near = createNear(THREE, kit, {
+    quality,
     radius: 130,
     seed,
     pools: {

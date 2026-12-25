@@ -74,7 +74,7 @@ export function createVegetation(THREE, kit, { layout, terrain, quality, seed, c
     return false;
   };
 
-  const STEP = { low: 22, medium: 13, high: 11 }[quality] ?? 13;
+  const STEP = { low: 22, medium: 13, high: 11, extreme: 10 }[quality] ?? 13;
   for (let gx = x0 - margin; gx < x1 + margin; gx += STEP) {
     for (let gz = z0 - margin; gz < z1 + margin; gz += STEP) {
       const x = gx + random.range(-0.45, 0.45) * STEP;
@@ -88,8 +88,9 @@ export function createVegetation(THREE, kit, { layout, terrain, quality, seed, c
       // Each part of the forest has its own mixture.
       const zone = wilds.noise(x * 0.005 + 40, z * 0.005);
       const pick = random();
-      const kind = thick > 0.2 ? (zone > 0.6 ? (pick < 0.75 ? TREE.fir : TREE.birch) : zone > 0.36 ? (pick < 0.72 ? TREE.oak : pick < 0.88 ? TREE.birch : TREE.pine) : pick < 0.6 ? TREE.pine : TREE.oak) : pick < 0.42 ? TREE.oak : pick < 0.68 ? TREE.cypress : pick < 0.88 ? TREE.birch : TREE.pine;
-      plant(x, z, kind, random.range(0.8, 1.35) * (thick > 0.5 ? 1.42 : 1));
+      const kind = thick > 0.2 ? (zone > 0.6 ? (pick < 0.75 ? TREE.fir : TREE.birch) : zone > 0.36 ? (pick < 0.6 ? TREE.oak : pick < 0.8 ? TREE.beech : pick < 0.93 ? TREE.birch : TREE.maple) : pick < 0.6 ? TREE.pine : pick < 0.9 ? TREE.oak : TREE.snag) : pick < 0.36 ? TREE.oak : pick < 0.6 ? TREE.cypress : pick < 0.78 ? TREE.birch : pick < 0.86 ? TREE.maple : pick < 0.93 ? TREE.beech : TREE.pine;
+      const bank = terrain.getHeight(x, z) < 7;
+      plant(x, z, bank && pick < 0.8 ? TREE.willow : kind, random.range(0.8, 1.35) * (thick > 0.5 ? 1.42 : 1));
     }
   }
   // Orchards: straight rows, some of them in blossom.
@@ -128,9 +129,13 @@ export function createVegetation(THREE, kit, { layout, terrain, quality, seed, c
       colorAt(x, z, h, slope, out.color);
       const bank = h < 5.5;
       if (bank) out.color.set('#8a8f4c');
-      out.height = bank ? 2.4 : thick > 0.4 ? 0.75 : 0.8 + patch * 0.9;
-      out.flowers = bank ? 0 : thick > 0.4 ? 0.02 : smooth(0.45, 0.75, patch) * 0.4;
-      out.bush = thick > 0.4 ? 0.035 : field(x, z).edge < 6 ? 0.06 : 0.006;
+      const tall = bank ? 0 : smooth(0.55, 0.8, wilds.noise(x * 0.004 + 60, z * 0.004)) * (1 - thick);
+      out.height = bank ? 2.3 : thick > 0.4 ? 0.55 : 0.7 + patch * 0.55 + tall * 0.7;
+      out.dense = thick > 0.4 ? 0.5 : 1;
+      out.plume = bank ? 0.3 : tall * 0.4;
+      out.flowers = bank ? 0 : thick > 0.4 ? 0.03 : smooth(0.42, 0.75, patch) * 0.55;
+      out.bush = thick > 0.4 ? 0.05 : field(x, z).edge < 6 ? 0.09 : 0.006;
+      out.fern = thick > 0.4 ? 0.12 + 0.25 * patch : 0;
       return true;
     },
   });

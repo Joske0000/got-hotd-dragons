@@ -3,7 +3,7 @@ import { createDetail } from './detail.js';
 
 // Street life: squares, the dragon statue, market clutter, a crowd and the tourney grounds.
 // Everything repeated is instanced without tiling, so the module stays under ten draw calls.
-export function createModule(THREE, { layout, terrain, seed = 129 } = {}) {
+export function createModule(THREE, { layout, terrain, quality = 'medium', seed = 129 } = {}) {
   const kit = createKit(THREE, 'squares-and-props');
   const random = createRandom(seed);
   const solid = kit.material({ color: 0xffffff });
@@ -397,6 +397,7 @@ export function createModule(THREE, { layout, terrain, seed = 129 } = {}) {
     carts: cartList,
     // Swaps the simple figure out while the detailed one stands in for it.
     setFar: (p, visible) => place(p.id, p.x, p.y, p.z, p.yaw, visible ? p.scale : 0),
+    quality,
     seed,
   });
 

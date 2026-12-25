@@ -13,7 +13,7 @@ Every module lives in `kings-landing/<nn-name>/model.js`:
  * @param {Object} options
  * @param {Object} options.layout - parsed kings-landing/layout.json (required)
  * @param {Object} options.terrain - { getHeight(x,z), isWater(x,z) } from shared/terrain-math.js (required)
- * @param {'low'|'medium'|'high'} [options.quality='medium']
+ * @param {'low'|'medium'|'high'|'extreme'} [options.quality='medium'] - how far and how dense the detail goes
  * @param {number}  [options.seed=129]
  * @param {boolean} [options.debugBounds=false]
  * @returns {{
@@ -43,9 +43,15 @@ export function createModule(THREE, options = {}) { ... }
   `{ floor, ceiling }` in world heights where there is a room or a passage at that point, otherwise `null`.
 - Plants, cloth and other things a dragon can push through set `mesh.userData.soft = true`, so nothing lands on them.
 
+### Shared tools
+
+- `shared/kit.js` surfaces in real metres (`masonry`, `planks`, `roofing`), `shared/surface.js` weather, moss and the fine relief seen from close by.
+- `shared/near.js` parts that exist only round the camera; pass it `quality`.
+- `shared/plants.js` trees (`createTrees`) and grass (`createMeadow`), `shared/sculpt.js` organic shapes. See "Plants and wind" in the [world README](../world/README.md).
+
 ## 3. Performance
 
-Targets for the whole city on a laptop (a yardstick, not a guarantee): 60 fps, up to 2 million visible triangles, up to 300 draw calls.
+Targets for the whole city on a laptop (a yardstick, not a guarantee): 60 fps, up to 2 million visible triangles, up to 300 draw calls. At `extreme` a street of the finished city draws about 8 million triangles in some 650 calls, which a recent graphics chip does in about 16 ms.
 
 - Draw repeated objects with `InstancedMesh` or `BatchedMesh`.
 - An `InstancedMesh` is frustum-culled only as a whole, so split it into 500 m tiles and call `computeBoundingSphere()` after `setMatrixAt`.

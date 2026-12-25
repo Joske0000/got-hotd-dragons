@@ -10,6 +10,7 @@ export function createPools(THREE, kit) {
     const mesh = new THREE.InstancedMesh(geometry, material, capacity);
     mesh.setColorAt(0, new THREE.Color());
     mesh.count = 0;
+    mesh.visible = false;
     mesh.frustumCulled = false;
     mesh.castShadow = shadow;
     mesh.receiveShadow = true;
@@ -24,6 +25,7 @@ export function createPools(THREE, kit) {
     for (const entry of pools) {
       const { mesh } = entry;
       mesh.count = entry.count;
+      mesh.visible = entry.count > 0;
       for (const [attribute, key] of [[mesh.instanceMatrix, 'matrix'], [mesh.instanceColor, 'color']]) {
         [attribute.array, entry[key]] = [entry[key], attribute.array];
         // Uploads only the part that is in use.
@@ -56,7 +58,10 @@ export function createPools(THREE, kit) {
     },
     clear() {
       job = null;
-      for (const { mesh } of pools) mesh.count = 0;
+      for (const { mesh } of pools) {
+        mesh.count = 0;
+        mesh.visible = false;
+      }
     },
   };
 }

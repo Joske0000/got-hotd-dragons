@@ -2,7 +2,7 @@ import { createKit, createRandom, insidePolygon } from '../shared/kit.js';
 
 // Sky, sun, haze, chimney smoke, dust and birds. Four draw calls of its own.
 // Shadows need renderer.shadowMap.enabled in the host.
-export function createModule(THREE, { layout, terrain, scene, seed = 129 } = {}) {
+export function createModule(THREE, { layout, terrain, scene, quality = 'medium', seed = 129 } = {}) {
   const kit = createKit(THREE, 'atmosphere');
   const random = createRandom(seed);
   const haze = layout.palette.haze;
@@ -21,9 +21,8 @@ export function createModule(THREE, { layout, terrain, scene, seed = 129 } = {})
     new THREE.ShaderMaterial({
       side: THREE.BackSide,
       depthWrite: false,
-      depthTest: false,
       uniforms: look,
-      vertexShader: 'varying vec3 vRay; void main() { vRay = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+      vertexShader: 'varying vec3 vRay; void main() { vRay = position; gl_Position = (projectionMatrix * modelViewMatrix * vec4(position, 1.0)).xyww; }',
       fragmentShader: `
         varying vec3 vRay;
         uniform vec3 zenith, horizon, cloud, shade, sunColor, ground, toSun;
@@ -75,7 +74,8 @@ export function createModule(THREE, { layout, terrain, scene, seed = 129 } = {})
     })
   );
   const sky = kit.mesh(new THREE.SphereGeometry(20000, 32, 16), skyMaterial);
-  sky.renderOrder = -10;
+  // Drawn after everything solid, at the far end of the depth range, so only the sky that shows is worked out.
+  sky.renderOrder = 100;
   sky.frustumCulled = false;
   sky.castShadow = sky.receiveShadow = false;
 
@@ -87,7 +87,7 @@ export function createModule(THREE, { layout, terrain, scene, seed = 129 } = {})
   const toSun = new THREE.Vector3(-Math.cos(elevation) * Math.SQRT1_2, Math.sin(elevation), Math.cos(elevation) * Math.SQRT1_2);
   look.toSun.value.copy(toSun);
   const SHADOW = 600;
-  const MAP = 2048;
+  const MAP = quality === 'extreme' ? 4096 : 2048;
   sun.castShadow = true;
   sun.shadow.mapSize.set(MAP, MAP);
   sun.shadow.camera.left = sun.shadow.camera.bottom = -SHADOW / 2;
@@ -95,7 +95,7 @@ export function createModule(THREE, { layout, terrain, scene, seed = 129 } = {})
   sun.shadow.camera.near = 100;
   sun.shadow.camera.far = 2200;
   sun.shadow.bias = -0.0004;
-  sun.shadow.normalBias = 0.6;
+  sun.shadow.normalBias = quality === 'extreme' ? 0.35 : 0.6;
   sun.shadow.needsUpdate = true;
   kit.group.add(hemisphere, sun, sun.target);
 
@@ -115,7 +115,7 @@ export function createModule(THREE, { layout, terrain, scene, seed = 129 } = {})
     sun.target.position.copy(focus);
     sun.position.copy(focus).addScaledVector(toSun, 1100);
     // From high up a 600 m shadow box is invisible, so skip the shadow pass there.
-    const near = camera.position.y < 500;
+    const near = camera.position.y < 380;
     sun.shadow.autoUpdate = near;
   }
 

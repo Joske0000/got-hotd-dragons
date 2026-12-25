@@ -3,14 +3,15 @@
 // none from far away.
 import { createRandom } from '../shared/kit.js';
 
-const PEOPLE_RANGE = 100;
-const STALL_RANGE = 80;
 const HEIGHT = 1.75; // model height
 
-export function createDetail(THREE, kit, { people, stalls, carts, setFar, seed = 129 }) {
+export function createDetail(THREE, kit, { people, stalls, carts, setFar, livery = { coat: '#4a3a22', cape: '#c9a227', helm: '#d4b04a' }, quality = 'medium', seed = 129 }) {
+  const reach = { low: 0.7, medium: 1, high: 1.3, extreme: 1.6 }[quality] ?? 1;
+  const PEOPLE_RANGE = 100 * reach;
+  const STALL_RANGE = 80 * reach;
   const material = kit.material({ color: 0xffffff });
   function pool(geometry, capacity, shadow) {
-    const mesh = new THREE.InstancedMesh(kit.own(geometry), material, capacity);
+    const mesh = new THREE.InstancedMesh(kit.own(geometry), material, Math.ceil(capacity * reach * reach));
     mesh.setColorAt(0, new THREE.Color());
     mesh.count = 0;
     mesh.frustumCulled = false;
@@ -21,11 +22,11 @@ export function createDetail(THREE, kit, { people, stalls, carts, setFar, seed =
   }
   const pools = {
     // Tapered body, origin at its foot: tunics, skirts, jars, baskets.
-    cloth: pool(new THREE.CylinderGeometry(0.36, 0.5, 1, 8).translate(0, 0.5, 0), 1400, true),
+    cloth: pool(new THREE.CylinderGeometry(0.36, 0.5, 1, 12).translate(0, 0.5, 0), 1400, true),
     // Arm or leg, origin at the joint.
-    limb: pool(new THREE.CylinderGeometry(0.5, 0.38, 1, 6).translate(0, -0.5, 0), 2000, true),
-    head: pool(new THREE.IcosahedronGeometry(1, 1), 500, false),
-    lump: pool(new THREE.IcosahedronGeometry(1, 0), 6000, false),
+    limb: pool(new THREE.CylinderGeometry(0.5, 0.38, 1, 9).translate(0, -0.5, 0), 2000, true),
+    head: pool(new THREE.IcosahedronGeometry(1, 2), 500, false),
+    lump: pool(new THREE.IcosahedronGeometry(1, 1), 6000, false),
     box: pool(new THREE.BoxGeometry(1, 1, 1), 3500, true),
     cone: pool(new THREE.ConeGeometry(1, 1, 10).translate(0, 0.5, 0), 500, false),
   };
@@ -85,7 +86,7 @@ export function createDetail(THREE, kit, { people, stalls, carts, setFar, seed =
     const walking = person.walking;
     const step = walking ? Math.sin(person.stride * 4.2 + l.phase) : 0;
     const bob = walking ? Math.abs(Math.cos(person.stride * 4.2 + l.phase)) * 0.035 : Math.sin(time * 1.3 + l.phase) * 0.006;
-    const coat = person.guard ? '#4a3a22' : person.color;
+    const coat = person.guard ? livery.coat : person.color;
 
     // Legs and boots. A long skirt hides all but the feet.
     for (const side of [-1, 1]) {
@@ -113,9 +114,9 @@ export function createDetail(THREE, kit, { people, stalls, carts, setFar, seed =
     // Head.
     part('head', person.skin, 0, 1.6 + bob, 0, 0.115, 0.135, 0.12);
     if (person.guard) {
-      part('cone', '#d4b04a', 0, 1.66 + bob, 0, 0.16, 0.2, 0.16);
-      part('box', '#c9a227', 0, 0.9 + bob, -0.22, 0.7, 1.12, 0.05, 0.08);
-      part('box', '#c9a227', 0, 1.43 + bob, -0.05, 0.6, 0.1, 0.34);
+      part('cone', livery.helm, 0, 1.66 + bob, 0, 0.16, 0.2, 0.16);
+      part('box', livery.cape, 0, 0.9 + bob, -0.22, 0.7, 1.12, 0.05, 0.08);
+      part('box', livery.cape, 0, 1.43 + bob, -0.05, 0.6, 0.1, 0.34);
       part('box', '#5a3f2a', 0.36, 1.25, 0.3, 0.045, 2.5, 0.045);
       part('cone', '#b8bcc2', 0.36, 2.5, 0.3, 0.06, 0.28, 0.06);
       return;
@@ -278,8 +279,11 @@ export function createDetail(THREE, kit, { people, stalls, carts, setFar, seed =
     const any = Object.values(pools).some((mesh) => mesh.count > 0);
     if (any || filled) {
       for (const mesh of Object.values(pools)) {
-        mesh.instanceMatrix.needsUpdate = true;
-        mesh.instanceColor.needsUpdate = true;
+        for (const attribute of [mesh.instanceMatrix, mesh.instanceColor]) {
+          attribute.clearUpdateRanges();
+          attribute.addUpdateRange(0, mesh.count * attribute.itemSize);
+          attribute.needsUpdate = true;
+        }
       }
     }
     filled = any;

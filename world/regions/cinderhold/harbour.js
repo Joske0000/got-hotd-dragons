@@ -2,9 +2,10 @@
 import { createKit, createRandom, walk } from '../../../kings-landing/shared/kit.js';
 import { createNear, between } from '../../../kings-landing/shared/near.js';
 import { createShips } from '../../../kings-landing/07-harbour/ships.js';
+import { createLife } from './life.js';
 import { createShapes, dice } from './shapes.js';
 
-export function createModule(THREE, { layout, terrain, seed = 73 } = {}) {
+export function createModule(THREE, { layout, terrain, quality = 'medium', seed = 73 } = {}) {
   const kit = createKit(THREE, 'cinderhold-harbour');
   const random = createRandom(seed);
   const { hex, taper, face } = createShapes(THREE, kit);
@@ -187,6 +188,7 @@ export function createModule(THREE, { layout, terrain, seed = 73 } = {}) {
   const plain = kit.material({ color: 0xffffff });
   const detail = createNear(THREE, kit, {
     radius: 120,
+    quality,
     pools: {
       bar: { geometry: kit.cylinder, material: wood, capacity: 2600, shadow: true },
       box: { geometry: kit.box, material: plain, capacity: 3200, shadow: true },
@@ -195,6 +197,39 @@ export function createModule(THREE, { layout, terrain, seed = 73 } = {}) {
   });
   near.forEach(({ x, y, z, at, w, d, a }, i) => {
     detail.add(x, y, z, (put, r) => {
+      const spot = (u, v) => {
+        const [px, pz] = at(u, v);
+        return [px, ground(px, pz), pz];
+      };
+      // Corner stones, a bench under the window, a fence round a patch of kale.
+      for (const u of [-1, 1]) for (const v of [-1, 1]) for (let k = 0; k < 6; k++) {
+        const [qx, qz] = at((u * w) / 2 - (k % 2 ? u * 0.18 : 0), (v * d) / 2 - (k % 2 ? 0 : v * 0.18));
+        put('box', { x: qx, y: y + k * 0.48, z: qz, sx: k % 2 ? 0.75 : 0.42, sy: 0.45, sz: k % 2 ? 0.42 : 0.75, ry: a, color: r.pick(['#8d8780', '#a29a90', '#79736e']) });
+      }
+      for (const [u, h] of [[0.75, 0], [-0.75, 0], [0, 2.15]]) put('box', { x: at(u, d / 2 + 0.05)[0], y: y + h, z: at(u, d / 2 + 0.05)[1], sx: h ? 1.85 : 0.22, sy: h ? 0.25 : 2.2, sz: 0.36, ry: a, color: '#5a4736' });
+      const seat = spot(w * 0.3, d / 2 + 0.7);
+      put('box', { x: seat[0], y: seat[1] + 0.4, z: seat[2], sx: 1.7, sy: 0.09, sz: 0.42, ry: a, color: '#7a6350' });
+      for (const u of [-0.65, 0.65]) put('box', { x: at(w * 0.3 + u, d / 2 + 0.7)[0], y: seat[1] - 0.2, z: at(w * 0.3 + u, d / 2 + 0.7)[1], sx: 0.1, sy: 0.62, sz: 0.36, ry: a, color: '#5a4736' });
+      if (i % 3 === 0) {
+        const plot = (u, v) => spot(u, -d / 2 - 4.4 + v);
+        const ring = [[-3.6, -2.8], [3.6, -2.8], [3.6, 2.6], [-3.6, 2.6]];
+        ring.forEach(([u0, v0], n) => {
+          const [u1, v1] = ring[(n + 1) % 4];
+          for (let k = 0; k < 12; k++) {
+            const [px, py, pz] = plot(u0 + ((u1 - u0) * k) / 12, v0 + ((v1 - v0) * k) / 12);
+            put('bar', { x: px, y: py - 0.2, z: pz, sx: 0.09, sy: r.range(1.05, 1.3), sz: 0.09, rz: r.range(-0.05, 0.05) });
+          }
+          for (const h of [0.35, 0.8]) {
+            const [p, q] = [plot(u0, v0), plot(u1, v1)];
+            put('bar', between([p[0], p[1] + h, p[2]], [q[0], q[1] + h, q[2]], 0.07));
+          }
+        });
+        for (let k = 0; k < 40; k++) {
+          const [px, py, pz] = plot(-3 + (k % 10) * 0.67, -2.1 + Math.floor(k / 10) * 1.3);
+          const size = r.range(0.35, 0.6);
+          for (const turn of [0, 1.05]) put('box', { x: px, y: py + 0.02, z: pz, sx: size, sy: size * 0.7, sz: size * 0.45, ry: turn + k, color: r.pick(['#4d6b3a', '#5f7d44', '#3f5a34']) });
+        }
+      }
       // Door step, barrels and peat by the wall.
       const [sx, sz] = at(0, d / 2 + 0.9);
       put('stone', { x: sx, y: ground(sx, sz) - 0.4, z: sz, sx: 1.9, sy: 0.6, sz: 1.5, ry: a });
@@ -227,12 +262,42 @@ export function createModule(THREE, { layout, terrain, seed = 73 } = {}) {
     }
   });
 
+  // ---------- People and sheep ----------
+  const free = (x, z, r) => ground(x, z) > 2.2 && houses.every((o) => Math.hypot(o.x - x, o.z - z) > o.reach + r);
+  const some = (count, r, make, from = 20, to = 190) => {
+    const list = [];
+    for (let i = 0; i < count * 40 && list.length < count; i++) {
+      const [a, d] = [random.range(-0.35, 2.75), harbour.radius + random.range(from, to)];
+      const [x, z] = [hx + Math.sin(a) * d, hz + Math.cos(a) * d];
+      if (free(x, z, r) && list.every((o) => Math.hypot((o.x ?? o[0]) - x, (o.z ?? o[1]) - z) > r)) list.push(make(x, z, a));
+    }
+    return list;
+  };
+  const shore = Array.from({ length: 16 }, (_, k) => [hx + Math.sin(-0.2 + k * 0.18) * (harbour.radius + 17), hz + Math.cos(-0.2 + k * 0.18) * (harbour.radius + 17)]).filter(([x, z]) => ground(x, z) > 1.8);
+  const people = createLife(THREE, kit, {
+    ground: (x, z) => Math.max(ground(x, z), 0.4),
+    routes: [shore, ...(near.length > 2 ? [[near[0].at(0, near[0].d / 2 + 3), near[2].at(0, near[2].d / 2 + 3)]] : [])],
+    perRoute: { low: 10, medium: 20, high: 28, extreme: 36 }[quality] ?? 20,
+    standing: [
+      ...some(46, 2, (x, z) => ({ x, z })),
+      ...near.filter((_, i) => i % 3 === 1).map(({ at, w, d, a }) => ({ x: at(w * 0.2, d / 2 + 1.6)[0], z: at(w * 0.2, d / 2 + 1.6)[1], yaw: a })),
+      ...piers.flatMap(({ from, dx, dz, length }) => [18, 34, 50].filter((d) => d < length).map((d) => ({ x: from[0] + dx * d, z: from[1] + dz * d, y: DECK }))),
+    ],
+    stalls: some(9, 6, (x, z, a) => ({ x, z, ry: a }), 12, 40),
+    carts: some(8, 6, (x, z, a) => ({ x, z, ry: a + 1.2 }), 16, 120),
+    flock: some(60, 3, (x, z) => [x, z], 90, 260),
+    quality,
+    seed: 61,
+  });
+
   return kit.finish({
+    peopleCount: people.count,
     houseCount: houses.length,
     boatCount: Object.values(fleet).flat().length,
     update(dt, { camera, time = 0 } = {}) {
       bob(time, camera);
       detail.update(camera);
+      if (camera) people.update(dt, camera);
     },
   });
 }

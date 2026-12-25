@@ -5,7 +5,7 @@ import { createShips } from './ships.js';
 
 // River harbour on the north bank of the Blackwater, between the city wall and the water.
 // Few materials and no tiling on purpose, to keep draw calls low. Ships are in ships.js, close-up parts in detail.js.
-export function createModule(THREE, { layout, terrain, seed = 129 } = {}) {
+export function createModule(THREE, { layout, terrain, quality = 'medium', seed = 129 } = {}) {
   const kit = createKit(THREE, 'harbour');
   const random = createRandom(seed);
   const [fromX, toX] = layout.landmarks.harbour.quay_x;
@@ -298,7 +298,7 @@ export function createModule(THREE, { layout, terrain, seed = 129 } = {}) {
   }
   bob(0);
   ships.forEach(({ far }) => far.computeBoundingSphere());
-  const detail = createHarbourDetail(THREE, kit, { sites: { ...sites, piers }, DECK, seed });
+  const detail = createHarbourDetail(THREE, kit, { sites: { ...sites, piers }, DECK, quality, seed });
 
   return kit.finish({
     update(dt, { camera, time = 0 } = {}) {

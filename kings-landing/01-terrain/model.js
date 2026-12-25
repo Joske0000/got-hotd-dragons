@@ -6,7 +6,7 @@ import { createSea } from './sea.js';
 export function createModule(THREE, { layout, terrain, quality = 'medium', seed = 129, shared = false } = {}) {
   const kit = createKit(THREE, 'terrain');
   const random = createRandom(seed);
-  const cell = { low: 40, medium: 20, high: 12 }[quality] ?? 20;
+  const cell = { low: 40, medium: 20, high: 12, extreme: 10 }[quality] ?? 20;
   const ring = layout.walls.segments[0];
   const [x0, x1] = layout.world_bounds.x;
   const [z0, z1] = layout.world_bounds.z;

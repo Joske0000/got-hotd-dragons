@@ -366,23 +366,44 @@ export function createModule(THREE, { layout, terrain, quality = 'medium', seed 
   }
 
   // ---------- Streets and lanes ----------
-  const cobbles = kit.texture(512, 512, (ctx, w, h) => {
+  // Uneven setts with worn, domed tops and dirt in the joints.
+  const cobbles = kit.texture(1024, 1024, (ctx, w, h) => {
     const r = createRandom(11);
-    ctx.fillStyle = '#b4aa9a';
+    ctx.fillStyle = '#857a69';
     ctx.fillRect(0, 0, w, h);
-    const cells = 32;
-    const size = w / cells;
-    for (let row = 0; row < cells; row++) {
-      for (let col = -1; col < cells; col++) {
-        const v = Math.floor(r.range(195, 245));
-        ctx.fillStyle = `rgb(${v},${v - 6},${v - 16})`;
-        ctx.beginPath();
-        ctx.ellipse((col + 0.5 + (row % 2) / 2) * size + r.range(-2, 2), (row + 0.5) * size + r.range(-2, 2), size * r.range(0.46, 0.58), size * r.range(0.42, 0.52), r.range(-0.4, 0.4), 0, Math.PI * 2);
-        ctx.fill();
+    const rows = 30;
+    const size = h / rows;
+    for (let row = 0; row < rows; row++) {
+      const from = r() * w;
+      for (let x = 0; x < w - 1; ) {
+        let wide = r.range(0.75, 1.5) * size;
+        if (w - x - wide < size * 0.7) wide = w - x;
+        const v = Math.floor(r.range(168, 240));
+        const warm = r.range(4, 22);
+        const corner = () => r.range(0.6, 2.8);
+        const inset = [corner(), corner(), corner(), corner()];
+        const [turn, radius] = [r.range(-0.05, 0.05), r.range(6, 13)];
+        for (const left of [from + x, from + x - w]) {
+          ctx.save();
+          ctx.translate(left + wide / 2, (row + 0.5) * size);
+          ctx.rotate(turn);
+          for (const [shrink, dark] of [[0, 46], [2, 24], [4.5, 9], [8, 0]]) {
+            ctx.fillStyle = `rgb(${v - dark},${v - dark - warm * 0.5},${v - dark - warm})`;
+            ctx.beginPath();
+            ctx.roundRect(-wide / 2 + inset[0] + shrink, -size / 2 + inset[1] + shrink, wide - inset[0] - inset[2] - shrink * 2, size - inset[1] - inset[3] - shrink * 2, Math.max(2, radius - shrink * 0.5));
+            ctx.fill();
+          }
+          ctx.restore();
+        }
+        x += wide;
       }
     }
+    for (let i = 0; i < 9000; i++) {
+      ctx.fillStyle = r() < 0.6 ? `rgba(60,48,36,${r.range(0.04, 0.24)})` : `rgba(255,248,232,${r.range(0.03, 0.16)})`;
+      ctx.fillRect(r() * w, r() * h, r.range(1, 5), r.range(1, 4));
+    }
   });
-  const paving = kit.material({ color: '#b39b78', map: cobbles, normalMap: kit.normalMap(cobbles, 1.5) });
+  const paving = kit.shade(kit.material({ color: '#e0cba6', roughness: 0.86, map: cobbles, normalMap: kit.normalMap(cobbles, 2.6) }), { weather: 0.7 });
   const ribbon = { p: [], u: [] };
   const quad = (a, b, c, d) => {
     ribbon.p.push(...a, ...b, ...c, ...a, ...c, ...d);
@@ -450,7 +471,7 @@ export function createModule(THREE, { layout, terrain, quality = 'medium', seed 
     if (mesh.material === hedge) mesh.userData.soft = true;
     if (mesh.geometry === bush || Object.values(fine).includes(mesh.geometry)) near.push(mesh);
   }
-  const FINE_RANGE = { low: 500, medium: 900, high: 1500 }[quality] ?? 900;
+  const FINE_RANGE = { low: 500, medium: 900, high: 1000, extreme: 1000 }[quality] ?? 900;
   for (const r of records) mark(r.x, r.z, Math.max(r.width, r.depth) / 2 + 1, { built: true, x: r.x, z: r.z, c: Math.cos(r.angle), s: Math.sin(r.angle), hw: r.width / 2 + 0.25, hd: r.depth / 2 + 0.25 });
   const forest = createTrees(THREE, kit, trees, { terrain, quality });
   const crops = ['#7da044', '#5d8a3c', '#a3a24a', '#6f9a58', '#8a6f8f'];
@@ -458,6 +479,8 @@ export function createModule(THREE, { layout, terrain, quality = 'medium', seed 
     terrain,
     trees: forest,
     quality,
+    radius: { low: 45, medium: 70, high: 95, extreme: 120 }[quality] ?? 70,
+    texel: 0.5,
     sample(x, z, out) {
       if (!inside(x, z) || reserved(x, z, 0, 0.6)) return false;
       let yard = null;
@@ -475,8 +498,10 @@ export function createModule(THREE, { layout, terrain, quality = 'medium', seed 
       const crop = yard && yard.crop !== null;
       out.color.set(crop ? crops[Math.floor(yard.crop * crops.length)] : yard ? '#6c8a3b' : '#76803f');
       out.height = crop ? 1.05 : yard?.park ? 0.7 : yard ? 0.95 : 0.6;
-      out.flowers = crop ? 0 : yard?.park ? 0.35 : yard ? 0.16 : 0.03;
-      out.bush = crop ? 0 : yard ? 0.02 : 0.004;
+      out.dense = crop ? 1 : yard ? 0.9 : 0.55;
+      out.flowers = crop ? 0 : yard?.park ? 0.4 : yard ? 0.22 : 0.05;
+      out.bush = crop ? 0 : yard ? 0.03 : 0.006;
+      out.fern = yard?.park ? 0.04 : 0;
       return true;
     },
   });

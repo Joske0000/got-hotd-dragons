@@ -5,6 +5,7 @@ A frame that ties regions and dragons together. The city and the dragons stay in
 ## Running
 
 From the repository root run `python3 -m http.server 8000`, then open `http://localhost:8000/world/`.
+The world runs at 60 frames a second at most and starts at the highest level of detail; `?quality=low`, `medium` or `high` in the address asks for less.
 Headless checks: `node world/test-world.mjs` (world and flight) and `node world/test-gait.mjs [dragon ...]` (every dragon lands, walks, runs and takes off).
 
 ## Controls
@@ -34,12 +35,13 @@ The wings beat faster when speeding up or climbing, and slower or not at all whe
 | `effects.js` | dust, spray and camera shake |
 | `index.html` | dragon and starting point menu, controls, camera |
 | `map.json` | the shared continent: coasts, lakes, mountains, rivers, forests, names and places to be built |
-| `land.js` | turns `map.json` into heights, colours, climate and trees; pure maths, also used by the tests |
+| `land.js` | turns `map.json` into heights, dunes, colours, climate, trees and what grows where (`growth`); pure maths, also used by the tests |
 | `land-worker.js` | works out pieces of the land in the background |
 | `ground.js` | draws the land round the camera: ground, trees, grass, standing stones, and the coast map for the sea |
+| `wilds.js` | boulders, logs, cacti, bones and ice round the camera; falling snow, blowing sand, pollen and leaves in the air |
 | `atlas.js` | world map, travel and the small map in the corner |
 | `regions/` | new regions, one folder each |
-| `regions/cinderhold/` | volcanic island fortress: `terrain.js` ground, `cliffs.js` basalt columns, `fortress.js` castle, `harbour.js` village and boats, `volcano.js` lava and smoke, `effects.js` shaders, `shapes.js` hexagons |
+| `regions/cinderhold/` | volcanic island fortress: `terrain.js` ground, `cliffs.js` basalt columns, `fortress.js` castle, `harbour.js` village and boats, `volcano.js` lava and smoke, `effects.js` shaders, `life.js` people, stalls, sheep and stone dragons, `shapes.js` hexagons |
 | `REFERENCE.md` | short research notes, to help choose what to build next |
 | `PLAN.md` | build order |
 
@@ -71,6 +73,22 @@ There are two kinds of ground:
 A region is built in its own coordinates around `(0, 0)`; the world moves it to `origin`.
 Regions must not overlap.
 
+## Plants and wind
+
+These live in `kings-landing/shared/`, so cities and the open land use the same ones:
+
+| File | Purpose |
+|---|---|
+| `species.js` | twelve kinds of tree with two shapes each (oak, cypress, stone pine, birch, orchard, fir, maple, willow, palm, acacia, beech, dead snag), and bushes, ferns and scrub |
+| `trees.js` | draws any number of them: full trees close by, light ones further off, pictures from many sides in the distance; snow on the boughs |
+| `grass.js` | single blades placed by the graphics card, with flowers; it bends under the wind and under the dragon |
+| `wind.js` | one wind for everything that moves in it |
+| `plants.js` | grass and undergrowth together (`createMeadow`) |
+| `sculpt.js` | tools for organic shapes: tubes with a changing width, dented balls |
+
+`treeKind` in `land.js` decides which trees stand where, by climate and place. To add a species, describe it in
+`SPECIES`, give it a number in `TREE` and name it in `treeKind`.
+
 ## Limitations
 
 - Buildings are solid as seen from above: a dragon cannot fly under arches or into halls, and ships count where they
@@ -81,5 +99,5 @@ Regions must not overlap.
 - Resolution drops by itself where a view is too heavy for the computer, and rises again afterwards.
 - On steep roofs the feet can sink in or hover a little. The camera can still pass into buildings.
 - `rig.js` looks for exact places in the dragon models. If a model changes there, that dragon still flies but does not walk; `test-gait.mjs` reports it.
-- Chimney smoke, dust and birds exist only over King's Landing.
+- Birds and street dust exist only over King's Landing.
 - Lava is only to look at: a dragon can walk over it.

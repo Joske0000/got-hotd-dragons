@@ -3,7 +3,7 @@ import { createKeepDetail } from './detail.js';
 
 // Castle on the sea cliff: a grey outer ward, red stone buildings inside and a tight cluster of tall towers.
 // The model below is what is seen from afar; detail.js adds the parts that only matter close up.
-export function createModule(THREE, { layout, terrain, seed = 129 } = {}) {
+export function createModule(THREE, { layout, terrain, quality = 'medium', seed = 129 } = {}) {
   const kit = createKit(THREE, 'red-keep');
   const random = createRandom(seed);
   const { center, footprint } = layout.landmarks.red_keep;
@@ -270,7 +270,7 @@ export function createModule(THREE, { layout, terrain, seed = 129 } = {}) {
     }
   }
 
-  const detail = createKeepDetail(THREE, kit, { sites, y, center, seed });
+  const detail = createKeepDetail(THREE, kit, { sites, y, center, quality, seed });
   return kit.finish({
     anchors: { red_keep_top: kit.anchor(layout, 'red_keep_top') },
     update(dt, { camera } = {}) {

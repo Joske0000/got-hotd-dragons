@@ -16,6 +16,7 @@ export function createTerrainMath(layout) {
   let open = () => 0;
   const { mesa, stack, harbour, road, lava } = layout;
   const { village } = harbour;
+  const front = [0, 1].map((i) => layout.gate.between.reduce((sum, k) => sum + layout.wall[k][i] / 2, 0));
 
   const wave = (x, z) => Math.sin(x * 0.031 + Math.sin(z * 0.017) * 1.7) * 0.5 + Math.sin(z * 0.043 + Math.sin(x * 0.023) * 1.3) * 0.32 + Math.sin((x + z) * 0.11) * 0.18;
   function toLine(points, x, z) {
@@ -84,6 +85,8 @@ export function createTerrainMath(layout) {
     if (x > -500 && x < 420 && z > -800 && z < 260) v = Math.max(v, 1 - smooth(5, 9, toLine(road, x, z)[0]));
     const [d] = toLine(lava.line, x, z);
     v = Math.max(v, 1 - smooth(70, 170, d + wave(x * 2, z * 2) * 25));
+    // Nothing tall before the gate, where the stone dragons sit.
+    v = Math.max(v, 0.3 * (1 - smooth(85, 105, Math.hypot(x - front[0], z - front[1]))));
     // In the village grass is left between trodden patches, but no trees.
     v = Math.max(v, worn(x, z), 0.3 * (1 - smooth(200, 225, Math.hypot(x - village[0], z - village[1]))));
     return Math.max(v, 1 - smooth(70, 90, Math.hypot(x - stack.center[0], z - stack.center[1])));

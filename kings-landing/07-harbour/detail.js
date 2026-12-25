@@ -2,7 +2,7 @@
 // doors and shutters of the warehouses, treadwheels, fish, nets and hoops. Empty when the camera is far away.
 import { between, createNear, rope } from '../shared/near.js';
 
-export function createHarbourDetail(THREE, kit, { sites, DECK, seed }) {
+export function createHarbourDetail(THREE, kit, { sites, DECK, quality, seed }) {
   const { box, cone } = kit;
   const drum = kit.own(new THREE.CylinderGeometry(0.5, 0.5, 1, 10).translate(0, 0.5, 0));
   const line = kit.own(new THREE.CylinderGeometry(0.5, 0.5, 1, 5, 1, true).translate(0, 0.5, 0));
@@ -21,6 +21,7 @@ export function createHarbourDetail(THREE, kit, { sites, DECK, seed }) {
   });
   const plain = kit.material({ color: 0xffffff });
   const near = createNear(THREE, kit, {
+    quality,
     radius: 170,
     seed,
     pools: {

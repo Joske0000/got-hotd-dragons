@@ -30,7 +30,7 @@ export function createModule(THREE, { layout, terrain, quality = 'medium' } = {}
   });
   const rock = kit.shade(kit.material({ color: 0xffffff, map: drums, normalMap: kit.normalMap(drums, 2) }), { metric: [9, 26], weather: 1 });
 
-  const pitch = { low: 8, medium: 5.6, high: 4.6 }[quality] ?? 5.6;
+  const pitch = { low: 8, medium: 5.6, high: 4.6, extreme: 3.8 }[quality] ?? 5.6;
   const tones = ['#5d5860', '#4d4950', '#6a656c', '#57525a', '#48444b', '#716b70'];
   function column(x, z, top, foot, i, j, wide = 1) {
     if (top < foot + 0.5) return;

@@ -6,18 +6,20 @@
 //   night          emissive light shows only when the fog is dark, i.e. at night
 //   windows [c, r] emissive map holds c x r window panes; each house lights its own random choice
 //   variants n     the texture is a row of n alternatives, one picked per instance
+//   grain 0..1     pits, scratches and roughness seen from close by (0 turns it off)
 //   local          the pattern moves with the object; for things that are not fixed to the ground
 // The geometry attribute `surf` tells how a metric texture wraps: 1 round, 2 conical, 3 gable roof with its
 // ridge along x, 4 no pattern at all, 5 the ends of a hipped roof, none for boxes. The kit's own shapes carry it.
-export function shade(material, { metric = null, weather = 0, moss = null, night = false, windows = null, variants = 0, local = false } = {}) {
+export function shade(material, { metric = null, weather = 0, moss = null, night = false, windows = null, variants = 0, local = false, grain = night ? 0 : 1 } = {}) {
   const uniforms = {
     surfMetric: { value: metric ?? [1, 1] },
     surfWeather: { value: weather },
     surfMoss: { value: moss ?? 0 },
     surfVariants: { value: variants },
     surfPanes: { value: windows ?? [1, 1] },
+    surfGrain: { value: grain },
   };
-  const flags = [metric && 'SURF_METRIC', moss !== null && 'SURF_MOSS', night && 'SURF_NIGHT', windows && 'SURF_WINDOWS', variants && 'SURF_VARIANTS', local && 'SURF_LOCAL'].filter(Boolean);
+  const flags = [metric && 'SURF_METRIC', moss !== null && 'SURF_MOSS', night && 'SURF_NIGHT', windows && 'SURF_WINDOWS', variants && 'SURF_VARIANTS', local && 'SURF_LOCAL', grain && 'SURF_GRAIN'].filter(Boolean);
   const defines = flags.map((f) => `#define ${f}\n`).join('');
 
   material.onBeforeCompile = (shader) => {
@@ -31,7 +33,8 @@ export function shade(material, { metric = null, weather = 0, moss = null, night
         uniform float surfVariants;
         varying vec3 vPlace;
         varying float vRise;
-        varying float vHouse;`
+        varying float vHouse;
+        varying vec3 vGrain;`
       )
       .replace(
         '#include <uv_vertex>',
@@ -44,6 +47,7 @@ export function shade(material, { metric = null, weather = 0, moss = null, night
           vec3 size = max(vec3(length(im[0].xyz), length(im[1].xyz), length(im[2].xyz)), vec3(1e-5));
           vPlace = (im * vec4(position, 1.0)).xyz;
           vRise = position.y * size.y;
+          vGrain = position * size + fract(im[3].xyz * 0.137) * 7.0;
           vHouse = fract(sin(dot(im[3].xz, vec2(12.9898, 78.233))) * 43758.5453);
           #ifdef SURF_METRIC
             vec3 from = vPlace;
@@ -92,6 +96,15 @@ export function shade(material, { metric = null, weather = 0, moss = null, night
         varying vec3 vPlace;
         varying float vRise;
         varying float vHouse;
+        varying vec3 vGrain;
+        uniform float surfGrain;
+        float grainHash(vec3 p) { p = fract(p * vec3(0.1031, 0.103, 0.0973)); p += dot(p, p.yxz + 33.33); return fract((p.x + p.y) * p.z); }
+        float grainNoise(vec3 p) {
+          vec3 i = floor(p), f = fract(p);
+          f = f * f * (3.0 - 2.0 * f);
+          return mix(mix(mix(grainHash(i), grainHash(i + vec3(1, 0, 0)), f.x), mix(grainHash(i + vec3(0, 1, 0)), grainHash(i + vec3(1, 1, 0)), f.x), f.y),
+            mix(mix(grainHash(i + vec3(0, 0, 1)), grainHash(i + vec3(1, 0, 1)), f.x), mix(grainHash(i + vec3(0, 1, 1)), grainHash(i + vec3(1, 1, 1)), f.x), f.y), f.z);
+        }
         float surfHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
         float surfNoise(vec2 p) {
           vec2 i = floor(p), f = fract(p);
@@ -112,6 +125,32 @@ export function shade(material, { metric = null, weather = 0, moss = null, night
           float damp = smoothstep(4.5, 0.2, vRise - surfMoss + surfNoise(vPlace.xz * 0.35 + vPlace.y * 0.2) * 3.0);
           float patches = smoothstep(0.35, 0.75, surfNoise(vec2(vPlace.x + vPlace.z, vPlace.y) * 0.9));
           diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.075, 0.09, 0.035), damp * (0.35 + 0.45 * patches));
+        #endif
+        float grainHeight = 0.0;
+        #ifdef SURF_GRAIN
+          float grainRange = length(vViewPosition);
+          if (grainRange < 60.0) {
+            float close = 1.0 - smoothstep(20.0, 60.0, grainRange);
+            float coarse = grainNoise(vGrain * 5.0);
+            float medium = grainNoise(vGrain * 17.0);
+            float fine = grainRange < 22.0 ? mix(grainNoise(vGrain * 53.0), 0.5, smoothstep(10.0, 22.0, grainRange)) : 0.5;
+            float pits = smoothstep(0.34, 0.2, coarse * 0.45 + medium * 0.55);
+            grainHeight = (coarse * 0.5 + medium * 0.32 + fine * 0.18 - pits * 0.35) * close * surfGrain;
+            diffuseColor.rgb *= 1.0 + close * surfGrain * ((coarse - 0.5) * 0.22 + (medium - 0.5) * 0.24 + (fine - 0.5) * 0.26 - pits * 0.3);
+          }
+        #endif`
+      )
+      .replace(
+        '#include <normal_fragment_maps>',
+        `#include <normal_fragment_maps>
+        #ifdef SURF_GRAIN
+        {
+          vec3 across = dFdx(-vViewPosition), down = dFdy(-vViewPosition);
+          vec3 r1 = cross(down, normal), r2 = cross(normal, across);
+          float area = dot(across, r1);
+          float h = grainHeight * 0.035;
+          normal = normalize(abs(area) * normal - sign(area) * (dFdx(h) * r1 + dFdy(h) * r2) + normal * 1e-9);
+        }
         #endif`
       )
       .replace(

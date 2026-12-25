@@ -2,7 +2,7 @@
 // torches, flags, guards and courtyard furniture. Empty when the camera is far away.
 import { createNear } from '../shared/near.js';
 
-export function createKeepDetail(THREE, kit, { sites, y, center, seed }) {
+export function createKeepDetail(THREE, kit, { sites, y, center, quality, seed }) {
   const { box, cylinder, cone } = kit;
   const { frame } = kit.lancet();
   const plain = kit.material({ color: 0xffffff });
@@ -17,6 +17,7 @@ export function createKeepDetail(THREE, kit, { sites, y, center, seed }) {
     { geometry: cone, x: 0.36, y: 2.5, z: 0.08, sx: 0.11, sy: 0.32, sz: 0.05, color: '#c3c8cc' },
   ]);
   const near = createNear(THREE, kit, {
+    quality,
     radius: 180,
     seed,
     pools: {

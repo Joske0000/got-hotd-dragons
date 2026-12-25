@@ -1,9 +1,11 @@
 // Cinderhold itself: curtain wall, the Talon Gate, the landing court, the citadel that rises like a set of organ
 // pipes, the hollow Ember Vault where dragons sleep, and the bridge to the beacon on the rock stack.
-import { createKit, createRandom, walk } from '../../../kings-landing/shared/kit.js';
+import { createKit, createRandom, insidePolygon, walk } from '../../../kings-landing/shared/kit.js';
 import { createTrees, TREE } from '../../../kings-landing/shared/plants.js';
 import { createNear } from '../../../kings-landing/shared/near.js';
+import { between, rope } from '../../../kings-landing/shared/near.js';
 import { createFlames } from './effects.js';
+import { createLife, gargoyle, sittingDragon } from './life.js';
 import { createShapes, dice } from './shapes.js';
 
 export function createModule(THREE, { layout, terrain, quality = 'medium', seed = 41 } = {}) {
@@ -29,6 +31,7 @@ export function createModule(THREE, { layout, terrain, quality = 'medium', seed 
   const { pane } = kit.lancet();
 
   const windows = [];
+  const shafts = []; // towers: { x, z, r, y, clear, low }
   const fires = []; // [x, y, z, size]
   const add = (geometry, mat, x, y, z, sx, sy, sz, extra = {}) => kit.add(geometry, mat, { x, y, z, sx, sy, sz, ...extra });
 
@@ -84,6 +87,7 @@ export function createModule(THREE, { layout, terrain, quality = 'medium', seed 
         }
       }
     }
+    shafts.push({ x, z, r, y: y1, low, clear });
     // A collar carries the top out over the shaft.
     add(hex, smoothStone, x, y1 - 1.6, z, r * 2.12, 1.1, r * 2.12);
     add(hex, smoothStone, x, y1 - 0.5, z, r * 2.24, 1.1, r * 2.24);
@@ -176,7 +180,7 @@ export function createModule(THREE, { layout, terrain, quality = 'medium', seed 
     for (const f of [-1, 1]) {
       const a = ry + (f > 0 ? 0 : Math.PI);
       for (let i = -1; i <= 1; i++) slit(gate[0] + dx * i * 6 - dz * f * 6, G + 21, gate[1] + dz * i * 6 + dx * f * 6, Math.atan2(-dz * f, dx * f), 1.3, 5);
-      for (const s of [-1, 1]) add(kit.box, cloth, gate[0] + dx * s * 19 - dz * f * 9.4, G + 10, gate[1] + dz * s * 19 + dx * f * 9.4, 4.4, 17, 0.2, { ry: a });
+      for (const s of [-1, 1]) add(kit.box, cloth, gate[0] + dx * s * 19 - dz * f * 9.9, G + 10, gate[1] + dz * s * 19 + dx * f * 9.9, 4.4, 17, 0.2, { ry: a });
     }
     // Doors stand open, the portcullis is half up.
     for (const s of [-1, 1]) add(kit.box, bronze, gate[0] + dx * s * 9.5 + dz * -6, G, gate[1] + dz * s * 9.5 + dx * 6, 9, 15, 0.8, { ry: ry + s * 1.15 });
@@ -185,14 +189,15 @@ export function createModule(THREE, { layout, terrain, quality = 'medium', seed 
     for (const s of [-1, 1]) for (const f of [1, 2.4]) brazier(gate[0] + dx * s * 13 + dz * 17 * f, terrain.getHeight(gate[0] + dx * s * 13 + dz * 17 * f, gate[1] + dz * s * 13 - dx * 17 * f), gate[1] + dz * s * 13 - dx * 17 * f, 1.3);
   }
 
+  const beds = [];
   // ---------- Yard: paved from wall to wall, with raised beds of trees ----------
   {
     const paving = new THREE.ShapeGeometry(new THREE.Shape(wall.map(([x, z]) => new THREE.Vector2(x, -z)))).rotateX(-Math.PI / 2);
     kit.mesh(paving, kit.masonry({ color: '#5d585e' }, { course: 0.75, weather: 1 }), 0, G + 0.22, 0).castShadow = false;
     const free = (x, z, r) =>
-      terrain.toLine(loop, x, z)[0] > r + 30 && Math.hypot(x - court.center[0], z - court.center[1]) > court.radius + r + 16 && Math.hypot(x - citadel.center[0], z - citadel.center[1]) > r + 128 &&
+      insidePolygon(wall, x, z) && terrain.toLine(loop, x, z)[0] > r + 30 && Math.hypot(x - court.center[0], z - court.center[1]) > court.radius + r + 16 && Math.hypot(x - citadel.center[0], z - citadel.center[1]) > r + 128 &&
       Math.hypot(x - vault.center[0], z - vault.center[1]) > r + 82 && Math.hypot(x - gate[0], z - gate[1]) > r + 46 && Math.hypot(x - citadel.center[0] - 150, z - citadel.center[1] - 132) > r + 38 && Math.hypot(x - citadel.center[0] + 36, z - citadel.center[1] - 176) > r + 30;
-    const beds = [];
+    beds.free = free;
     for (let i = 0; i < 900 && beds.length < 46; i++) {
       const r = 5 + 6 * dice(i, 1);
       const [x, z] = [random.range(-760, -130), random.range(130, 790)];
@@ -429,9 +434,11 @@ export function createModule(THREE, { layout, terrain, quality = 'medium', seed 
   }
 
   // ---------- Halls and workshops along the wall ----------
+  const halls = [];
   function house(x, z, a, w, d, h, { cap = slate, rise = d * 0.62 } = {}) {
     // `a` is where the front looks; the ridge runs across it.
     const ry = a;
+    halls.push({ x, z, a, w, d, h });
     add(kit.box, stone, x, G - 3, z, w, h + 3, d, { ry });
     add(kit.box, dark, x, G - 3, z, w + 0.9, 4.4, d + 0.9, { ry });
     add(kit.box, smoothStone, x, G + h - 0.7, z, w + 0.8, 0.8, d + 0.8, { ry });
@@ -539,7 +546,7 @@ export function createModule(THREE, { layout, terrain, quality = 'medium', seed 
   for (let i = 0; i < 420 && greens.length < 260; i++) {
     const x = random.range(-760, -130);
     const z = random.range(130, 790);
-    const e = terrain.onMesa(x, z);
+    const e = insidePolygon(wall, x, z) ? terrain.onMesa(x, z) : 0;
     const nearWall = terrain.toLine(loop, x, z)[0];
     if (e < 6 || nearWall < 32 || nearWall > 74 || Math.hypot(x - gate[0], z - gate[1]) < 60 || Math.hypot(x - court.center[0], z - court.center[1]) < court.radius + 20) continue;
     if (Math.hypot(x - vx, z - vz) < 86 || Math.hypot(x - cx, z - cz) < 128 || Math.hypot(x - cx - 150, z - cz - 132) < 42 || Math.hypot(x - cx + 36, z - cz - 176) < 32) continue;
@@ -547,36 +554,286 @@ export function createModule(THREE, { layout, terrain, quality = 'medium', seed 
   }
   const forest = createTrees(THREE, kit, greens, { terrain, quality });
 
-  // ---------- Close up: window frames, banners, stores ----------
+  // ---------- Stone dragons beside the way to the citadel, before the gate and in the court ----------
+  const carved = kit.shade(kit.material({ color: '#5d5860', vertexColors: true, side: THREE.DoubleSide, roughness: 0.82 }), { weather: 1.5, moss: 0.4 });
+  const dragon = kit.own(sittingDragon(THREE));
+  function statue(x, z, yaw, size, y = G) {
+    add(hex, dark, x, y - 3, z, 8.4 * size, 4, 8.4 * size, { ry: yaw });
+    add(hex, smoothStone, x, y + 1, z, 7.6 * size, 1.4 * size, 7.6 * size, { ry: yaw });
+    add(dragon, carved, x, y + 1 + 1.4 * size, z, size, size, size, { ry: yaw });
+  }
+  const toCourt = Math.atan2(court.center[0] - cx, court.center[1] - cz);
+  const [ux, uz] = [Math.sin(toCourt), Math.cos(toCourt)];
+  for (const d of [116, 146, 176]) for (const s of [-1, 1]) statue(cx + ux * d + uz * s * 27, cz + uz * d - ux * s * 27, toCourt - s * 0.9, 1.05);
+  const outward = Math.atan2(gate[0] - middle[0], gate[1] - middle[1]);
+  const [ox, oz] = [Math.sin(outward), Math.cos(outward)];
+  for (const s of [-1, 1]) {
+    const [x, z] = [gate[0] + ox * 34 + oz * s * 21, gate[1] + oz * 34 - ox * s * 21];
+    statue(x, z, outward - s * 0.35, 1.7, terrain.getHeight(x, z));
+  }
+
+  // ---------- Places in the yard: training ground, smithies, stores, a market inside the gate ----------
+  const spots = [];
+  const spotFree = (x, z, r) => beds.free(x, z, r) && beds.every((b) => Math.hypot(b.x - x, b.z - z) > b.r + r + 2) && spots.every((b) => Math.hypot(b.x - x, b.z - z) > b.r + r + 3) && greens.every((b) => b.y > G + 5 || Math.hypot(b.x - x, b.z - z) > r + 2) && halls.every((b) => Math.hypot(b.x - x, b.z - z) > r + Math.hypot(b.w, b.d) / 2);
+  const kinds = ['market', 'drill', 'forge', 'hay', 'market', 'saddles', 'drill', 'wood', 'forge', 'cages', 'hay', 'well'];
+  for (let i = 0; i < 9000 && spots.length < 54; i++) {
+    const [x, z, r] = [random.range(-760, -130), random.range(130, 790), 5.5];
+    if (spotFree(x, z, r)) spots.push({ x, z, r, kind: kinds[spots.length % kinds.length], a: random() * 6.28 });
+  }
+  const at = ({ x, z, a }, u, v) => [x + Math.cos(a) * u + Math.sin(a) * v, z - Math.sin(a) * u + Math.cos(a) * v];
+  const floor = G + 0.22;
+  const stalls = [];
+  const carts = [];
+  const standing = [];
+  for (const s of spots) {
+    const [x, z] = [s.x, s.z];
+    if (s.kind === 'market') {
+      for (const [u, v] of [[-2.6, -2], [2.6, -2], [0, 3.2]]) stalls.push({ x: at(s, u, v)[0], z: at(s, u, v)[1], ry: s.a + (v > 0 ? 0 : Math.PI) });
+      for (let k = 0; k < 6; k++) standing.push({ x: x + random.range(-4, 4), z: z + random.range(-1, 1) });
+    } else if (s.kind === 'forge') {
+      // An open smithy: four posts, a copper roof, a hearth that glows.
+      for (const u of [-3.2, 3.2]) for (const v of [-2.6, 2.6]) add(kit.box, wood, at(s, u, v)[0], floor, at(s, u, v)[1], 0.35, 3.4, 0.35, { ry: s.a });
+      kit.gable(copper, { x, y: floor + 3.3, z, w: 7.6, d: 6.6, rise: 2.4, ry: s.a, thick: 0.2 });
+      const [hx, hz] = at(s, -2, 0);
+      add(kit.box, stone, hx, floor, hz, 1.8, 1.1, 2.2, { ry: s.a });
+      add(kit.box, embers, hx, floor + 1.05, hz, 1.3, 0.12, 1.6, { ry: s.a, shadow: false });
+      add(taper, stone, hx, floor + 2.6, hz, 1.8, 4.6, 1.8);
+      fires.push([hx, floor + 1.1, hz, 0.5]);
+      standing.push({ x: at(s, 0.9, 1.1)[0], z: at(s, 0.9, 1.1)[1], yaw: s.a + Math.PI }, { x: at(s, 2.6, -1)[0], z: at(s, 2.6, -1)[1] });
+    } else if (s.kind === 'well') {
+      add(hex, smoothStone, x, floor, z, 3.2, 1, 3.2);
+      add(hex, iron, x, floor + 0.7, z, 2.4, 0.32, 2.4, { shadow: false });
+      for (const u of [-1.5, 1.5]) add(kit.box, wood, at(s, u, 0)[0], floor, at(s, u, 0)[1], 0.25, 3, 0.25, { ry: s.a });
+      kit.gable(slate, { x, y: floor + 2.9, z, w: 4, d: 2.8, rise: 1.1, ry: s.a, thick: 0.15 });
+      standing.push({ x: x + 2.4, z: z + 0.8 }, { x: x - 0.6, z: z - 2.6 });
+    } else if (s.kind === 'drill') for (const u of [-3, 0, 3]) standing.push({ x: at(s, u, 1.6)[0], z: at(s, u, 1.6)[1], yaw: s.a + Math.PI, guard: true });
+    else if (s.kind === 'hay' || s.kind === 'wood') {
+      carts.push({ x: at(s, 1, 3.6)[0], z: at(s, 1, 3.6)[1], ry: s.a });
+      standing.push({ x: at(s, -2, 2.4)[0], z: at(s, -2, 2.4)[1] });
+    } else standing.push({ x: at(s, 0, 2.6)[0], z: at(s, 0, 2.6)[1], yaw: s.a + Math.PI });
+  }
+
+  // Guards: at the gate, by the door, round the court and up on the wall.
+  for (const s of [-1, 1]) {
+    for (const d of [10, 14, 20]) standing.push({ x: gate[0] + ox * d + oz * s * 6.4, z: gate[1] + oz * d - ox * s * 6.4, yaw: outward - s * 0.4, guard: true });
+    for (const d of [74, 82, 94, 106]) standing.push({ x: cx + ux * d + uz * s * 11, z: cz + uz * d - ux * s * 11, yaw: toCourt, guard: true, y: G + 0.4 + Math.max(0, (98 - d) * 0.16) });
+  }
+  for (let k = 0; k < 12; k++) standing.push({ x: court.center[0] + Math.sin(k * 0.5236 + 0.2) * (court.radius + 4), z: court.center[1] + Math.cos(k * 0.5236 + 0.2) * (court.radius + 4), yaw: k * 0.5236 + 0.2 + Math.PI, guard: true });
+  for (let s = 1; s < loop.length; s++) {
+    walk([loop[s - 1], loop[s]], 26, ({ x, z, dx, dz }) => {
+      if (Math.hypot(x - gate[0], z - gate[1]) < 34 || wall.some(([wx, wz]) => Math.hypot(x - wx, z - wz) < 14)) return;
+      const side = (x - middle[0]) * dz - (z - middle[1]) * dx > 0 ? 1 : -1;
+      standing.push({ x: x + dz * side * 2.2, z: z - dx * side * 2.2, yaw: Math.atan2(dz * side, -dx * side), guard: true, y: G + HIGH + 0.3 });
+    });
+  }
+  const edgeOf = (a, r) => [court.center[0] + Math.sin(a) * r, court.center[1] + Math.cos(a) * r];
+  const toGate = Math.atan2(gate[0] - court.center[0], gate[1] - court.center[1]);
+  const round = Array.from({ length: 13 }, (_, k) => edgeOf(toGate + (k * Math.PI) / 6, court.radius + 12));
+  const people = createLife(THREE, kit, {
+    ground: (x, z) => {
+      const h = terrain.getHeight(x, z);
+      if (h < G - 0.4 || beds.free === undefined) return h + 0.24;
+      return Math.hypot(x - court.center[0], z - court.center[1]) < court.radius ? G + 0.6 : floor;
+    },
+    routes: [
+      [[gate[0] + ox * 30, gate[1] + oz * 30], [gate[0], gate[1]], edgeOf(toGate, court.radius + 12)],
+      round,
+      [edgeOf(toCourt + Math.PI, court.radius + 12), [cx + ux * 104, cz + uz * 104]],
+      [edgeOf(va + Math.PI, court.radius + 12), hall(V.l + 6, 0), hall(-V.l + 24, 12)],
+      [...layout.road].reverse(),
+    ],
+    perRoute: { low: 8, medium: 16, high: 24, extreme: 32 }[quality] ?? 16,
+    standing,
+    stalls,
+    carts,
+    quality,
+    seed: 83,
+  });
+
+  // ---------- Close up: window frames, brackets, gargoyles, loose stones, banners, stores ----------
   const frame = kit.lancet().frame;
+  const plain = kit.material({ color: 0xffffff });
   const near = createNear(THREE, kit, {
     radius: 150,
+    quality,
     pools: {
       frame: { geometry: frame, material: kit.material({ color: 0xffffff, vertexColors: true }), capacity: 900 },
-      crate: { geometry: kit.box, material: wood, capacity: 260, shadow: true },
-      barrel: { geometry: kit.cylinder, material: wood, capacity: 260, shadow: true },
+      block: { geometry: kit.box, material: kit.masonry({ color: 0xffffff }, { course: 0.9, weather: 0.7 }), capacity: 9000, shadow: true },
+      head: { geometry: kit.own(gargoyle(THREE)), material: carved, capacity: 260, shadow: true },
+      crate: { geometry: kit.box, material: wood, capacity: 1800, shadow: true },
+      barrel: { geometry: kit.cylinder, material: wood, capacity: 700, shadow: true },
+      bar: { geometry: kit.cylinder, material: plain, capacity: 3600, shadow: true },
+      box: { geometry: kit.box, material: plain, capacity: 3600, shadow: true },
+      cone: { geometry: kit.cone, material: plain, capacity: 500, shadow: true },
+      ember: { geometry: hex, material: embers, capacity: 160 },
     },
   });
   for (const [x, y, z, a, w, h] of windows) near.add(x, y, z, (put) => put('frame', { x: x + Math.sin(a) * 0.05, y, z: z + Math.cos(a) * 0.05, sx: w * 1.1, sy: h * 1.02, sz: 0.35, ry: a, color: '#9a949c' }));
-  for (let i = 0; i < 90; i++) {
-    const s = 1 + Math.floor(random() * (loop.length - 1));
-    const t = random.range(0.15, 0.85);
-    const x = loop[s - 1][0] + (loop[s][0] - loop[s - 1][0]) * t;
-    const z = loop[s - 1][1] + (loop[s][1] - loop[s - 1][1]) * t;
-    if (Math.hypot(x - gate[0], z - gate[1]) < 34) continue;
-    const l = Math.hypot(middle[0] - x, middle[1] - z);
-    const [px, pz] = [x + ((middle[0] - x) / l) * 6.5, z + ((middle[1] - z) / l) * 6.5];
-    near.add(px, G, pz, (put, r) => {
-      for (let k = 0; k < 5; k++) {
-        const size = r.range(0.9, 1.5);
-        put(k % 2 ? 'crate' : 'barrel', { x: px + r.range(-2.4, 2.4), y: G, z: pz + r.range(-2.4, 2.4), sx: size, sy: size * 1.1, sz: size, ry: r() * 3, color: r.pick(['#ffffff', '#d8c8b8', '#b8a898']) });
+  const greys = ['#8b858d', '#7a747c', '#6b666e', '#968f97', '#5f5a62'];
+  for (const { x, z, r, y, low, clear } of shafts) {
+    // Under the collar: brackets, and a dragon's head at each corner.
+    near.add(x, y - 2, z, (put, rand) => {
+      for (let k = 0; k < 6; k++) {
+        if (clear && clear[k] > y - 3) continue;
+        const a = face(k);
+        const n = Math.max(2, Math.round(r / 1.5));
+        for (let i = 0; i < n; i++) {
+          const o = ((i + 0.5) / n - 0.5) * r * 0.98;
+          const [px, pz] = [x + Math.sin(a) * r * APOTHEM + Math.cos(a) * o, z + Math.cos(a) * r * APOTHEM - Math.sin(a) * o];
+          put('block', { x: px, y: y - 2.6, z: pz, sx: 0.45, sy: 1.1, sz: 0.9, ry: a, color: '#8b858d' });
+          put('block', { x: px, y: y - 3.2, z: pz, sx: 0.4, sy: 0.7, sz: 0.5, ry: a, color: '#7a747c' });
+        }
+        if (r > 5) {
+          const c = (k * Math.PI) / 3;
+          const size = 1.6 + r * 0.12;
+          put('head', { x: x + Math.sin(c) * r * 1.08, y: y - 1.2, z: z + Math.cos(c) * r * 1.08, sx: size, sy: size, sz: size * 1.25, ry: c, rx: 0.12, color: rand.pick(greys) });
+        }
       }
+    });
+    // Stones that stand a little proud of the wall, floor by floor; not behind the banners of the gate.
+    if (Math.hypot(x - gate[0], z - gate[1]) < 24) continue;
+    for (let h = low; h < y - 6; h += 9) {
+      near.add(x, h + 4, z, (put, rand) => {
+        for (let k = 0; k < 6; k++) {
+          if (clear && clear[k] > h + 8) continue;
+          const a = face(k);
+          for (let i = 0; i < 2 + r * 0.8; i++) {
+            const o = rand.range(-0.44, 0.44) * r;
+            const wide = rand.range(0.7, 1.9);
+            put('block', { x: x + Math.sin(a) * (r * APOTHEM - 0.2) + Math.cos(a) * o, y: h + Math.floor(rand() * 10) * 0.9, z: z + Math.cos(a) * (r * APOTHEM - 0.2) - Math.sin(a) * o, sx: wide, sy: 0.84, sz: rand.range(0.5, 0.68), ry: a, color: rand.pick(greys) });
+          }
+        }
+      });
+    }
+  }
+
+  // Curtain wall: a corbel table under the walk, banners and torches inside, weather-beaten stones outside.
+  let bay = 0;
+  for (let s = 1; s < loop.length; s++) {
+    walk([loop[s - 1], loop[s]], 8, ({ x, z, dx, dz, length }) => {
+      if (Math.hypot(x - gate[0], z - gate[1]) < 17) return;
+      const side = (x - middle[0]) * dz - (z - middle[1]) * dx > 0 ? 1 : -1;
+      const [nx, nz] = [dz * side, -dx * side];
+      const a = Math.atan2(nx, nz);
+      const i = bay++;
+      near.add(x, G + HIGH - 3, z, (put, rand) => {
+        for (let o = -length / 2 + 0.6; o < length / 2; o += 1.3) {
+          put('block', { x: x + nx * 3.5 + dx * o, y: G + HIGH - 1.8, z: z + nz * 3.5 + dz * o, sx: 0.5, sy: 1.1, sz: 1.5, ry: a, color: '#8b858d' });
+          put('block', { x: x - nx * 3.3 + dx * o, y: G + HIGH - 1.5, z: z - nz * 3.3 + dz * o, sx: 0.45, sy: 0.8, sz: 0.6, ry: a, color: '#7a747c' });
+        }
+        for (const f of [-1, 1]) for (let k = 0; k < 9; k++) {
+          const o = rand.range(-0.46, 0.46) * length;
+          const off = f > 0 ? 3.05 : -3.05;
+          put('block', { x: x + nx * off + dx * o, y: (f > 0 ? G + 5 : G) + Math.floor(rand() * 10) * 0.9, z: z + nz * off + dz * o, sx: rand.range(0.7, 1.8), sy: 0.84, sz: rand.range(0.4, 0.6), ry: a, color: rand.pick(greys) });
+        }
+        if (i % 3 === 0) {
+          // A long banner with a pale flame on it.
+          const [bx, bz] = [x - nx * 3.75, z - nz * 3.75];
+          put('bar', { ...between([bx + dx * 1.3, G + 12.6, bz + dz * 1.3], [bx - dx * 1.3, G + 12.6, bz - dz * 1.3], 0.12), color: '#8a6a3c' });
+          put('box', { x: bx, y: G + 5.6, z: bz, sx: 2.1, sy: 7, sz: 0.06, ry: a, color: '#8a2418' });
+          for (const e of [-1, 1]) put('box', { x: bx + dx * e * 0.98, y: G + 5.6, z: bz + dz * e * 0.98, sx: 0.12, sy: 7, sz: 0.09, ry: a, color: '#c79a4a' });
+          for (const [w, h, y0] of [[0.9, 1.9, 9], [0.5, 1.5, 8.2]]) put('cone', { x: bx - nx * 0.05, y: G + y0, z: bz - nz * 0.05, sx: w, sy: h, sz: 0.09, ry: a, color: '#e0c48a' });
+        } else if (i % 3 === 1) {
+          const [bx, bz] = [x - nx * 3.7, z - nz * 3.7];
+          put('bar', { ...between([bx, G + 4, bz], [bx - nx * 0.6, G + 5, bz - nz * 0.6], 0.11), color: '#2c2a2d' });
+          put('ember', { x: bx - nx * 0.62, y: G + 5, z: bz - nz * 0.62, sx: 0.4, sy: 0.35, sz: 0.4 });
+        }
+      });
+    });
+  }
+
+  for (const s of spots) {
+    const [x, z] = [s.x, s.z];
+    const y = floor;
+    const spot = (u, v) => at(s, u, v);
+    near.add(x, y, z, (put, rand) => {
+      if (s.kind === 'drill') {
+        // Straw men on posts, a rack of spears and swords, shields leaning against it.
+        for (const u of [-3, 0, 3]) {
+          const [px, pz] = spot(u, 0);
+          put('bar', { x: px, y, z: pz, sx: 0.13, sy: 2, sz: 0.13, color: '#5a4433' });
+          put('bar', { x: px, y: y + 0.85, z: pz, sx: 0.55, sy: 0.85, sz: 0.45, color: '#b89a5e' });
+          put('bar', { x: px, y: y + 1.72, z: pz, sx: 0.32, sy: 0.38, sz: 0.32, color: '#a98a52' });
+          put('box', { x: px, y: y + 1.42, z: pz, sx: 1.5, sy: 0.1, sz: 0.1, ry: s.a, color: '#5a4433' });
+        }
+        const [p, q] = [spot(-2.6, -3.4), spot(2.6, -3.4)];
+        for (const h of [0.5, 1.3]) put('bar', { ...between([p[0], y + h, p[1]], [q[0], y + h, q[1]], 0.12), color: '#5a4433' });
+        for (const e of [p, q]) put('bar', { x: e[0], y, z: e[1], sx: 0.16, sy: 1.5, sz: 0.16, color: '#4a382b' });
+        for (let k = 0; k < 11; k++) {
+          const [a, b] = [spot(-2.3 + k * 0.46, -3), spot(-2.3 + k * 0.46, -3.5)];
+          const tall = k % 3 ? 2.6 : 1.5;
+          put('bar', { ...between([a[0], y, a[1]], [b[0], y + tall, b[1]], 0.055), color: k % 3 ? '#7a6048' : '#aeb4ba' });
+          if (k % 3) put('cone', { x: b[0], y: y + tall, z: b[1], sx: 0.12, sy: 0.4, sz: 0.05, ry: s.a, color: '#b8bec4' });
+        }
+        for (const u of [-1.6, 0.2, 1.9]) put('bar', { x: spot(u, -2.75)[0], y: y + 0.5, z: spot(u, -2.75)[1], sx: 1, sy: 0.08, sz: 1, rx: 1.3, ry: s.a, color: rand.pick(['#7a2418', '#3a363c', '#8a6a3c']) });
+      } else if (s.kind === 'forge') {
+        const [ax, az] = spot(0.6, 0.2);
+        put('barrel', { x: ax, y, z: az, sx: 0.8, sy: 0.65, sz: 0.8 });
+        put('box', { x: ax, y: y + 0.65, z: az, sx: 0.4, sy: 0.18, sz: 0.4, ry: s.a, color: '#2c2a2d' });
+        put('box', { x: ax, y: y + 0.82, z: az, sx: 1, sy: 0.2, sz: 0.32, ry: s.a, color: '#3a383c' });
+        for (let k = 0; k < 9; k++) put('box', { x: spot(-2 + rand.range(-0.7, 0.7), 2 + rand.range(-0.5, 0.5))[0], y: y + rand.range(0, 0.3), z: spot(-2, 2 + rand.range(-0.6, 0.6))[1], sx: 0.36, sy: 0.3, sz: 0.36, ry: rand() * 3, rx: rand(), color: '#1c1a1d' });
+        for (let k = 0; k < 7; k++) {
+          const [px, pz] = spot(-1 + k * 0.4, -2.6);
+          put('bar', { x: px, y: y + 1.5, z: pz, sx: 0.05, sy: rand.range(0.5, 1), sz: 0.05, color: '#6a6c72' });
+        }
+        put('barrel', { x: spot(2.5, 1.9)[0], y, z: spot(2.5, 1.9)[1], sx: 0.9, sy: 0.9, sz: 0.9 });
+      } else if (s.kind === 'hay') {
+        for (let k = 0; k < 16; k++) put('box', { x: spot(-2.4 + (k % 6) * 1.05, -1)[0], y: y + Math.floor(k / 6) * 0.62, z: spot(-2.4 + (k % 6) * 1.05, -1 + rand.range(-0.1, 0.1))[1], sx: 1, sy: 0.6, sz: 1.5, ry: s.a + rand.range(-0.06, 0.06), color: rand.pick(['#c4a65c', '#b89850', '#cdb26c']) });
+      } else if (s.kind === 'wood') {
+        for (let k = 0; k < 30; k++) {
+          const row = Math.floor(k / 8);
+          const u = -1.9 + (k % 8) * 0.5 + (row % 2) * 0.25;
+          const [a, b] = [spot(u, -1.6), spot(u, 0.6)];
+          put('bar', { ...between([a[0], y + 0.24 + row * 0.42, a[1]], [b[0], y + 0.24 + row * 0.42, b[1]], 0.46), color: rand.pick(['#6a543f', '#5c4836', '#7a624a']) });
+        }
+      } else if (s.kind === 'saddles') {
+        // Riding gear for dragons, wide as a horse is long, on trestles.
+        for (const u of [-2.2, 2.2]) {
+          for (const e of [-1, 1]) for (const f of [-0.5, 0.5]) put('bar', { ...between([spot(u + e, f)[0], y, spot(u + e, f)[1]], [spot(u + e * 0.8, 0)[0], y + 1.3, spot(u + e * 0.8, 0)[1]], 0.12), color: '#5a4433' });
+          const [p, q] = [spot(u - 1.2, 0), spot(u + 1.2, 0)];
+          put('bar', { ...between([p[0], y + 1.3, p[1]], [q[0], y + 1.3, q[1]], 0.9), color: '#5a3020' });
+          for (const e of [-0.95, 0.95]) put('bar', { x: spot(u + e, 0)[0], y: y + 1.4, z: spot(u + e, 0)[1], sx: 0.3, sy: 0.85, sz: 0.75, color: '#7a4028' });
+          for (const f of [-1, 1]) {
+            const line = rope([spot(u, f * 0.4)[0], y + 1.3, spot(u, f * 0.4)[1]], [spot(u + 0.5, f * 1.2)[0], y + 0.06, spot(u + 0.5, f * 1.2)[1]], 0.08, 4);
+            for (let k = 1; k < line.length; k++) put('bar', { ...between(line[k - 1], line[k], 0.07), color: '#3a2418' });
+          }
+        }
+      } else if (s.kind === 'cages') {
+        for (const u of [-1.8, 1.8]) {
+          const [px, pz] = spot(u, 0);
+          put('crate', { x: px, y, z: pz, sx: 2.6, sy: 0.25, sz: 2.2, ry: s.a });
+          put('crate', { x: px, y: y + 1.9, z: pz, sx: 2.6, sy: 0.18, sz: 2.2, ry: s.a });
+          for (let k = 0; k < 8; k++) for (const v of [-1, 1]) put('bar', { x: spot(u - 1.2 + k * 0.343, v)[0], y: y + 0.2, z: spot(u - 1.2 + k * 0.343, v)[1], sx: 0.07, sy: 1.75, sz: 0.07, color: '#3a383c' });
+        }
+      }
+      // Something always stands about.
+      for (let k = 0; k < 5; k++) {
+        const [px, pz] = spot(rand.range(-4.6, 4.6), (k % 2 ? 1 : -1) * rand.range(3.8, 5));
+        const size = rand.range(0.6, 1.1);
+        put(k % 2 ? 'crate' : 'barrel', { x: px, y, z: pz, sx: size, sy: size * 1.15, sz: size, ry: rand() * 3, color: rand.pick(['#ffffff', '#d8c8b8', '#b8a898']) });
+      }
+    });
+  }
+  for (const { x, z, a, w, d, h } of halls) {
+    near.add(x, G + 4, z, (put, rand) => {
+      const spot = (u, v) => [x + Math.cos(a) * u + Math.sin(a) * v, z - Math.sin(a) * u + Math.cos(a) * v];
+      // Dentils under the eaves, steps, barrels and firewood along the front.
+      for (const s of [-1, 1]) for (let u = -w / 2 + 0.6; u < w / 2; u += 1.5) put('block', { x: spot(u, s * (d / 2 + 0.15))[0], y: G + h - 1.5, z: spot(u, s * (d / 2 + 0.15))[1], sx: 0.5, sy: 0.8, sz: 0.5, ry: a, color: '#8b858d' });
+      for (let k = 0; k < 3; k++) put('block', { x: spot(0, d / 2 + 0.9 + k * 0.5)[0], y: G, z: spot(0, d / 2 + 0.9 + k * 0.5)[1], sx: 4.6 + k * 0.7, sy: 0.75 - k * 0.2, sz: 1.2, ry: a, color: '#8b858d' });
+      for (let k = 0; k < 18; k++) {
+        const [px, pz] = spot(w * 0.3 + (k % 6) * 0.34 - 0.9, d / 2 + 1.4);
+        const [qx, qz] = spot(w * 0.3 + (k % 6) * 0.34 - 0.9, d / 2 + 0.6);
+        put('bar', { ...between([px, floor + 0.17 + Math.floor(k / 6) * 0.3, pz], [qx, floor + 0.17 + Math.floor(k / 6) * 0.3, qz], 0.3), color: rand.pick(['#7a624a', '#6a543f', '#8a7054']) });
+      }
+      for (let k = 0; k < 4; k++) put('barrel', { x: spot(-w * 0.28 + k * 0.95, d / 2 + 1.3)[0], y: floor, z: spot(-w * 0.28 + k * 0.95, d / 2 + 1.3)[1], sx: 0.85, sy: rand.range(1, 1.25), sz: 0.85 });
     });
   }
 
   const flames = createFlames(THREE, kit, fires);
   const inner = { l: V.l + 7, w: V.w - 5 }; // reaches out from under the front arch
   return kit.finish({
+    peopleCount: people.count,
+    spots: spots.map(({ x, z, kind }) => ({ x: Math.round(x), z: Math.round(z), kind })),
     anchors: Object.fromEntries(['crown', 'dragon_court', 'ember_vault'].map((id) => [id, kit.anchor(layout, id)])),
     /** The vault is hollow: dragons walk in from the court. */
     interior(x, z) {
@@ -590,6 +847,7 @@ export function createModule(THREE, { layout, terrain, quality = 'medium', seed 
       if (!camera) return;
       forest.update(camera, time);
       near.update(camera);
+      people.update(dt, camera);
     },
   });
 }

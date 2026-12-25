@@ -45,6 +45,7 @@
     import { createSurface } from './surface.js';
     import { createEffects } from './effects.js';
     import { createGround } from './ground.js';
+    import { windOf } from '../kings-landing/shared/wind.js';
     import { createAtlas } from './atlas.js';
 
     const params = new URLSearchParams(location.search);
@@ -71,17 +72,19 @@
     const config = await loadJson('world.json');
     const { createWater, createSwell } = await loadModule(config.sea.water);
     // Sky and light belong to the world, so they survive when a region unloads.
+    const quality = params.get('quality') ?? 'extreme';
     const sky = config.atmosphere;
     const skyLayout = await loadJson(sky.base + sky.layout);
     const skyTerrain = (await loadModule(sky.base + sky.terrain)).createTerrainMath(skyLayout);
-    const atmosphere = (await loadModule(sky.base + sky.module)).createModule(THREE, { layout: skyLayout, terrain: skyTerrain, scene });
+    const atmosphere = (await loadModule(sky.base + sky.module)).createModule(THREE, { layout: skyLayout, terrain: skyTerrain, scene, quality });
     scene.add(atmosphere.group);
     atmosphere.setRenderer?.(renderer);
     const effects = createEffects(THREE, scene);
+    const breeze = windOf(THREE);
 
-    const world = await createWorld(THREE, { scene, config, loadJson, loadModule, quality: params.get('quality') ?? 'medium', onLoad: (region) => (region.surface = createSurface(THREE, renderer, region)) });
+    // low, medium, high or extreme: how much detail there is. The resolution follows by itself, see adapt().
+    const world = await createWorld(THREE, { scene, config, loadJson, loadModule, quality, onLoad: (region) => (region.surface = createSurface(THREE, renderer, region)) });
 
-    const quality = params.get('quality') ?? 'medium';
     const { land, map } = world;
     const ground = createGround(THREE, { scene, map, land, regions: world.regions, quality });
 
@@ -463,12 +466,25 @@
       placeSea(camera.position.x, camera.position.z);
       waves.place(camera.position.x, camera.position.z);
       atmosphere.update(dt, { camera, time: clock.elapsedTime });
-      if (flight) ground.update(dt, { camera, time: clock.elapsedTime });
+      if (flying) {
+        // Grass gives way to the dragon's body and to the wind of its wings.
+        const { state } = flight;
+        const clear = state.landed ? 0 : state.y - stand - world.floor(state.x, state.z, state.y);
+        const near = Math.max(0, 1 - clear / (wingspan * 0.7));
+        breeze.windBody.value.set(state.x, state.z, wingspan * (state.landed ? 0.3 : 0.55), near * (state.landed ? 0.75 : 0.45 + 0.4 * Math.max(0, Math.sin(clock.elapsedTime * 7))));
+      }
+      if (flight) ground.update(dt, { camera, time: clock.elapsedTime, bright: atmosphere.light?.() ?? 1 });
       world.update(dt, { camera, time: clock.elapsedTime });
       renderer.render(scene, camera);
       frames++;
     }
-    renderer.setAnimationLoop(() => frame(clock.getDelta()));
+    // 60 pictures a second are enough; on faster screens the time goes into detail instead.
+    let due = 0;
+    renderer.setAnimationLoop((now) => {
+      if (now < due - 3) return;
+      due = Math.max(due + 1000 / 60, now);
+      frame(clock.getDelta());
+    });
 
     $('go').onclick = start;
     $('go').textContent = 'Fly';

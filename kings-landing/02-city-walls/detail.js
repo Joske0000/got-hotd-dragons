@@ -2,7 +2,7 @@
 // timber hoardings, flags and the watch on the walkway. Empty when the camera is far away.
 import { createNear } from '../shared/near.js';
 
-export function createWallDetail(THREE, kit, { walls, towers, gates, height, thickness, terrain, seed }) {
+export function createWallDetail(THREE, kit, { walls, towers, gates, height, thickness, terrain, quality, seed }) {
   const leafMap = kit.texture(256, 256, (ctx, w, h) => {
     ctx.clearRect(0, 0, w, h);
     let n = 991;
@@ -40,6 +40,7 @@ export function createWallDetail(THREE, kit, { walls, towers, gates, height, thi
   ]);
   const plainColor = kit.material({ color: 0xffffff });
   const near = createNear(THREE, kit, {
+    quality,
     radius: 190,
     seed,
     pools: {

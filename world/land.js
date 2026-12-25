@@ -4,6 +4,7 @@
 // terrain counts, and round it the two blend into each other. A terrain with a `join` function is different: it is
 // handed the natural height of the land there and only adds to it, so it needs no seam at all.
 import { createRandom } from '../kings-landing/shared/kit.js';
+import { TREE } from '../kings-landing/shared/species.js';
 
 const KM = 1000;
 const CELL = 300; // metres between the points of the coarse fields
@@ -203,6 +204,23 @@ export function createLand(map, seats = []) {
     return best;
   }
 
+  /**
+   * Sand in the dry south: long dunes across the wind with a gentle side to the west and a steep one to the east,
+   * smaller ones on their backs, and hollows between.
+   */
+  function dunes(x, z) {
+    const run = x * 0.93 - z * 0.37;
+    const wide = x * 0.37 + z * 0.93;
+    const wave = (size, bend, seed) => {
+      const at = (run + noise(wide / (size * 2.2) + seed, run / (size * 5)) * size * bend) / size;
+      const t = at - Math.floor(at);
+      // The crest is sharp, the hollow is round.
+      return t < 0.74 ? smooth(0, 0.98, t) / smooth(0, 0.98, 0.74) : (1 - (t - 0.74) / 0.26) ** 1.5;
+    };
+    const tall = 0.35 + 0.65 * smooth(-0.35, 0.4, noise(x / 1900 + 9, z / 1900));
+    return tall * (27 * wave(430, 0.95, 3) * (0.55 + 0.45 * noise(wide / 520, run / 900) + 0.25) + 4.5 * wave(96, 0.8, 17)) * 0.9;
+  }
+
   /** The open land, before building sites and regions are set into it. */
   function shape(x, z, wild) {
     const bend = 0.12 + 0.88 * wild;
@@ -215,8 +233,7 @@ export function createLand(map, seats = []) {
     const rolling = (30 + 45 * smooth(-0.3, 0.6, noise(x / 9000, z / 9000 + 40))) * (layers(x / 2300, z / 2300, 5) + 0.5) * smooth(60, 1700, inland);
     let h = 3 * smooth(0, 60, inland) + 7 * smooth(60, 900, inland) + 16 * smooth(800, 7000, inland) + cliff + rolling * (0.12 + 0.88 * wild);
     if (mountain > 1) h += mountain * smooth(100, 2600, inland) * (0.22 + 0.95 * ridges(x / 3600, z / 3600));
-    // Dunes in the dry south.
-    if (field[3] > 0.05) h += field[3] * smooth(200, 1200, inland) * 16 * (1 - Math.abs(noise(x / 420 + noise(x / 900, z / 900), z / 1100))) ** 2;
+    if (field[3] > 0.05) h += field[3] * smooth(200, 1200, inland) * dunes(x, z);
     for (const { at, width_km, height, crater } of map.volcanoes) {
       const d = Math.hypot(wx - at[0] * KM, wz - at[1] * KM);
       if (d > width_km * KM) continue;
@@ -320,47 +337,175 @@ export function createLand(map, seats = []) {
     for (const { at, width_km } of map.volcanoes) blend(out, TONES.ash, 1 - smooth(0.7, 1.15, Math.hypot(x - at[0] * KM, z - at[1] * KM) / (width_km * KM)));
     blend(out, TONES.beach, smooth(4.5, 2.2, h + patch * 2) * (1 - wet));
     blend(out, TONES.bed, smooth(0.5, -5, h));
+    out.sand = dry;
     out.snow = smooth(0.215, 0.12, warm + patch * 0.09) * smooth(1, 5, h);
     host?.terrain.paint?.(x - host.origin[0], z - host.origin[1], h, out);
     return out;
   }
 
-  const spot = { r: 0, g: 0, b: 0, snow: 0, wood: 0, farm: 0 };
+  const spot = { r: 0, g: 0, b: 0, snow: 0, sand: 0, wood: 0, farm: 0 };
   const treeDice = (a, b, k) => {
     const v = Math.sin(a * 127.1 + b * 311.7 + k * 74.7 + map.seed) * 43758.5453;
     return v - Math.floor(v);
   };
+  /** Which tree stands at a point, by climate, by height, by water and by the mood of the wood. */
+  function treeKind(x, z, h, warm, pick, wet) {
+    const mood = noise(x / 900 + 21, z / 900 + 4) + 0.35 * noise(x / 230, z / 230 + 33);
+    const T = TREE;
+    if (wet) return warm > 0.72 ? T.palm : warm > 0.3 ? (pick < 0.7 ? T.willow : T.birch) : T.birch;
+    if (warm < 0.2) return pick < 0.86 ? T.fir : pick < 0.95 ? T.snag : T.birch;
+    if (warm < 0.36) return mood > 0.25 ? (pick < 0.66 ? T.birch : T.fir) : pick < 0.74 ? T.fir : pick < 0.88 ? T.pine : pick < 0.97 ? T.birch : T.snag;
+    if (warm > 0.8) return pick < 0.72 ? T.acacia : pick < 0.88 ? T.palm : T.snag;
+    if (warm > 0.66) return mood > 0.1 ? (pick < 0.55 ? T.pine : pick < 0.9 ? T.cypress : T.acacia) : pick < 0.4 ? T.cypress : pick < 0.75 ? T.acacia : T.oak;
+    if (h > 330) return pick < 0.68 ? T.fir : pick < 0.92 ? T.pine : T.birch;
+    if (mood > 0.34) return pick < 0.72 ? T.beech : pick < 0.86 ? T.maple : T.oak;
+    if (mood > 0.02) return pick < 0.66 ? T.oak : pick < 0.8 ? T.beech : pick < 0.93 ? T.birch : T.maple;
+    if (mood > -0.3) return pick < 0.55 ? T.birch : pick < 0.82 ? T.oak : pick < 0.88 ? T.maple : T.pine;
+    return pick < 0.5 ? T.pine : pick < 0.8 ? T.fir : T.birch;
+  }
   /**
-   * Trees of the square from (x0, z0), `size` metres wide: seven numbers each, x, y, z, kind, size, turn, tint.
-   * Kinds are those of kings-landing/shared/plants.js.
+   * Trees of the square from (x0, z0), `size` metres wide: eight numbers each, x, y, z, kind, size, turn, tint,
+   * snow. Kinds are those of kings-landing/shared/species.js.
    */
-  function trees(x0, z0, size, step = 24) {
+  function trees(x0, z0, size, step = 15) {
     const list = [];
     const count = Math.round(size / step);
     const [ox, oz] = [Math.round(x0 / step), Math.round(z0 / step)];
     for (let i = ox; i < ox + count; i++) {
       for (let j = oz; j < oz + count; j++) {
+        const dice = treeDice(i, j, 3);
+        if (dice > 0.95) continue;
         const x = (i + treeDice(i, j, 1)) * step;
         const z = (j + treeDice(i, j, 2)) * step;
         findSeat(x, z);
         const host = guest();
         if (seatAt.distance < 60 && !host) continue;
         if (host?.terrain.bare?.(x - host.origin[0], z - host.origin[1]) > 0.2) continue;
+        // Woods are thick; the open land has single trees and copses, the sand next to none.
+        const copse = smooth(0.3, 0.52, noise(x / 210 + 50, z / 210)) * 0.32;
+        const most = Math.max(0.95, copse);
+        if (dice > most) continue;
         const h = getHeight(x, z);
-        if (h < 3.5 || h > 1100) continue;
+        if (h < 2.6 || h > 1100) continue;
         describe(x, z, h, spot);
         const warm = warmth(x, z, h);
-        const chance = Math.max(spot.wood * 0.95, 0.035 * (1 - spot.snow) * smooth(0.98, 0.7, warm));
-        if (treeDice(i, j, 3) > chance) continue;
+        const wet = h < 16 && (toRiver(x, z) < 70 || marsh(x, z) > 0.5);
+        const oasis = spot.sand > 0.4 ? smooth(0.52, 0.62, noise(x / 640 + 8, z / 640)) * 0.6 : 0;
+        const open = (0.013 + copse * smooth(0.12, 0.2, warm)) * (1 - 0.7 * spot.snow) * (1 - 0.93 * spot.sand) * (1 - 0.75 * spot.farm);
+        if (dice > Math.max(spot.wood * 0.95, open, wet ? 0.2 * (1 - spot.snow) : 0, oasis)) continue;
         if (Math.hypot(getHeight(x + 6, z) - h, getHeight(x, z + 6) - h) > 5) continue;
         if (sites.some((s) => Math.hypot(x - s.x, z - s.z) < s.radius)) continue;
-        const pick = treeDice(i, j, 4);
-        const kind = warm < 0.36 ? (pick < 0.85 ? 5 : 3) : warm > 0.7 ? (pick < 0.5 ? 1 : 2) : h > 330 ? (pick < 0.75 ? 5 : 2) : pick < 0.62 ? 0 : pick < 0.84 ? 3 : pick < 0.93 ? 5 : 2;
-        list.push(x, h - 0.4, z, kind, (0.9 + 0.6 * treeDice(i, j, 5)) * (spot.wood > 0.4 ? 1.7 : 1.1), treeDice(i, j, 6) * 6.28, 0.78 + 0.4 * treeDice(i, j, 7));
+        const kind = oasis > 0.05 ? (treeDice(i, j, 4) < 0.85 ? TREE.palm : TREE.acacia) : treeKind(x, z, h, warm, treeDice(i, j, 4), wet);
+        // Trees that have to share the light grow taller; close to the tree line they stay small.
+        const grown = (0.72 + 0.62 * treeDice(i, j, 5)) * (spot.wood > 0.4 ? 1.45 : 1.15) * (1 - 0.4 * smooth(650, 1100, h));
+        list.push(x, h - 0.12, z, kind, grown, treeDice(i, j, 6) * 6.28, 0.78 + 0.4 * treeDice(i, j, 7), spot.snow > 0.3 ? smooth(0.3, 0.8, spot.snow) : 0);
       }
     }
     return Float32Array.from(list);
   }
 
-  return { getHeight, describe, warmth, trees, sites, half: HALF, isWater: (x, z) => getHeight(x, z) < 0 };
+  /**
+   * What covers the ground at a point: { y, color, height, dense, plume, flowers, bush, fern, scrub, snow, sand,
+   * warm, slope } as createMeadow() of kings-landing/shared/plants.js wants it. False on water, rock and building
+   * sites of regions.
+   */
+  const soil = { r: 0, g: 0, b: 0, snow: 0, sand: 0, wood: 0, farm: 0 };
+  function growth(x, z, out) {
+    findSeat(x, z);
+    const host = guest();
+    if (seatAt.distance === 0 && !host) return false;
+    if (host?.terrain.bare?.(x - host.origin[0], z - host.origin[1]) > 0.35) return false;
+    const h = getHeight(x, z);
+    if (h < 1.6 || h > 1400) return false;
+    const slope = Math.hypot(getHeight(x + 2, z) - h, getHeight(x, z + 2) - h) / 2;
+    if (slope > 0.62) return false;
+    describe(x, z, h, soil);
+    const warm = warmth(x, z, h);
+    const { snow, sand, wood, farm } = soil;
+    const patch = noise(x / 34, z / 34 + 7);
+    const broad = noise(x / 260 + 3, z / 260);
+    out.y = h;
+    out.slope = slope;
+    out.snow = snow;
+    out.sand = sand;
+    out.warm = warm;
+    out.wood = wood;
+    out.farm = farm;
+    out.r = soil.r * 0.95;
+    out.g = soil.g;
+    out.b = soil.b * 0.85;
+    out.dense = 1;
+    out.plume = 0;
+    out.height = 0.95 + 0.35 * patch + 0.3 * broad;
+    out.flowers = 0.05 + smooth(-0.05, 0.4, patch + 0.35 * broad) * 0.6;
+    out.bush = 0.006;
+    out.fern = 0;
+    out.scrub = 0;
+    // Tall grass with silver plumes on the warmer open land.
+    const tall = smooth(0.02, 0.3, broad + 0.25 * patch) * smooth(0.34, 0.45, warm) * (1 - farm * 0.8);
+    out.height += tall * 0.75;
+    out.plume = tall * 0.42;
+    if (farm > 0.3) {
+      out.height = mix(out.height, 0.95, farm);
+      out.flowers *= 0.4;
+    }
+    if (wood > 0.05) {
+      out.height = mix(out.height, 0.55 + 0.25 * patch, wood);
+      out.dense = mix(1, 0.85, wood);
+      out.r = mix(out.r, 0.12, wood * 0.75);
+      out.g = mix(out.g, 0.155, wood * 0.75);
+      out.b = mix(out.b, 0.04, wood * 0.75);
+      out.plume *= 1 - wood;
+      out.flowers = mix(out.flowers, 0.06, wood);
+      out.bush = mix(out.bush, 0.05, wood);
+      out.fern = wood * (0.1 + 0.3 * smooth(-0.2, 0.4, patch));
+    }
+    if (warm > 0.62) {
+      out.scrub = smooth(0.62, 0.8, warm) * 0.05;
+      out.flowers *= 1 - smooth(0.62, 0.78, warm);
+    }
+    if (warm < 0.32) {
+      const cold = smooth(0.32, 0.2, warm);
+      out.height *= 1 - 0.45 * cold;
+      out.plume *= 1 - cold;
+      out.flowers *= 1 - 0.7 * cold;
+      out.scrub = Math.max(out.scrub, 0.045 * cold * smooth(0, 0.5, patch));
+    }
+    if (h < 5) {
+      const bank = smooth(5, 3, h) * (1 - sand);
+      // Reeds in fresh water, marram grass on the beach.
+      const fresh = toRiver(x, z) < 90 || marsh(x, z) > 0.3;
+      out.height = mix(out.height, fresh ? 2.3 : 1.15, bank);
+      out.plume = mix(out.plume, fresh ? 0.3 : 0.12, bank);
+      out.flowers *= 1 - bank;
+      if (!fresh) out.dense *= 1 - bank * (0.55 + 0.45 * smooth(0.1, -0.2, patch)) * smooth(1, 4.5, 5.5 - h);
+    }
+    // Snow and sand leave only tufts in sheltered patches.
+    if (snow > 0.15) {
+      const buried = smooth(0.15, 0.6, snow);
+      out.dense *= mix(1, 0.1 * smooth(0.1, 0.45, patch), buried);
+      out.height *= 1 - 0.35 * buried;
+      out.flowers *= 1 - buried;
+      out.fern *= 1 - buried;
+      out.bush *= 1 - buried * 0.6;
+      out.scrub *= 1 - buried * 0.45;
+      out.r = mix(out.r, 0.4, buried * 0.7);
+      out.g = mix(out.g, 0.34, buried * 0.7);
+      out.b = mix(out.b, 0.2, buried * 0.7);
+    }
+    if (sand > 0.05) {
+      out.dense *= mix(1, 0.34 * smooth(0.22, 0.5, patch), smooth(0.05, 0.6, sand));
+      out.height *= 1 - 0.2 * sand;
+      out.plume *= 1 - sand;
+      out.flowers *= 1 - sand;
+      out.bush *= 1 - sand;
+      out.scrub = mix(out.scrub, 0.03 + 0.08 * smooth(0, 0.5, patch), sand) * (1 - smooth(0.2, 0.4, slope));
+      out.r = mix(out.r, 0.36, sand * 0.8);
+      out.g = mix(out.g, 0.31, sand * 0.8);
+      out.b = mix(out.b, 0.13, sand * 0.8);
+    }
+    return true;
+  }
+
+  return { getHeight, describe, warmth, trees, growth, toRiver, sites, half: HALF, isWater: (x, z) => getHeight(x, z) < 0 };
 }

@@ -1,7 +1,7 @@
 import { createKit, createRandom, insidePolygon, walk } from '../shared/kit.js';
 import { createWallDetail } from './detail.js';
 
-export function createModule(THREE, { layout, terrain, gatesOpen = true, seed = 129 } = {}) {
+export function createModule(THREE, { layout, terrain, gatesOpen = true, quality = 'medium', seed = 129 } = {}) {
   const kit = createKit(THREE, 'city-walls');
   const random = createRandom(seed);
   const { height, thickness, tower_height: towerHeight, tower_spacing: spacing, segments, gates } = layout.walls;
@@ -205,7 +205,7 @@ export function createModule(THREE, { layout, terrain, gatesOpen = true, seed = 
   };
   swing();
 
-  const detail = createWallDetail(THREE, kit, { walls: wallItems, towers: towerItems, gates: gateItems, height, thickness, terrain, seed });
+  const detail = createWallDetail(THREE, kit, { walls: wallItems, towers: towerItems, gates: gateItems, height, thickness, terrain, quality, seed });
 
   return kit.finish({
     update(dt, { camera } = {}) {

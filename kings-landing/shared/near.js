@@ -1,4 +1,5 @@
 import { createRandom } from './kit.js';
+import { createPools } from './pools.js';
 
 // A bar from point a to point b, for shapes whose origin is at the base (kit.box, kit.cylinder).
 export function between(a, b, thickness = 0.1) {
@@ -16,19 +17,17 @@ export function rope(a, b, sag, pieces = 8) {
 }
 
 // Detail that exists only around the camera. Register items once; each is a function that puts small parts
-// into shared pools. Pools are refilled, nearest item first, when the view has moved. Empty pools do not draw.
+// into shared pools. Pools are refilled, nearest item first, when the view has moved: a little per frame, so that
+// moving about never stalls. Higher quality reaches further. Empty pools do not draw.
 //   pools: { name: { geometry, material, capacity, shadow } }
-export function createNear(THREE, kit, { pools: definitions, radius = 130, seed = 1 }) {
+export function createNear(THREE, kit, { pools: definitions, radius: base = 130, seed = 1, quality = 'medium' }) {
+  const reach = { low: 0.7, medium: 1, high: 1.2, extreme: 1.45 }[quality] ?? 1;
+  const radius = base * reach;
+  const { pool, start, step, busy } = createPools(THREE, kit);
   const pools = {};
   for (const [name, { geometry, material, capacity, shadow = false }] of Object.entries(definitions)) {
-    const mesh = new THREE.InstancedMesh(geometry, material, capacity);
-    mesh.setColorAt(0, new THREE.Color('#ffffff'));
-    mesh.count = 0;
-    mesh.frustumCulled = false;
-    mesh.castShadow = shadow;
-    mesh.receiveShadow = true;
-    kit.group.add(mesh);
-    pools[name] = mesh;
+    pools[name] = pool(geometry, material, Math.ceil(capacity * Math.max(1, reach * reach)), shadow);
+    pools[name].mesh.userData.soft = false;
   }
 
   const items = [];
@@ -36,14 +35,20 @@ export function createNear(THREE, kit, { pools: definitions, radius = 130, seed 
   dummy.rotation.order = 'YXZ';
   const tint = new THREE.Color();
   function put(name, { x, y, z, sx = 1, sy = 1, sz = 1, rx = 0, ry = 0, rz = 0, color = '#ffffff' }) {
-    const mesh = pools[name];
-    if (mesh.count >= mesh.instanceMatrix.count) return;
+    const to = pools[name];
+    if (to.count >= to.capacity) return;
     dummy.position.set(x, y, z);
     dummy.rotation.set(rx, ry, rz);
     dummy.scale.set(sx, sy, sz);
     dummy.updateMatrix();
-    mesh.setMatrixAt(mesh.count, dummy.matrix);
-    mesh.setColorAt(mesh.count++, tint.set(color));
+    dummy.matrix.toArray(to.matrix, to.count * 16);
+    tint.set(color).toArray(to.color, to.count++ * 3);
+  }
+  function* fill(chosen) {
+    for (const [, item] of chosen) {
+      item.build(put, createRandom(item.seed));
+      yield;
+    }
   }
 
   const forward = new THREE.Vector3();
@@ -57,7 +62,9 @@ export function createNear(THREE, kit, { pools: definitions, radius = 130, seed 
       if (!camera) return;
       camera.getWorldDirection(forward);
       centre.copy(camera.position).addScaledVector(forward, radius * 0.45);
-      if (centre.distanceTo(last) < radius * 0.09) return;
+      const moved = centre.distanceTo(last);
+      if (busy() && moved < radius) return step(1.2);
+      if (moved < base * 0.09) return;
       last.copy(centre);
       const chosen = [];
       for (const item of items) {
@@ -66,10 +73,8 @@ export function createNear(THREE, kit, { pools: definitions, radius = 130, seed 
       }
       if (!chosen.length && !filled) return;
       filled = chosen.length > 0;
-      for (const mesh of Object.values(pools)) mesh.count = 0;
       chosen.sort((a, b) => a[0] - b[0]);
-      for (const [, item] of chosen) item.build(put, createRandom(item.seed));
-      for (const mesh of Object.values(pools)) mesh.instanceMatrix.needsUpdate = mesh.instanceColor.needsUpdate = true;
+      start(fill(chosen), { now: moved > radius });
     },
   };
 }

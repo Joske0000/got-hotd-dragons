@@ -1,5 +1,6 @@
 // Works out pieces of the shared land away from the page, so flying never stalls: ground tiles, trees, the maps
 // of the distance to the coast that the sea needs, and the picture for the world map.
+import { packSoil } from '../kings-landing/shared/grass.js';
 import { createLand } from './land.js';
 
 let land = null;
@@ -34,7 +35,7 @@ const jobs = {
         normal.set([-gx / length, 1 / length, -gz / length], k * 3);
         land.describe(x + i * step, z + j * step, y, spot);
         color.set([spot.r, spot.g, spot.b], k * 3);
-        grow.set([spot.snow * 255, spot.wood * 255, spot.farm * 255, 255], k * 4);
+        grow.set([spot.snow * 255, spot.wood * 255, spot.farm * 255, spot.sand * 255], k * 4);
         // The height this point has on the next coarser grid; the shader slides between the two.
         low[k] = i % 2 && j % 2 ? (h(i + 1, j - 1) + h(i - 1, j + 1)) / 2 : i % 2 ? (h(i - 1, j) + h(i + 1, j)) / 2 : j % 2 ? (h(i, j - 1) + h(i, j + 1)) / 2 : y;
       }
@@ -56,6 +57,21 @@ const jobs = {
   trees({ x, z, size }) {
     const list = land.trees(x, z, size);
     return [{ list }, [list]];
+  },
+
+  /** The maps of the grass for a square of `count` × `count` points; see kings-landing/shared/grass.js. */
+  turf({ x, z, count, step }) {
+    const soil = new Float32Array(count * count * 4);
+    const tone = new Uint8Array(count * count * 4);
+    const spot = {};
+    for (let j = 0, n = 0; j < count; j++) {
+      for (let i = 0; i < count; i++, n += 4) {
+        const grows = land.growth(x + (i + 0.5) * step, z + (j + 0.5) * step, spot);
+        spot.color = spot;
+        packSoil(soil, tone, n, grows ? spot : null, land.getHeight(x + i * step, z + j * step));
+      }
+    }
+    return [{ soil, tone }, [soil, tone]];
   },
 
   /** Metres to the nearest shore, positive on water, for `count` × `count` points; `open` adds how wide the water is. */

@@ -12,7 +12,7 @@ const FACADES = Object.fromEntries(Object.entries(LAYOUTS).map(([name, { columns
 const facadeOf = (volume, index) => FACADES[SKINS[volume.skin][index % 2]];
 
 export function createDetail(THREE, kit, terrain, volumes, { quality = 'medium', seed = 129, sprig, leaves }) {
-  const radius = { low: 75, medium: 125, high: 175 }[quality] ?? 125;
+  const radius = { low: 75, medium: 125, high: 175, extreme: 210 }[quality] ?? 125;
 
   // ---------- Parts ----------
   // A box without its back face: everything here is stuck onto a wall.
