@@ -1,21 +1,21 @@
 # Vermithor — *The Bronze Fury*
 
-> **Serijal:** House of the Dragon | **Frakcija:** The Blacks | **Kategorija veličine:** Gargantuan (Tier 1 - Ancient Heavyweight)  
-> **Jahači:** King Jaehaerys I Targaryen, Hugh Hammer  
+> **Series:** House of the Dragon | **Faction:** The Blacks | **Size category:** Gargantuan (Tier 1 - Ancient Heavyweight)  
+> **Riders:** King Jaehaerys I Targaryen, Hugh Hammer  
 > **Status:** Active in HotD (Black Faction)  
 > **Wiki izvor:** https://gameofthrones.fandom.com/wiki/Vermithor  
-> **Three.js build prompt za lokalni model:** [build-prompt.md](./build-prompt.md)
+> **Three.js build prompt for a local model:** [build-prompt.md](./build-prompt.md)
 
 ---
 
 ## 1. Dimenzije i Three.js skala (`1 unit = 1 m`)
 
-| Parametar | Metrički (Three.js) | Imperijalni |
+| Parameter | Metric (Three.js) | Imperial |
 | :--- | :--- | :--- |
-| **Duljina (njuška → rep)** | **78.0 m** | ~256 ft |
-| **Raspon krila (wingspan)** | **130.0 m** | ~427 ft |
-| **Visina u stajanju** | **21.5 m** | ~71 ft |
-| **Duljina lubanje** | **7.0 m** | ~23 ft |
+| **Length (snout → tail)** | **78.0 m** | ~256 ft |
+| **Wingspan** | **130.0 m** | ~427 ft |
+| **Standing height** | **21.5 m** | ~71 ft |
+| **Skull length** | **7.0 m** | ~23 ft |
 | **Procijenjena masa** | **~185 t** | ~407,851 lb |
 | **Bounding Box (`[W, H, L]`)** | `[130.0, 21.5, 78.0]` | — |
 
@@ -23,32 +23,32 @@
 
 ---
 
-## 2. Anatomija, boje i PBR materijali
+## 2. Anatomy, colours and PBR materials
 
 - **Tip lubanje (HotD / GoT klasifikacija):** Dinosaur / Armored Theropod
-- **Građa tijela:** Powerfully proportioned, broad-shouldered, prime-condition heavyweight war dragon—less sagging than Vhagar, pure dense muscle.
-- **Glava i rogovi:** Massive armored dinosaur skull with sweeping heavy brow ridges, jagged jaw-spikes, and prominent chin beard-like osteoderms.
-- **Vrat i rep:** Thick heavily plated neck with a strong dorsal ridge; muscular whip-like tail.
-- **Krila:** Immense, intact, leathery tan-bronze wings built for sustained high-power flight.
-- **Posebne značajke:** Internal furnace glow visible in his throat before breathing fire (iconic Dragonmont cavern reveal); metallic bronze sheen.
+- **Body build:** Powerfully proportioned, broad-shouldered, prime-condition heavyweight war dragon—less sagging than Vhagar, pure dense muscle.
+- **Head and horns:** Massive armored dinosaur skull with sweeping heavy brow ridges, jagged jaw-spikes, and prominent chin beard-like osteoderms.
+- **Neck and tail:** Thick heavily plated neck with a strong dorsal ridge; muscular whip-like tail.
+- **Wings:** Immense, intact, leathery tan-bronze wings built for sustained high-power flight.
+- **Special features:** Internal furnace glow visible in his throat before breathing fire (iconic Dragonmont cavern reveal); metallic bronze sheen.
 
-### Paleta boja (za teksture i Three.js shadere)
+### Colour palette (for textures and Three.js shaders)
 
 | Element | Opis | HEX |
 | :--- | :--- | :--- |
-| Primarne ljuske | Burnished Metallic Bronze & Deep Umber | `#7A5230` |
-| Sekundarni akcenti | Tarnished Tan-Gold & Charcoal Underbelly | `#A67C52` |
-| Membrana krila | Leathery Warm Tan-Bronze | `#6E4F37` |
-| Oči | Fierce Molten Amber | `#E89825` |
-| Vatra (emissive) | Roaring furnace-gold and searing bronze-orange | `#FF8C1A` |
+| Primary scales | Burnished Metallic Bronze & Deep Umber | `#7A5230` |
+| Secondary accents | Tarnished Tan-Gold & Charcoal Underbelly | `#A67C52` |
+| Wing membrane | Leathery Warm Tan-Bronze | `#6E4F37` |
+| Eyes | Fierce Molten Amber | `#E89825` |
+| Fire (emissive) | Roaring furnace-gold and searing bronze-orange | `#FF8C1A` |
 
-- **Preporučeni PBR parametri:** `roughness: 0.58`, `metalness: 0.32`
+- **Recommended PBR parameters:** `roughness: 0.58`, `metalness: 0.32`
 
 ---
 
-## 3. Borbeni profil (za buduće video okršaje)
+## 3. Combat profile (for future video battles)
 
-| Brzina | Agilnost | Oklop | Vatrena moć | Iskustvo |
+| Speed | Agility | Armour | Firepower | Experience |
 | :---: | :---: | :---: | :---: | :---: |
 | **6/10** | **5/10** | **9.5/10** | **9.5/10** | **9/10** |
 

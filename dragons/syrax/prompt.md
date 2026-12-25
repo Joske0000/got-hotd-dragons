@@ -1,21 +1,21 @@
 # Syrax — *The Golden Queen's Mount*
 
-> **Serijal:** House of the Dragon | **Frakcija:** The Blacks | **Kategorija veličine:** Medium (Tier 3 - Well-Fed Royal Adult)  
-> **Jahači:** Queen Rhaenyra Targaryen  
+> **Series:** House of the Dragon | **Faction:** The Blacks | **Size category:** Medium (Tier 3 - Well-Fed Royal Adult)  
+> **Riders:** Queen Rhaenyra Targaryen  
 > **Status:** Active in HotD (Black Faction)  
 > **Wiki izvor:** https://gameofthrones.fandom.com/wiki/Syrax  
-> **Three.js build prompt za lokalni model:** [build-prompt.md](./build-prompt.md)
+> **Three.js build prompt for a local model:** [build-prompt.md](./build-prompt.md)
 
 ---
 
 ## 1. Dimenzije i Three.js skala (`1 unit = 1 m`)
 
-| Parametar | Metrički (Three.js) | Imperijalni |
+| Parameter | Metric (Three.js) | Imperial |
 | :--- | :--- | :--- |
-| **Duljina (njuška → rep)** | **38.0 m** | ~125 ft |
-| **Raspon krila (wingspan)** | **62.0 m** | ~203 ft |
-| **Visina u stajanju** | **11.0 m** | ~36 ft |
-| **Duljina lubanje** | **3.6 m** | ~12 ft |
+| **Length (snout → tail)** | **38.0 m** | ~125 ft |
+| **Wingspan** | **62.0 m** | ~203 ft |
+| **Standing height** | **11.0 m** | ~36 ft |
+| **Skull length** | **3.6 m** | ~12 ft |
 | **Procijenjena masa** | **~48 t** | ~105,821 lb |
 | **Bounding Box (`[W, H, L]`)** | `[62.0, 11.0, 38.0]` | — |
 
@@ -23,32 +23,32 @@
 
 ---
 
-## 2. Anatomija, boje i PBR materijali
+## 2. Anatomy, colours and PBR materials
 
 - **Tip lubanje (HotD / GoT klasifikacija):** Horse / Equine-Sleek
-- **Građa tijela:** Smooth, rounded, heavily built royal dragon; fewer jagged battle scars than war dragons.
-- **Glava i rogovi:** Signature smooth horse-like skull with a gentle snout bridge, small swept-back ear-like horns, and prominent jaw ridges.
-- **Vrat i rep:** Graceful, sleek, golden-scaled neck; smooth tapered tail with subtle dorsal crest.
-- **Krila:** Clean, broad golden-amber wings; fitted with an ornate royal Valyrian saddle.
-- **Posebne značajke:** Iconic equine skull blueprint; distinctive heart-shaped/shield-like chest scales; deeply bonded to Rhaenyra.
+- **Body build:** Smooth, rounded, heavily built royal dragon; fewer jagged battle scars than war dragons.
+- **Head and horns:** Signature smooth horse-like skull with a gentle snout bridge, small swept-back ear-like horns, and prominent jaw ridges.
+- **Neck and tail:** Graceful, sleek, golden-scaled neck; smooth tapered tail with subtle dorsal crest.
+- **Wings:** Clean, broad golden-amber wings; fitted with an ornate royal Valyrian saddle.
+- **Special features:** Iconic equine skull blueprint; distinctive heart-shaped/shield-like chest scales; deeply bonded to Rhaenyra.
 
-### Paleta boja (za teksture i Three.js shadere)
+### Colour palette (for textures and Three.js shaders)
 
 | Element | Opis | HEX |
 | :--- | :--- | :--- |
-| Primarne ljuske | Warm Mustard-Gold & Rich Yellow | `#C89D3C` |
-| Sekundarni akcenti | Pale Cream-Gold & Soft Ochre | `#E2C374` |
-| Membrana krila | Warm Translucent Amber-Yellow | `#B88C34` |
-| Oči | Expressive Warm Amber | `#E5A020` |
-| Vatra (emissive) | Bright golden-orange fire | `#FF8811` |
+| Primary scales | Warm Mustard-Gold & Rich Yellow | `#C89D3C` |
+| Secondary accents | Pale Cream-Gold & Soft Ochre | `#E2C374` |
+| Wing membrane | Warm Translucent Amber-Yellow | `#B88C34` |
+| Eyes | Expressive Warm Amber | `#E5A020` |
+| Fire (emissive) | Bright golden-orange fire | `#FF8811` |
 
-- **Preporučeni PBR parametri:** `roughness: 0.45`, `metalness: 0.28`
+- **Recommended PBR parameters:** `roughness: 0.45`, `metalness: 0.28`
 
 ---
 
-## 3. Borbeni profil (za buduće video okršaje)
+## 3. Combat profile (for future video battles)
 
-| Brzina | Agilnost | Oklop | Vatrena moć | Iskustvo |
+| Speed | Agility | Armour | Firepower | Experience |
 | :---: | :---: | :---: | :---: | :---: |
 | **7.5/10** | **7.5/10** | **6.5/10** | **7.5/10** | **5/10** |
 

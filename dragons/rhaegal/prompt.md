@@ -1,21 +1,21 @@
 # Rhaegal — *The Green Dragon*
 
-> **Serijal:** Game of Thrones | **Frakcija:** House Targaryen / North | **Kategorija veličine:** Medium (Tier 3 - Mature GoT Dragon)  
-> **Jahači:** Jon Snow (Aegon Targaryen)  
+> **Series:** Game of Thrones | **Faction:** House Targaryen / North | **Size category:** Medium (Tier 3 - Mature GoT Dragon)  
+> **Riders:** Jon Snow (Aegon Targaryen)  
 > **Status:** Killed by Iron Fleet scorpions (GoT S8)  
 > **Wiki izvor:** https://gameofthrones.fandom.com/wiki/Rhaegal  
-> **Three.js build prompt za lokalni model:** [build-prompt.md](./build-prompt.md)
+> **Three.js build prompt for a local model:** [build-prompt.md](./build-prompt.md)
 
 ---
 
 ## 1. Dimenzije i Three.js skala (`1 unit = 1 m`)
 
-| Parametar | Metrički (Three.js) | Imperijalni |
+| Parameter | Metric (Three.js) | Imperial |
 | :--- | :--- | :--- |
-| **Duljina (njuška → rep)** | **36.0 m** | ~118 ft |
-| **Raspon krila (wingspan)** | **55.0 m** | ~180 ft |
-| **Visina u stajanju** | **10.5 m** | ~34 ft |
-| **Duljina lubanje** | **3.6 m** | ~12 ft |
+| **Length (snout → tail)** | **36.0 m** | ~118 ft |
+| **Wingspan** | **55.0 m** | ~180 ft |
+| **Standing height** | **10.5 m** | ~34 ft |
+| **Skull length** | **3.6 m** | ~12 ft |
 | **Procijenjena masa** | **~42 t** | ~92,593 lb |
 | **Bounding Box (`[W, H, L]`)** | `[55.0, 10.5, 36.0]` | — |
 
@@ -23,32 +23,32 @@
 
 ---
 
-## 2. Anatomija, boje i PBR materijali
+## 2. Anatomy, colours and PBR materials
 
 - **Tip lubanje (HotD / GoT klasifikacija):** Classic Valyrian (Pixomondo GoT Blueprint)
-- **Građa tijela:** Athletic, leaner than Drogon, classic agile GoT war-dragon frame.
-- **Glava i rogovi:** Classic triangular GoT head with slightly finer swept-back dark bronze horns and sharp cheek spikes.
-- **Vrat i rep:** Lean muscular green-scaled neck with bronze dorsal spines; agile spiked tail.
-- **Krila:** Strong dark-green wings with warm translucent olive-gold membranes.
-- **Posebne značajke:** Emerald/jade coloration with bronze chest plates; ferocious aerial fighter at Winterfell against undead Viserion.
+- **Body build:** Athletic, leaner than Drogon, classic agile GoT war-dragon frame.
+- **Head and horns:** Classic triangular GoT head with slightly finer swept-back dark bronze horns and sharp cheek spikes.
+- **Neck and tail:** Lean muscular green-scaled neck with bronze dorsal spines; agile spiked tail.
+- **Wings:** Strong dark-green wings with warm translucent olive-gold membranes.
+- **Special features:** Emerald/jade coloration with bronze chest plates; ferocious aerial fighter at Winterfell against undead Viserion.
 
-### Paleta boja (za teksture i Three.js shadere)
+### Colour palette (for textures and Three.js shaders)
 
 | Element | Opis | HEX |
 | :--- | :--- | :--- |
-| Primarne ljuske | Jade & Moss Forest Green | `#355E3B` |
-| Sekundarni akcenti | Metallic Bronze & Warm Copper Underbelly | `#8B693B` |
-| Membrana krila | Earthy Yellow-Orange & Olive-Green | `#7D7035` |
-| Oči | Bright Bronze-Gold | `#D49B2A` |
-| Vatra (emissive) | Vibrant orange-yellow fire shot with green-gold sparks | `#FF7700` |
+| Primary scales | Jade & Moss Forest Green | `#355E3B` |
+| Secondary accents | Metallic Bronze & Warm Copper Underbelly | `#8B693B` |
+| Wing membrane | Earthy Yellow-Orange & Olive-Green | `#7D7035` |
+| Eyes | Bright Bronze-Gold | `#D49B2A` |
+| Fire (emissive) | Vibrant orange-yellow fire shot with green-gold sparks | `#FF7700` |
 
-- **Preporučeni PBR parametri:** `roughness: 0.55`, `metalness: 0.22`
+- **Recommended PBR parameters:** `roughness: 0.55`, `metalness: 0.22`
 
 ---
 
-## 3. Borbeni profil (za buduće video okršaje)
+## 3. Combat profile (for future video battles)
 
-| Brzina | Agilnost | Oklop | Vatrena moć | Iskustvo |
+| Speed | Agility | Armour | Firepower | Experience |
 | :---: | :---: | :---: | :---: | :---: |
 | **8.5/10** | **8.5/10** | **6.5/10** | **8.5/10** | **7.5/10** |
 

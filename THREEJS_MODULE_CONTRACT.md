@@ -1,18 +1,18 @@
-# Three.js Dragon Module Contract (Specifikacija za lokalni model)
+# Three.js Dragon Module Contract (specification for a local model)
 
-Svi zmajevi u ovom repozitoriju grade se kao **nezavisni ES moduli** (`dragons/<slug>/model.js`) koji poštuju potpuno isti tehnički ugovor kako bi se bez ikakvih prilagodbi mogli učitati u istu Three.js scenu za usporedbu veličina i buduće video okršaje.
+All dragons in this repository are built as **independent ES modules** (`dragons/<slug>/model.js`) that follow exactly the same technical contract, so they can be loaded into the same Three.js scene without any adaptation, for size comparison and future video battles.
 
 ---
 
 ## 1. Obavezna datoteka i potpis funkcije
 
-Svaki zmaj mora živjeti u `dragons/<slug>/model.js` i eksportirati:
+Every dragon must live in `dragons/<slug>/model.js` and export:
 
 ```js
 /**
- * @param {typeof import('three')} THREE - Three.js instanca proslijeđena izvana (NE importirati CDN URL unutra!)
+ * @param {typeof import('three')} THREE - Three.js instance passed in from outside (do NOT import a CDN URL inside!)
  * @param {Object} [options]
- * @param {boolean} [options.debugBounds=false] - Prikaži wireframe bounding box [wingspan, height, length]
+ * @param {boolean} [options.debugBounds=false] - Show wireframe bounding box [wingspan, height, length]
  * @param {boolean} [options.castShadow=true]
  * @param {boolean} [options.receiveShadow=true]
  * @param {string}  [options.initialPose='idle'] - 'idle' | 'fly' | 'roar' | 'attack'
@@ -29,33 +29,33 @@ Svaki zmaj mora živjeti u `dragons/<slug>/model.js` i eksportirati:
 export function createDragon(THREE, options = {}) { ... }
 ```
 
-> **KRITIČNO PRAVILO:** `model.js` **NE SMIJE** imati vanjske mrežne pozive, vanjske `.png/.jpg` teksture ni hardcoded `import * as THREE from 'https://...'`. Sve teksture (ljuske, vene na krilima, ožiljci) generiraju se proceduralno putem `THREE.CanvasTexture` (offscreen `document.createElement('canvas')` s fallbackom ako `document` nije dostupan).
+> **CRITICAL RULE:** `model.js` **MUST NOT** have external network calls, external `.png/.jpg` textures or a hardcoded `import * as THREE from 'https://...'`. All textures (scales, wing veins, scars) are generated procedurally through `THREE.CanvasTexture` (offscreen `document.createElement('canvas')` with a fallback if `document` is not available).
 
 ---
 
 ## 2. Koordinatni sustav i skala (`1 unit = 1 meter`)
 
-- **Mjerna jedinica:** `1.0 Three.js unit = 1.0 metar` (točno prema `data.json`).
+- **Unit of measure:** `1.0 Three.js unit = 1.0 metar` (exactly as in `data.json`).
 - **Orijentacija:**
-  - `+Z` = naprijed (glava i njuška gledaju prema `+Z`)
-  - `-Z` = nazad (rep se proteže prema `-Z`)
-  - `+Y` = gore (`y = 0` je tlo — kandže stražnjih nogu u `idle` pozi stoje točno na `y = 0`!)
+  - `+Z` = forward (head and snout face `+Z`)
+  - `-Z` = backward (the tail extends towards `-Z`)
+  - `+Y` = up (`y = 0` is the ground — hind claws in the `idle` pose stand exactly on `y = 0`!)
   - `-X` / `+X` = lijevo i desno krilo (`total X span = wingspan_m`)
-- **Centar (`0, 0, 0`):** Težište trupa u XZ ravnini, a dno stopala na `y = 0`.
-- **Wyvern anatomija (OBAVEZNO za GoT / HotD):**
-  - **2 stražnje noge** (digitigradne, snažna bedra + kandže)
-  - **2 prednja krila** (rameni zglob → lakat → zapešće s kandžom na krilu → 4 duga prsta s kožnom membranom)
-  - **STROGO BEZ zasebnih prednjih ruku/nogu!** (GoT/HotD zmajevi su wyverni, nikad četveronožni zmajevi sa 6 udova).
+- **Centre (`0, 0, 0`):** Torso centre of mass in the XZ plane, soles of the feet at `y = 0`.
+- **Wyvern anatomy (MANDATORY for GoT / HotD):**
+  - **2 hind legs** (digitigrade, strong thighs + claws)
+  - **2 fore wings** (shoulder joint → elbow → wrist with a wing claw → 4 long fingers with a leathery membrane)
+  - **STRICTLY NO separate front arms/legs!** (GoT/HotD dragons are wyverns, never four-legged dragons with 6 limbs).
 
 ---
 
-## 3. Standardni 4-fazni workflow (Lokalni model → Kontrola → Sljedeća faza)
+## 3. Standard 4-phase workflow (Local model → Review → Next phase)
 
-Da lokalni model ne bi halucinirao ili skratio kod, svakog zmaja radimo u **4 jasne faze**:
+So that the local model does not hallucinate or truncate code, every dragon is built in **4 clear phases**:
 
-1. **Faza 1 — Kostur, proporcije, trup, noge i rep** (`Torso + Hind Legs + Tail + Scale Debug Box`)
-2. **Faza 2 — Vrat, lubanja, čeljust, rogovi i oči** (`Neck + Skull Archetype + Articulated Jaw + Throat Glow`)
-3. **Faza 3 — Krila, membrane i proceduralne PBR teksture** (`Wings + Wing Fingers + Membrane BufferGeometry + CanvasTexture Scales`)
-4. **Faza 4 — Animacije, poze, vatra i `dispose()`** (`idle`, `fly`, `roar`, `attack` + fire breath particles/cone + cleanup)
+1. **Phase 1 — Skeleton, proportions, torso, legs and tail** (`Torso + Hind Legs + Tail + Scale Debug Box`)
+2. **Phase 2 — Neck, skull, jaw, horns and eyes** (`Neck + Skull Archetype + Articulated Jaw + Throat Glow`)
+3. **Phase 3 — Wings, membranes and procedural PBR textures** (`Wings + Wing Fingers + Membrane BufferGeometry + CanvasTexture Scales`)
+4. **Phase 4 — Animations, poses, fire and `dispose()`** (`idle`, `fly`, `roar`, `attack` + fire breath particles/cone + cleanup)
 
-Nakon svake faze zalijepi kod u chat na kontrolu — provjerit ću geometriju, proporcije, rotacije zglobova, performanse i kompatibilnost s ugovorom, te ti dati točan korektivni prompt ili zeleno svjetlo za sljedeću fazu.
+After each phase paste the code into the chat for review — I will check geometry, proportions, joint rotations, performance and compatibility with the contract, and give you an exact corrective prompt or the green light for the next phase.

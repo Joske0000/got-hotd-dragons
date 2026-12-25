@@ -1,21 +1,21 @@
 # Meleys — *The Red Queen*
 
-> **Serijal:** House of the Dragon | **Frakcija:** The Blacks | **Kategorija veličine:** Large (Tier 2 - Veteran War Dragon)  
-> **Jahači:** Alyssa Targaryen, Princess Rhaenys Targaryen  
+> **Series:** House of the Dragon | **Faction:** The Blacks | **Size category:** Large (Tier 2 - Veteran War Dragon)  
+> **Riders:** Alyssa Targaryen, Princess Rhaenys Targaryen  
 > **Status:** Killed at Battle of Rook's Rest (HotD S2)  
 > **Wiki izvor:** https://gameofthrones.fandom.com/wiki/Meleys  
-> **Three.js build prompt za lokalni model:** [build-prompt.md](./build-prompt.md)
+> **Three.js build prompt for a local model:** [build-prompt.md](./build-prompt.md)
 
 ---
 
 ## 1. Dimenzije i Three.js skala (`1 unit = 1 m`)
 
-| Parametar | Metrički (Three.js) | Imperijalni |
+| Parameter | Metric (Three.js) | Imperial |
 | :--- | :--- | :--- |
-| **Duljina (njuška → rep)** | **58.0 m** | ~190 ft |
-| **Raspon krila (wingspan)** | **96.0 m** | ~315 ft |
-| **Visina u stajanju** | **16.5 m** | ~54 ft |
-| **Duljina lubanje** | **5.2 m** | ~17 ft |
+| **Length (snout → tail)** | **58.0 m** | ~190 ft |
+| **Wingspan** | **96.0 m** | ~315 ft |
+| **Standing height** | **16.5 m** | ~54 ft |
+| **Skull length** | **5.2 m** | ~17 ft |
 | **Procijenjena masa** | **~98 t** | ~216,051 lb |
 | **Bounding Box (`[W, H, L]`)** | `[96.0, 16.5, 58.0]` | — |
 
@@ -23,32 +23,32 @@
 
 ---
 
-## 2. Anatomija, boje i PBR materijali
+## 2. Anatomy, colours and PBR materials
 
 - **Tip lubanje (HotD / GoT klasifikacija):** Horse / Crowned Regal Hybrid
-- **Građa tijela:** Athletic, streamlined, deep-chested speedster with powerful wing musculature.
-- **Glava i rogovi:** Unmistakable dramatic crown of long, spiky, thorn-like horns radiating around the back of her skull like a royal tiara.
-- **Vrat i rep:** Graceful, sinewy, spiky neck; agile balanced tail for tight aerial turns.
-- **Krila:** Huge, swept-back aerodynamic wings with glowing coral-pink membranes when backlit by the sun.
-- **Posebne značajke:** Iconic spiked 'queen's crown' of horns; copper claws and belly plates; legendary top airspeed.
+- **Body build:** Athletic, streamlined, deep-chested speedster with powerful wing musculature.
+- **Head and horns:** Unmistakable dramatic crown of long, spiky, thorn-like horns radiating around the back of her skull like a royal tiara.
+- **Neck and tail:** Graceful, sinewy, spiky neck; agile balanced tail for tight aerial turns.
+- **Wings:** Huge, swept-back aerodynamic wings with glowing coral-pink membranes when backlit by the sun.
+- **Special features:** Iconic spiked 'queen's crown' of horns; copper claws and belly plates; legendary top airspeed.
 
-### Paleta boja (za teksture i Three.js shadere)
+### Colour palette (for textures and Three.js shaders)
 
 | Element | Opis | HEX |
 | :--- | :--- | :--- |
-| Primarne ljuske | Rich Scarlet Crimson | `#A82020` |
-| Sekundarni akcenti | Bright Copper-Gold & Rose-Pink Underside | `#C97A4A` |
-| Membrana krila | Translucent Coral-Pink & Deep Red | `#B84B4B` |
-| Oči | Fierce Bright Copper-Gold | `#F0A830` |
-| Vatra (emissive) | Furious bright scarlet-orange torrent | `#FF4D12` |
+| Primary scales | Rich Scarlet Crimson | `#A82020` |
+| Secondary accents | Bright Copper-Gold & Rose-Pink Underside | `#C97A4A` |
+| Wing membrane | Translucent Coral-Pink & Deep Red | `#B84B4B` |
+| Eyes | Fierce Bright Copper-Gold | `#F0A830` |
+| Fire (emissive) | Furious bright scarlet-orange torrent | `#FF4D12` |
 
-- **Preporučeni PBR parametri:** `roughness: 0.48`, `metalness: 0.22`
+- **Recommended PBR parameters:** `roughness: 0.48`, `metalness: 0.22`
 
 ---
 
-## 3. Borbeni profil (za buduće video okršaje)
+## 3. Combat profile (for future video battles)
 
-| Brzina | Agilnost | Oklop | Vatrena moć | Iskustvo |
+| Speed | Agility | Armour | Firepower | Experience |
 | :---: | :---: | :---: | :---: | :---: |
 | **9.5/10** | **9/10** | **8/10** | **8.5/10** | **9/10** |
 

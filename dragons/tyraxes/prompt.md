@@ -1,21 +1,21 @@
 # Tyraxes — *Joffrey's Young Dragon*
 
-> **Serijal:** House of the Dragon | **Frakcija:** The Blacks | **Kategorija veličine:** Tiny / Juvenile Hatchling (Tier 5)  
-> **Jahači:** Prince Joffrey Velaryon  
+> **Series:** House of the Dragon | **Faction:** The Blacks | **Size category:** Tiny / Juvenile Hatchling (Tier 5)  
+> **Riders:** Prince Joffrey Velaryon  
 > **Status:** Active in HotD S2 (Sent to the Vale)  
 > **Wiki izvor:** https://gameofthrones.fandom.com/wiki/Tyraxes  
-> **Three.js build prompt za lokalni model:** [build-prompt.md](./build-prompt.md)
+> **Three.js build prompt for a local model:** [build-prompt.md](./build-prompt.md)
 
 ---
 
 ## 1. Dimenzije i Three.js skala (`1 unit = 1 m`)
 
-| Parametar | Metrički (Three.js) | Imperijalni |
+| Parameter | Metric (Three.js) | Imperial |
 | :--- | :--- | :--- |
-| **Duljina (njuška → rep)** | **6.0 m** | ~20 ft |
-| **Raspon krila (wingspan)** | **10.0 m** | ~33 ft |
-| **Visina u stajanju** | **1.8 m** | ~6 ft |
-| **Duljina lubanje** | **0.65 m** | ~2 ft |
+| **Length (snout → tail)** | **6.0 m** | ~20 ft |
+| **Wingspan** | **10.0 m** | ~33 ft |
+| **Standing height** | **1.8 m** | ~6 ft |
+| **Skull length** | **0.65 m** | ~2 ft |
 | **Procijenjena masa** | **~0.45 t** | ~992 lb |
 | **Bounding Box (`[W, H, L]`)** | `[10.0, 1.8, 6.0]` | — |
 
@@ -23,32 +23,32 @@
 
 ---
 
-## 2. Anatomija, boje i PBR materijali
+## 2. Anatomy, colours and PBR materials
 
 - **Tip lubanje (HotD / GoT klasifikacija):** Dinosaur / Juvenile
-- **Građa tijela:** Small, compact juvenile dragon roughly the size of a large pony/elk with proportionately large wings.
-- **Glava i rogovi:** Small nubby horns, large expressive juvenile eyes, short snappy snout.
-- **Vrat i rep:** Thin energetic neck and tail.
-- **Krila:** Delicate juvenile wings capable of short flights.
-- **Posebne značajke:** Young, fiercely protective of Joffrey, still years away from war-readiness.
+- **Body build:** Small, compact juvenile dragon roughly the size of a large pony/elk with proportionately large wings.
+- **Head and horns:** Small nubby horns, large expressive juvenile eyes, short snappy snout.
+- **Neck and tail:** Thin energetic neck and tail.
+- **Wings:** Delicate juvenile wings capable of short flights.
+- **Special features:** Young, fiercely protective of Joffrey, still years away from war-readiness.
 
-### Paleta boja (za teksture i Three.js shadere)
+### Colour palette (for textures and Three.js shaders)
 
 | Element | Opis | HEX |
 | :--- | :--- | :--- |
-| Primarne ljuske | Dark Olive-Charcoal & Muted Forest Green | `#3A453B` |
-| Sekundarni akcenti | Muted Plum-Brown & Dark Bronze | `#5C474B` |
-| Membrana krila | Dusky Slate-Brown | `#453E3C` |
-| Oči | Bright Amber | `#E09B2D` |
-| Vatra (emissive) | Short hot orange bursts | `#FF7A1A` |
+| Primary scales | Dark Olive-Charcoal & Muted Forest Green | `#3A453B` |
+| Secondary accents | Muted Plum-Brown & Dark Bronze | `#5C474B` |
+| Wing membrane | Dusky Slate-Brown | `#453E3C` |
+| Eyes | Bright Amber | `#E09B2D` |
+| Fire (emissive) | Short hot orange bursts | `#FF7A1A` |
 
-- **Preporučeni PBR parametri:** `roughness: 0.6`, `metalness: 0.1`
+- **Recommended PBR parameters:** `roughness: 0.6`, `metalness: 0.1`
 
 ---
 
-## 3. Borbeni profil (za buduće video okršaje)
+## 3. Combat profile (for future video battles)
 
-| Brzina | Agilnost | Oklop | Vatrena moć | Iskustvo |
+| Speed | Agility | Armour | Firepower | Experience |
 | :---: | :---: | :---: | :---: | :---: |
 | **6.5/10** | **8.5/10** | **2/10** | **3/10** | **1/10** |
 
@@ -78,4 +78,4 @@ Photorealistic HBO-grade VFX aerial battle shot featuring Tyraxes (Joffrey's You
 
 ## 5. Referentne slike
 
-- *(Referentne slike za QA još nisu dodane — vidi [Wiki](https://gameofthrones.fandom.com/wiki/Tyraxes))*
+- *(QA reference images have not been added yet — see the [Wiki](https://gameofthrones.fandom.com/wiki/Tyraxes))*

@@ -1,21 +1,21 @@
 # Sunfyre — *The Golden*
 
-> **Serijal:** House of the Dragon | **Frakcija:** The Greens | **Kategorija veličine:** Medium (Tier 3 - Young Adult Royal)  
-> **Jahači:** King Aegon II Targaryen  
+> **Series:** House of the Dragon | **Faction:** The Greens | **Size category:** Medium (Tier 3 - Young Adult Royal)  
+> **Riders:** King Aegon II Targaryen  
 > **Status:** Gravely wounded at Rook's Rest (HotD S2)  
 > **Wiki izvor:** https://gameofthrones.fandom.com/wiki/Sunfyre  
-> **Three.js build prompt za lokalni model:** [build-prompt.md](./build-prompt.md)
+> **Three.js build prompt for a local model:** [build-prompt.md](./build-prompt.md)
 
 ---
 
 ## 1. Dimenzije i Three.js skala (`1 unit = 1 m`)
 
-| Parametar | Metrički (Three.js) | Imperijalni |
+| Parameter | Metric (Three.js) | Imperial |
 | :--- | :--- | :--- |
-| **Duljina (njuška → rep)** | **32.0 m** | ~105 ft |
-| **Raspon krila (wingspan)** | **54.0 m** | ~177 ft |
-| **Visina u stajanju** | **9.5 m** | ~31 ft |
-| **Duljina lubanje** | **3.2 m** | ~10 ft |
+| **Length (snout → tail)** | **32.0 m** | ~105 ft |
+| **Wingspan** | **54.0 m** | ~177 ft |
+| **Standing height** | **9.5 m** | ~31 ft |
+| **Skull length** | **3.2 m** | ~10 ft |
 | **Procijenjena masa** | **~35 t** | ~77,161 lb |
 | **Bounding Box (`[W, H, L]`)** | `[54.0, 9.5, 32.0]` | — |
 
@@ -23,32 +23,32 @@
 
 ---
 
-## 2. Anatomija, boje i PBR materijali
+## 2. Anatomy, colours and PBR materials
 
 - **Tip lubanje (HotD / GoT klasifikacija):** Horse / Regal Ornate
-- **Građa tijela:** Widely acclaimed as the most magnificent dragon ever seen—sleek, proud, harmoniously proportioned, gleaming like hammered gold in sunlight.
-- **Glava i rogovi:** Refined regal skull with graceful swept-back golden horns and delicate crest ridges.
-- **Vrat i rep:** Elegant arching golden neck; long graceful tail with bright metallic dorsal ridge.
-- **Krila:** Stunning pale pink wing membranes that glow like stained glass against his metallic gold wing-arms.
-- **Posebne značajke:** Shimmers like real bullion gold; deeply affectionate and fiercely loyal to Aegon II; extraordinary will to survive.
+- **Body build:** Widely acclaimed as the most magnificent dragon ever seen—sleek, proud, harmoniously proportioned, gleaming like hammered gold in sunlight.
+- **Head and horns:** Refined regal skull with graceful swept-back golden horns and delicate crest ridges.
+- **Neck and tail:** Elegant arching golden neck; long graceful tail with bright metallic dorsal ridge.
+- **Wings:** Stunning pale pink wing membranes that glow like stained glass against his metallic gold wing-arms.
+- **Special features:** Shimmers like real bullion gold; deeply affectionate and fiercely loyal to Aegon II; extraordinary will to survive.
 
-### Paleta boja (za teksture i Three.js shadere)
+### Colour palette (for textures and Three.js shaders)
 
 | Element | Opis | HEX |
 | :--- | :--- | :--- |
-| Primarne ljuske | Gleaming Metallic 24k Gold | `#D4A438` |
-| Sekundarni akcenti | Iridescent Champagne & Rose-Gold | `#F0CC70` |
-| Membrana krila | Luminous Pale Rose-Pink | `#D98A8A` |
-| Oči | Radiant Golden Amber | `#FFBE2E` |
-| Vatra (emissive) | Shimmering golden fire | `#FFA81A` |
+| Primary scales | Gleaming Metallic 24k Gold | `#D4A438` |
+| Secondary accents | Iridescent Champagne & Rose-Gold | `#F0CC70` |
+| Wing membrane | Luminous Pale Rose-Pink | `#D98A8A` |
+| Eyes | Radiant Golden Amber | `#FFBE2E` |
+| Fire (emissive) | Shimmering golden fire | `#FFA81A` |
 
-- **Preporučeni PBR parametri:** `roughness: 0.3`, `metalness: 0.65`
+- **Recommended PBR parameters:** `roughness: 0.3`, `metalness: 0.65`
 
 ---
 
-## 3. Borbeni profil (za buduće video okršaje)
+## 3. Combat profile (for future video battles)
 
-| Brzina | Agilnost | Oklop | Vatrena moć | Iskustvo |
+| Speed | Agility | Armour | Firepower | Experience |
 | :---: | :---: | :---: | :---: | :---: |
 | **8.5/10** | **8.5/10** | **6.5/10** | **7.5/10** | **5.5/10** |
 

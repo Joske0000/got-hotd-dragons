@@ -1,21 +1,21 @@
 # Moondancer — *The Slender Swift*
 
-> **Serijal:** House of the Dragon | **Frakcija:** The Blacks | **Kategorija veličine:** Very Small (Tier 5 - Juvenile Scout)  
-> **Jahači:** Lady Baela Targaryen  
+> **Series:** House of the Dragon | **Faction:** The Blacks | **Size category:** Very Small (Tier 5 - Juvenile Scout)  
+> **Riders:** Lady Baela Targaryen  
 > **Status:** Active in HotD S2 (Black Faction)  
 > **Wiki izvor:** https://gameofthrones.fandom.com/wiki/Moondancer  
-> **Three.js build prompt za lokalni model:** [build-prompt.md](./build-prompt.md)
+> **Three.js build prompt for a local model:** [build-prompt.md](./build-prompt.md)
 
 ---
 
 ## 1. Dimenzije i Three.js skala (`1 unit = 1 m`)
 
-| Parametar | Metrički (Three.js) | Imperijalni |
+| Parameter | Metric (Three.js) | Imperial |
 | :--- | :--- | :--- |
-| **Duljina (njuška → rep)** | **14.5 m** | ~48 ft |
-| **Raspon krila (wingspan)** | **24.0 m** | ~79 ft |
-| **Visina u stajanju** | **4.0 m** | ~13 ft |
-| **Duljina lubanje** | **1.5 m** | ~5 ft |
+| **Length (snout → tail)** | **14.5 m** | ~48 ft |
+| **Wingspan** | **24.0 m** | ~79 ft |
+| **Standing height** | **4.0 m** | ~13 ft |
+| **Skull length** | **1.5 m** | ~5 ft |
 | **Procijenjena masa** | **~4.2 t** | ~9,259 lb |
 | **Bounding Box (`[W, H, L]`)** | `[24.0, 4.0, 14.5]` | — |
 
@@ -23,32 +23,32 @@
 
 ---
 
-## 2. Anatomija, boje i PBR materijali
+## 2. Anatomy, colours and PBR materials
 
 - **Tip lubanje (HotD / GoT klasifikacija):** Canine / Razor-Sleek
-- **Građa tijela:** Ultra-lean, lithe, falcon-like juvenile body; distinctive subtle dark striping along her pale green hide.
-- **Glava i rogovi:** Sharp, crested canine-like head with a striking pale pearlescent mohawk-like dorsal crest.
-- **Vrat i rep:** Thin, whip-like neck and tail built for extreme banking turns.
-- **Krila:** Pointed, high-speed falcon-like wings ideal for treetop-level pursuit.
-- **Posebne značajke:** Iconic pale green striped scales + pearl crest; dives like a peregrine falcon (seen chasing Criston Cole's column in S2).
+- **Body build:** Ultra-lean, lithe, falcon-like juvenile body; distinctive subtle dark striping along her pale green hide.
+- **Head and horns:** Sharp, crested canine-like head with a striking pale pearlescent mohawk-like dorsal crest.
+- **Neck and tail:** Thin, whip-like neck and tail built for extreme banking turns.
+- **Wings:** Pointed, high-speed falcon-like wings ideal for treetop-level pursuit.
+- **Special features:** Iconic pale green striped scales + pearl crest; dives like a peregrine falcon (seen chasing Criston Cole's column in S2).
 
-### Paleta boja (za teksture i Three.js shadere)
+### Colour palette (for textures and Three.js shaders)
 
 | Element | Opis | HEX |
 | :--- | :--- | :--- |
-| Primarne ljuske | Pale Mint-Emerald Green with Dark Stripes | `#6BA375` |
-| Sekundarni akcenti | Pearlescent Ivory Horns, Crest & Belly | `#E3E6DC` |
-| Membrana krila | Pale Translucent Jade-Green | `#85B88E` |
-| Oči | Sharp Bright Green-Gold | `#C8E040` |
-| Vatra (emissive) | Bright sharp orange-yellow | `#FF801A` |
+| Primary scales | Pale Mint-Emerald Green with Dark Stripes | `#6BA375` |
+| Secondary accents | Pearlescent Ivory Horns, Crest & Belly | `#E3E6DC` |
+| Wing membrane | Pale Translucent Jade-Green | `#85B88E` |
+| Eyes | Sharp Bright Green-Gold | `#C8E040` |
+| Fire (emissive) | Bright sharp orange-yellow | `#FF801A` |
 
-- **Preporučeni PBR parametri:** `roughness: 0.45`, `metalness: 0.18`
+- **Recommended PBR parameters:** `roughness: 0.45`, `metalness: 0.18`
 
 ---
 
-## 3. Borbeni profil (za buduće video okršaje)
+## 3. Combat profile (for future video battles)
 
-| Brzina | Agilnost | Oklop | Vatrena moć | Iskustvo |
+| Speed | Agility | Armour | Firepower | Experience |
 | :---: | :---: | :---: | :---: | :---: |
 | **9.5/10** | **10/10** | **3/10** | **4.5/10** | **3.5/10** |
 

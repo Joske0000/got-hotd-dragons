@@ -1,21 +1,21 @@
 # Vhagar — *Queen of All Dragons*
 
-> **Serijal:** House of the Dragon | **Frakcija:** The Greens | **Kategorija veličine:** Colossal (Tier 1 - Living Titan)  
-> **Jahači:** Visenya Targaryen, Baelon Targaryen, Laena Velaryon, Aemond Targaryen  
+> **Series:** House of the Dragon | **Faction:** The Greens | **Size category:** Colossal (Tier 1 - Living Titan)  
+> **Riders:** Visenya Targaryen, Baelon Targaryen, Laena Velaryon, Aemond Targaryen  
 > **Status:** Active in HotD (Green Faction)  
 > **Wiki izvor:** https://gameofthrones.fandom.com/wiki/Vhagar  
-> **Three.js build prompt za lokalni model:** [build-prompt.md](./build-prompt.md)
+> **Three.js build prompt for a local model:** [build-prompt.md](./build-prompt.md)
 
 ---
 
 ## 1. Dimenzije i Three.js skala (`1 unit = 1 m`)
 
-| Parametar | Metrički (Three.js) | Imperijalni |
+| Parameter | Metric (Three.js) | Imperial |
 | :--- | :--- | :--- |
-| **Duljina (njuška → rep)** | **90.0 m** | ~295 ft |
-| **Raspon krila (wingspan)** | **150.0 m** | ~492 ft |
-| **Visina u stajanju** | **25.0 m** | ~82 ft |
-| **Duljina lubanje** | **8.2 m** | ~27 ft |
+| **Length (snout → tail)** | **90.0 m** | ~295 ft |
+| **Wingspan** | **150.0 m** | ~492 ft |
+| **Standing height** | **25.0 m** | ~82 ft |
+| **Skull length** | **8.2 m** | ~27 ft |
 | **Procijenjena masa** | **~240 t** | ~529,104 lb |
 | **Bounding Box (`[W, H, L]`)** | `[150.0, 25.0, 90.0]` | — |
 
@@ -23,32 +23,32 @@
 
 ---
 
-## 2. Anatomija, boje i PBR materijali
+## 2. Anatomy, colours and PBR materials
 
 - **Tip lubanje (HotD / GoT klasifikacija):** Dinosaur / Iguana-Theropod Hybrid
-- **Građa tijela:** Hulking, ancient, heavy-bellied juggernaut with sagging, battle-worn skin and massive muscular shoulders.
-- **Glava i rogovi:** Broad, heavy dinosaur-like skull with a pronounced sagging throat pouch (dewlap), worn/blunted osteoderms, minimal broken horns, scarred snout.
-- **Vrat i rep:** Massive, thick, wrinkled neck with heavy armored plates; long heavy tail scarred from a century of wars.
-- **Krila:** Colossal weathered wings with visible holes, tears, and notched trailing edges from age and combat.
-- **Posebne značajke:** Iconic hanging throat gullet/dewlap, torn wing membranes, mossy ancient hide, slow menacing wingbeats.
+- **Body build:** Hulking, ancient, heavy-bellied juggernaut with sagging, battle-worn skin and massive muscular shoulders.
+- **Head and horns:** Broad, heavy dinosaur-like skull with a pronounced sagging throat pouch (dewlap), worn/blunted osteoderms, minimal broken horns, scarred snout.
+- **Neck and tail:** Massive, thick, wrinkled neck with heavy armored plates; long heavy tail scarred from a century of wars.
+- **Wings:** Colossal weathered wings with visible holes, tears, and notched trailing edges from age and combat.
+- **Special features:** Iconic hanging throat gullet/dewlap, torn wing membranes, mossy ancient hide, slow menacing wingbeats.
 
-### Paleta boja (za teksture i Three.js shadere)
+### Colour palette (for textures and Three.js shaders)
 
 | Element | Opis | HEX |
 | :--- | :--- | :--- |
-| Primarne ljuske | Weathered Bronze-Olive & Mossy Dark Green | `#3B4A37` |
-| Sekundarni akcenti | Muted Copper-Bronze & Ash-Gray | `#6E5A44` |
-| Membrana krila | Tattered Earthy Brown-Olive | `#4A3F33` |
-| Oči | Pale Aged Yellow-Green | `#A8B058` |
-| Vatra (emissive) | Blinding incandescent orange-gold with white-hot core | `#FF7A1A` |
+| Primary scales | Weathered Bronze-Olive & Mossy Dark Green | `#3B4A37` |
+| Secondary accents | Muted Copper-Bronze & Ash-Gray | `#6E5A44` |
+| Wing membrane | Tattered Earthy Brown-Olive | `#4A3F33` |
+| Eyes | Pale Aged Yellow-Green | `#A8B058` |
+| Fire (emissive) | Blinding incandescent orange-gold with white-hot core | `#FF7A1A` |
 
-- **Preporučeni PBR parametri:** `roughness: 0.82`, `metalness: 0.08`
+- **Recommended PBR parameters:** `roughness: 0.82`, `metalness: 0.08`
 
 ---
 
-## 3. Borbeni profil (za buduće video okršaje)
+## 3. Combat profile (for future video battles)
 
-| Brzina | Agilnost | Oklop | Vatrena moć | Iskustvo |
+| Speed | Agility | Armour | Firepower | Experience |
 | :---: | :---: | :---: | :---: | :---: |
 | **4/10** | **3/10** | **10/10** | **9.5/10** | **10/10** |
 

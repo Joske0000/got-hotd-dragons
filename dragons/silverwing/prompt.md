@@ -1,21 +1,21 @@
 # Silverwing — *The Silver Queen's Mount*
 
-> **Serijal:** House of the Dragon | **Frakcija:** The Blacks | **Kategorija veličine:** Gargantuan (Tier 2 - Ancient Giant)  
-> **Jahači:** Queen Alysanne Targaryen, Ulf White  
+> **Series:** House of the Dragon | **Faction:** The Blacks | **Size category:** Gargantuan (Tier 2 - Ancient Giant)  
+> **Riders:** Queen Alysanne Targaryen, Ulf White  
 > **Status:** Active in HotD (Black Faction)  
 > **Wiki izvor:** https://gameofthrones.fandom.com/wiki/Silverwing  
-> **Three.js build prompt za lokalni model:** [build-prompt.md](./build-prompt.md)
+> **Three.js build prompt for a local model:** [build-prompt.md](./build-prompt.md)
 
 ---
 
 ## 1. Dimenzije i Three.js skala (`1 unit = 1 m`)
 
-| Parametar | Metrički (Three.js) | Imperijalni |
+| Parameter | Metric (Three.js) | Imperial |
 | :--- | :--- | :--- |
-| **Duljina (njuška → rep)** | **68.0 m** | ~223 ft |
-| **Raspon krila (wingspan)** | **115.0 m** | ~377 ft |
-| **Visina u stajanju** | **18.5 m** | ~61 ft |
-| **Duljina lubanje** | **6.0 m** | ~20 ft |
+| **Length (snout → tail)** | **68.0 m** | ~223 ft |
+| **Wingspan** | **115.0 m** | ~377 ft |
+| **Standing height** | **18.5 m** | ~61 ft |
+| **Skull length** | **6.0 m** | ~20 ft |
 | **Procijenjena masa** | **~135 t** | ~297,621 lb |
 | **Bounding Box (`[W, H, L]`)** | `[115.0, 18.5, 68.0]` | — |
 
@@ -23,32 +23,32 @@
 
 ---
 
-## 2. Anatomija, boje i PBR materijali
+## 2. Anatomy, colours and PBR materials
 
 - **Tip lubanje (HotD / GoT klasifikacija):** Dinosaur / Sleek Armored
-- **Građa tijela:** Large, graceful yet immensely powerful ancient dragon; cleaner, more aerodynamic silhouette than Vhagar.
-- **Glava i rogovi:** Regal horned head with smooth silver-plated snout, sweeping symmetrical horns, and expressive intelligent eyes.
-- **Vrat i rep:** Long, elegant, muscular neck; gracefully tapering spiked tail.
-- **Krila:** Huge silver-toned wings that catch sunlight like polished steel in flight.
-- **Posebne značajke:** Docile, curious demeanor toward riders; luminous silvery sheen contrasting sharply with Vermithor's bronze.
+- **Body build:** Large, graceful yet immensely powerful ancient dragon; cleaner, more aerodynamic silhouette than Vhagar.
+- **Head and horns:** Regal horned head with smooth silver-plated snout, sweeping symmetrical horns, and expressive intelligent eyes.
+- **Neck and tail:** Long, elegant, muscular neck; gracefully tapering spiked tail.
+- **Wings:** Huge silver-toned wings that catch sunlight like polished steel in flight.
+- **Special features:** Docile, curious demeanor toward riders; luminous silvery sheen contrasting sharply with Vermithor's bronze.
 
-### Paleta boja (za teksture i Three.js shadere)
+### Colour palette (for textures and Three.js shaders)
 
 | Element | Opis | HEX |
 | :--- | :--- | :--- |
-| Primarne ljuske | Iridescent Pale Silver-Gray | `#B4BCC4` |
-| Sekundarni akcenti | Cool Pewter & Frosted Pearl | `#D8DFE6` |
-| Membrana krila | Translucent Pale Silver-White | `#9EA7B0` |
-| Oči | Bright Pale Silver-Amber | `#D4C68E` |
-| Vatra (emissive) | Brilliant white-gold core with bright orange edges | `#FFB347` |
+| Primary scales | Iridescent Pale Silver-Gray | `#B4BCC4` |
+| Secondary accents | Cool Pewter & Frosted Pearl | `#D8DFE6` |
+| Wing membrane | Translucent Pale Silver-White | `#9EA7B0` |
+| Eyes | Bright Pale Silver-Amber | `#D4C68E` |
+| Fire (emissive) | Brilliant white-gold core with bright orange edges | `#FFB347` |
 
-- **Preporučeni PBR parametri:** `roughness: 0.42`, `metalness: 0.45`
+- **Recommended PBR parameters:** `roughness: 0.42`, `metalness: 0.45`
 
 ---
 
-## 3. Borbeni profil (za buduće video okršaje)
+## 3. Combat profile (for future video battles)
 
-| Brzina | Agilnost | Oklop | Vatrena moć | Iskustvo |
+| Speed | Agility | Armour | Firepower | Experience |
 | :---: | :---: | :---: | :---: | :---: |
 | **7/10** | **6.5/10** | **8.5/10** | **8.5/10** | **7.5/10** |
 

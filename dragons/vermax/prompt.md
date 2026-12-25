@@ -1,21 +1,21 @@
 # Vermax — *Jacaerys's Mount*
 
-> **Serijal:** House of the Dragon | **Frakcija:** The Blacks | **Kategorija veličine:** Small (Tier 4 - Adolescent)  
-> **Jahači:** Prince Jacaerys Velaryon  
+> **Series:** House of the Dragon | **Faction:** The Blacks | **Size category:** Small (Tier 4 - Adolescent)  
+> **Riders:** Prince Jacaerys Velaryon  
 > **Status:** Active in HotD S2 (Black Faction)  
 > **Wiki izvor:** https://gameofthrones.fandom.com/wiki/Vermax  
-> **Three.js build prompt za lokalni model:** [build-prompt.md](./build-prompt.md)
+> **Three.js build prompt for a local model:** [build-prompt.md](./build-prompt.md)
 
 ---
 
 ## 1. Dimenzije i Three.js skala (`1 unit = 1 m`)
 
-| Parametar | Metrički (Three.js) | Imperijalni |
+| Parameter | Metric (Three.js) | Imperial |
 | :--- | :--- | :--- |
-| **Duljina (njuška → rep)** | **22.0 m** | ~72 ft |
-| **Raspon krila (wingspan)** | **36.0 m** | ~118 ft |
-| **Visina u stajanju** | **6.2 m** | ~20 ft |
-| **Duljina lubanje** | **2.2 m** | ~7 ft |
+| **Length (snout → tail)** | **22.0 m** | ~72 ft |
+| **Wingspan** | **36.0 m** | ~118 ft |
+| **Standing height** | **6.2 m** | ~20 ft |
+| **Skull length** | **2.2 m** | ~7 ft |
 | **Procijenjena masa** | **~14 t** | ~30,864 lb |
 | **Bounding Box (`[W, H, L]`)** | `[36.0, 6.2, 22.0]` | — |
 
@@ -23,32 +23,32 @@
 
 ---
 
-## 2. Anatomija, boje i PBR materijali
+## 2. Anatomy, colours and PBR materials
 
 - **Tip lubanje (HotD / GoT klasifikacija):** Dinosaur / Juvenile Stout
-- **Građa tijela:** Stout, energetic adolescent dragon; thicker neck and chest than Moondancer or Arrax.
-- **Glava i rogovi:** Short, sturdy juvenile saurian snout with developing ridged horns and pale orange throat plates.
-- **Vrat i rep:** Compact muscular neck; medium spiked tail.
-- **Krila:** Strong olive-green wings with warm orange-brown membranes.
-- **Posebne značajke:** Thrives in long-distance flights; dislikes cold/snowy climates; bold, spirited temperament.
+- **Body build:** Stout, energetic adolescent dragon; thicker neck and chest than Moondancer or Arrax.
+- **Head and horns:** Short, sturdy juvenile saurian snout with developing ridged horns and pale orange throat plates.
+- **Neck and tail:** Compact muscular neck; medium spiked tail.
+- **Wings:** Strong olive-green wings with warm orange-brown membranes.
+- **Special features:** Thrives in long-distance flights; dislikes cold/snowy climates; bold, spirited temperament.
 
-### Paleta boja (za teksture i Three.js shadere)
+### Colour palette (for textures and Three.js shaders)
 
 | Element | Opis | HEX |
 | :--- | :--- | :--- |
-| Primarne ljuske | Olive-Forest Green | `#465E3D` |
-| Sekundarni akcenti | Pale Orange-Tan & Warm Ochre Plates | `#B57845` |
-| Membrana krila | Muted Burnt-Orange & Olive | `#8A5B36` |
-| Oči | Bright Amber-Yellow | `#E3A82B` |
-| Vatra (emissive) | Bright fiery orange | `#FF7315` |
+| Primary scales | Olive-Forest Green | `#465E3D` |
+| Secondary accents | Pale Orange-Tan & Warm Ochre Plates | `#B57845` |
+| Wing membrane | Muted Burnt-Orange & Olive | `#8A5B36` |
+| Eyes | Bright Amber-Yellow | `#E3A82B` |
+| Fire (emissive) | Bright fiery orange | `#FF7315` |
 
-- **Preporučeni PBR parametri:** `roughness: 0.58`, `metalness: 0.14`
+- **Recommended PBR parameters:** `roughness: 0.58`, `metalness: 0.14`
 
 ---
 
-## 3. Borbeni profil (za buduće video okršaje)
+## 3. Combat profile (for future video battles)
 
-| Brzina | Agilnost | Oklop | Vatrena moć | Iskustvo |
+| Speed | Agility | Armour | Firepower | Experience |
 | :---: | :---: | :---: | :---: | :---: |
 | **8.5/10** | **8.5/10** | **5/10** | **6/10** | **4/10** |
 
