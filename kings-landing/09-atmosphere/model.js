@@ -8,8 +8,8 @@ export function createModule(THREE, { layout, terrain, scene, quality = 'medium'
   const haze = layout.palette.haze;
 
   const PRESETS = {
-    golden: { zenith: '#6f8fb8', horizon: haze, cloud: '#fff0d6', shade: '#b59a8c', cover: 0.46, sun: '#ffe2b8', power: 2.9, sky: '#dfe8ff', ground: '#5a4a3a', fill: 1.3, fog: haze, density: 0.00018, smoke: '#b9aea2', birds: true },
-    day: { zenith: '#3f78b8', horizon: '#c0d5e2', cloud: '#ffffff', shade: '#9fb0c2', cover: 0.4, sun: '#fff0d8', power: 3.1, sky: '#dcebf7', ground: '#5c5242', fill: 1.55, fog: '#c2ced3', density: 0.00015, smoke: '#c4c2bd', birds: true },
+    golden: { zenith: '#4f6da6', horizon: '#efb488', cloud: '#ffdcb0', shade: '#a8788a', cover: 0.46, sun: '#ffc98a', power: 3, sky: '#dfe8ff', ground: '#5a4a3a', fill: 1.3, fog: '#dcae90', density: 0.00018, smoke: '#b9aea2', birds: true },
+    day: { zenith: '#3f78b8', horizon: '#c0d5e2', cloud: '#ffffff', shade: '#9fb0c2', cover: 0.4, sun: '#fff0d8', power: 3.1, sky: '#dcebf7', ground: '#6a6048', fill: 1.68, fog: '#c2ced3', density: 0.00015, smoke: '#c4c2bd', birds: true },
     overcast: { zenith: '#7f8890', horizon: '#aeb0ad', cloud: '#c9cacb', shade: '#777c84', cover: 0.82, sun: '#dfe3e8', power: 0.8, sky: '#d5dbe2', ground: '#4c4740', fill: 1.7, fog: '#a9aba9', density: 0.00024, smoke: '#8f8d8a', birds: true },
     night: { zenith: '#050a18', horizon: '#1b2438', cloud: '#2b3348', shade: '#121828', cover: 0.3, sun: '#9db4ea', power: 1.5, sky: '#6f83bd', ground: '#2a2530', fill: 1.7, fog: '#141b2c', density: 0.00016, smoke: '#3a3f4e', birds: false, stars: true },
   };
@@ -69,14 +69,16 @@ export function createModule(THREE, { layout, terrain, scene, quality = 'medium'
             vec3 body = vec3(0.0);
             float least = 1.42 - cover;
             // Higher floors lie further out; near the horizon not so far that they come apart.
-            vec2 rise = way * min(0.17, 0.3 / length(way));
+            vec2 rise = way * min(0.085, 0.13 / length(way));
             for (int k = 0; k < 5; k++) {
               float h = float(k) * 0.25;
               vec2 p = way * 1.1 + rise * h + drift;
               float stands = field(p);
               if (stands + 0.62 < least) continue;
-              float heap = heaps(p * 1.7);
-              float d = clamp((stands + heap * 0.62 - least - h * h * 0.2) * 7.0, 0.0, 1.0);
+              // Edges fray into small puffs instead of long threads.
+              float heap = heaps(p * 1.7) * 0.86 + fbm(p * 7.0 + 3.0) * 0.16;
+              float d = clamp((stands + heap * 0.62 - least - h * h * 0.2) * 4.6, 0.0, 1.0);
+              d = d * d * (3.0 - 2.0 * d);
               if (d <= 0.0) continue;
               float behind = clamp((field(p + toSun.xz * 0.12) + heaps((p + toSun.xz * 0.12) * 1.7) * 0.62 - least) * 3.0, 0.0, 1.0);
               float lit = clamp(0.42 + 0.5 * h + 0.7 * (1.0 - behind) - 0.2 * d * (1.0 - h), 0.0, 1.0);

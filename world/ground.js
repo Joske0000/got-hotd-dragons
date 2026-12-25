@@ -374,6 +374,11 @@ function groundMaterial(THREE, kit, { eye, holes, stone, shingle }) {
           stone *= clamp(open.x * open.y * open.z * open.w, 0.12, 1.3);
           stoneSlope += (huge.rg - 0.5) * 1.3 * weigh.x + (wall.rg - 0.5) * 1.7 * weigh.y + (block.rg - 0.5) * 1.6 * weigh.z + (chip.rg - 0.5) * 1.1 * weigh.w + (f0.rg - 0.5) * 0.4;
           stone = mix(stone, stone * vec3(0.36, 0.33, 0.34), vCrag.y);
+          // Seen from afar a coast falls into wide pale, dark and rusty stretches, crossed by a few thick beds.
+          float stretch = landFace(vec2(640.0, 210.0), side).b * 0.7 + f3.b * 0.3;
+          stone *= mix(0.6, 1.24, smoothstep(0.34, 0.64, stretch));
+          stone = mix(stone, stone * vec3(1.12, 0.92, 0.74), smoothstep(0.5, 0.66, landFace(vec2(430.0, 330.0), side).r));
+          stone *= 1.0 - 0.34 * smoothstep(0.56, 0.64, texture2D(landDetail, vec2(level / 210.0, 0.13)).b);
           // Lichen, water that runs down, grass on the ledges.
           float streak = landFace(vec2(6.5, 90.0), side).b;
           stone *= 0.86 + 0.26 * smoothstep(0.3, 0.6, streak);
@@ -392,6 +397,8 @@ function groundMaterial(THREE, kit, { eye, holes, stone, shingle }) {
           vec3 burnt = vColor.rgb * (0.45 + 1.0 * d1.b + 0.7 * thin) + vec3(0.028, 0.008, 0.002) * smoothstep(0.55, 0.8, thin);
           stone = mix(stone, burnt, lava);
         }
+        // Turf that clings to a cliff is darker than a meadow.
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.062, 0.088, 0.026) * (0.6 + 0.8 * d0.b), 0.75 * vCrag.x * smoothstep(0.02, 0.09, steep) * (1.0 - sand) * smoothstep(6.0, 10.0, vLand.y));
         diffuseColor.rgb = mix(diffuseColor.rgb, stone, bare);
         // Snow lies on everything that is not a cliff.
         float snow = smoothstep(0.32, 0.6, vGrow.r + (d2.b - 0.5) * 0.35 + (d3.b - 0.5) * 0.3) * (1.0 - smoothstep(0.17, 0.33, steep + (d2.b - 0.5) * 0.12)) * (1.0 - 0.35 * vGrow.g);
