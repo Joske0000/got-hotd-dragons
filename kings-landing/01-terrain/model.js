@@ -3,7 +3,7 @@ import { createCliff } from './cliff.js';
 import { createVegetation, createWilds } from './vegetation.js';
 import { createSea } from './sea.js';
 
-export function createModule(THREE, { layout, terrain, quality = 'medium', seed = 129 } = {}) {
+export function createModule(THREE, { layout, terrain, quality = 'medium', seed = 129, shared = false } = {}) {
   const kit = createKit(THREE, 'terrain');
   const random = createRandom(seed);
   const cell = { low: 40, medium: 20, high: 12 }[quality] ?? 20;
@@ -111,12 +111,15 @@ export function createModule(THREE, { layout, terrain, quality = 'medium', seed 
 
   for (let x = x0; x < x1; x += 2000) for (let z = z0; z < z1; z += 2000) patch(x, z, Math.min(2000, x1 - x), Math.min(2000, z1 - z), cell);
   const far = 9000;
-  patch(-far, -far, far * 2, far + z0, 150);
-  patch(-far, z1, far * 2, far - z1, 150);
-  patch(-far, z0, far + x0, z1 - z0, 100);
-  patch(x1, z0, far - x1, z1 - z0, 100);
+  // In the free-flight world the shared land, its mountains and its sea go on beyond the borders.
+  if (!shared) {
+    patch(-far, -far, far * 2, far + z0, 150);
+    patch(-far, z1, far * 2, far - z1, 150);
+    patch(-far, z0, far + x0, z1 - z0, 100);
+    patch(x1, z0, far - x1, z1 - z0, 100);
+  }
 
-  const sea = createSea(THREE, kit, layout, terrain, far);
+  const sea = shared ? null : createSea(THREE, kit, layout, terrain, far);
 
   createCliff(THREE, kit, { layout, terrain, quality, seed });
 
@@ -140,31 +143,33 @@ export function createModule(THREE, { layout, terrain, quality = 'medium', seed 
     }
   }
 
-  const vegetation = createVegetation(THREE, kit, { layout, terrain, quality, seed, colorAt, wilds });
+  const vegetation = createVegetation(THREE, kit, { layout, terrain, quality, seed, colorAt, wilds, margin: shared ? 0 : 700 });
 
   // Mountain ring on the horizon, open towards the sea in the east.
-  const peaks = [];
-  const faces = [];
-  const segments = 160;
-  for (let i = 0; i <= segments; i++) {
-    const a = (i / segments) * Math.PI * 2;
-    const east = Math.max(0, Math.cos(a)) ** 3;
-    const h = (260 + 320 * hash(i % segments, 3) + 130 * Math.sin(a * 9)) * (1 - east);
-    for (const [radius, height] of [[7200, 0], [8100, h], [9000, 0]]) peaks.push(Math.cos(a) * radius, height, Math.sin(a) * radius);
-    if (i < segments) {
-      const n = i * 3;
-      faces.push(n, n + 1, n + 3, n + 1, n + 4, n + 3, n + 1, n + 2, n + 4, n + 2, n + 5, n + 4);
+  if (!shared) {
+    const peaks = [];
+    const faces = [];
+    const segments = 160;
+    for (let i = 0; i <= segments; i++) {
+      const a = (i / segments) * Math.PI * 2;
+      const east = Math.max(0, Math.cos(a)) ** 3;
+      const h = (260 + 320 * hash(i % segments, 3) + 130 * Math.sin(a * 9)) * (1 - east);
+      for (const [radius, height] of [[7200, 0], [8100, h], [9000, 0]]) peaks.push(Math.cos(a) * radius, height, Math.sin(a) * radius);
+      if (i < segments) {
+        const n = i * 3;
+        faces.push(n, n + 1, n + 3, n + 1, n + 4, n + 3, n + 1, n + 2, n + 4, n + 2, n + 5, n + 4);
+      }
     }
+    const mountains = new THREE.BufferGeometry();
+    mountains.setAttribute('position', new THREE.Float32BufferAttribute(peaks, 3));
+    mountains.setIndex(faces);
+    mountains.computeVertexNormals();
+    kit.mesh(mountains, kit.material({ color: '#6d6f5c', side: THREE.DoubleSide })).castShadow = false;
   }
-  const mountains = new THREE.BufferGeometry();
-  mountains.setAttribute('position', new THREE.Float32BufferAttribute(peaks, 3));
-  mountains.setIndex(faces);
-  mountains.computeVertexNormals();
-  kit.mesh(mountains, kit.material({ color: '#6d6f5c', side: THREE.DoubleSide })).castShadow = false;
 
   return kit.finish({
     update(dt, { camera, time = 0 } = {}) {
-      sea.update(time, camera);
+      sea?.update(time, camera);
       vegetation.update(camera, time);
     },
   });

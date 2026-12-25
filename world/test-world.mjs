@@ -4,25 +4,54 @@ import assert from 'node:assert/strict';
 import * as THREE from '../.smoketest/node_modules/three/build/three.module.js';
 import { createWorld } from './world.js';
 import { createFlight } from './flight.js';
+import { createLand } from './land.js';
 
 const here = new URL('./', import.meta.url);
 const loadJson = async (path) => JSON.parse(await readFile(new URL(path, here)));
 const loadModule = (path) => import(new URL(path, here));
 const config = await loadJson('world.json');
+// The template region stands in for a second one, out at sea.
+config.regions.push({ id: 'test-island', name: 'Test Island', base: 'regions/test-island/', layout: 'layout.json', terrain: 'terrain.js', origin: [40000, 0], half_size: [800, 800], load_distance: 4500, modules: ['model.js'] });
 const errors = [];
 const world = await createWorld(THREE, { scene: new THREE.Scene(), config, loadJson, loadModule, onError: (id, e) => errors.push(`${id}: ${e.message}`) });
 
 await world.stream({ x: 0, z: 0 });
 assert.deepEqual(world.loaded(), ['kings-landing']);
-await world.stream({ x: 9000, z: -2000 });
+await world.stream({ x: 40000, z: 0 });
 assert.deepEqual(world.loaded(), ['test-island']);
 await world.stream({ x: 0, z: 0 });
 assert.deepEqual(world.loaded(), ['kings-landing'], 'a region loads again after unloading');
 const camera = new THREE.PerspectiveCamera();
 world.update(0.016, { camera, time: 1 });
 assert.deepEqual(errors, []);
-assert.equal(Math.round(world.floor(9000, -2000)), 140);
-assert.equal(world.floor(20000, 0), 0);
+assert.equal(Math.round(world.floor(40000, 0)), 140);
+assert.equal(world.floor(54000, 0), 0, 'open sea');
+
+// The shared land: the same everywhere it is worked out, joined to the regions without a step, and ready to build on.
+const { land } = world;
+const island = createLand(world.map, world.regions);
+for (const site of land.sites) {
+  assert.ok(site.level >= 9 && Math.abs(land.getHeight(site.x, site.z) - site.level) < 0.01, `${site.name} lies on level land`);
+  for (let i = 0; i < 24; i++) {
+    const [a, d] = [i * 2.4, site.radius * 0.8 * Math.sqrt(i / 24)];
+    const h = land.getHeight(site.x + Math.cos(a) * d, site.z + Math.sin(a) * d);
+    assert.ok(Math.abs(h - site.level) < 0.5, `${site.name} is level all over, ${h.toFixed(1)} instead of ${site.level.toFixed(1)}`);
+  }
+  assert.equal(island.getHeight(site.x + 777, site.z), land.getHeight(site.x + 777, site.z), 'the same land every time');
+}
+for (const { origin, half_size, id } of world.regions) {
+  for (let i = 0; i < 400; i++) {
+    const along = (i / 400) * 2 - 1;
+    for (const [x, z, dx, dz] of [[along * half_size[0], half_size[1], 0, 1], [along * half_size[0], -half_size[1], 0, -1], [half_size[0], along * half_size[1], 1, 0], [-half_size[0], along * half_size[1], -1, 0]]) {
+      const [inside, outside] = [-0.5, 0.5].map((d) => land.getHeight(origin[0] + x + dx * d, origin[1] + z + dz * d));
+      if (inside > 0 === outside > 0) assert.ok(Math.abs(inside - outside) < 1.5, `${id} joins the land at ${x}, ${z}`);
+    }
+  }
+}
+assert.ok(land.warmth(0, -57000, 0) < 0.12 && land.warmth(0, 57000, 0) > 0.85, 'cold north, hot south');
+let summit = 0;
+for (let x = -30000; x < 30000; x += 500) for (let z = -62000; z < 62000; z += 500) summit = Math.max(summit, land.getHeight(x, z));
+assert.ok(summit > 1000 && summit < 2300, `mountains stay below the flight ceiling (${summit.toFixed(0)} m)`);
 
 const flat = () => 10;
 const run = (flight, seconds, input, floor = flat) => {

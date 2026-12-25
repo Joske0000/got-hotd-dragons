@@ -133,3 +133,37 @@ export function shade(material, { metric = null, weather = 0, moss = null, night
   material.customProgramCacheKey = () => `surface|${flags.join()}`;
   return material;
 }
+
+/**
+ * Old houses are never quite straight: they lean and tilt a little, each street another way, by up to `most` metres.
+ * The bend depends only on the place in the world and is much wider than a house, so a long wall and the small
+ * parts on it move together and nothing opens up. Materials with `userData.straight` stay as they are.
+ */
+export function soften(material, most = 0.8) {
+  if (!material.isMeshStandardMaterial || material.userData.straight) return material;
+  material.userData.straight = true;
+  const before = material.onBeforeCompile;
+  const key = material.customProgramCacheKey();
+  material.onBeforeCompile = (shader, renderer) => {
+    before.call(material, shader, renderer);
+    shader.vertexShader = shader.vertexShader.replace(
+      '#include <project_vertex>',
+      `vec4 mvPosition = vec4(transformed, 1.0);
+      #ifdef USE_INSTANCING
+        mvPosition = instanceMatrix * mvPosition;
+      #endif
+      {
+        mvPosition = modelMatrix * mvPosition;
+        vec3 q = mvPosition.xyz;
+        mvPosition.xyz += ${most.toFixed(3)} * vec3(
+          sin(q.y * 0.075 + q.z * 0.055 + 1.0),
+          0.3 * sin(q.x * 0.06 + q.z * 0.05 + 2.0),
+          sin(q.y * 0.07 - q.x * 0.058 + 4.0));
+      }
+      mvPosition = viewMatrix * mvPosition;
+      gl_Position = projectionMatrix * mvPosition;`
+    );
+  };
+  material.customProgramCacheKey = () => `soft${most}|${key}`;
+  return material;
+}

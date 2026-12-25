@@ -247,9 +247,10 @@ function windy(material, wind, code) {
 
 /**
  * @param trees list of { x, y, z, kind, size, ry, tint, color? }
+ * @param options.streaming squares of trees come and go through add(list); `trees` may be empty
  * Returns { update(camera, time), crown } - `crown` is the leafy geometry of an oak, handy for bushes.
  */
-export function createTrees(THREE, kit, trees, { terrain, quality = 'medium' }) {
+export function createTrees(THREE, kit, trees, { terrain, quality = 'medium', streaming = false }) {
   const NEAR = { low: 90, medium: 150, high: 230 }[quality] ?? 150;
   const MID = { low: 350, medium: 620, high: 900 }[quality] ?? 620;
   const NEAR_CAP = 200;
@@ -258,28 +259,29 @@ export function createTrees(THREE, kit, trees, { terrain, quality = 'medium' }) 
   const CELL = 60;
   const { full, mass, sprig, lump } = shapes(THREE, kit);
 
-  // Matrices and colours are worked out once; moving about only copies them.
-  const matrices = new Float32Array(trees.length * 16);
-  const farColors = new Float32Array(trees.length * 3);
-  const nearColors = new Float32Array(trees.length * 3);
   const dummy = new THREE.Object3D();
   const tint = new THREE.Color();
-  const cells = new Map();
-  const tiles = new Map();
+  const cells = new Map(); // squares of CELL metres: [block, tree, block, tree, ...]
   const farTones = FORMS.map((f) => new THREE.Color(f.far));
   const nearTones = FORMS.map((f) => new THREE.Color(f.near));
-  const bucket = (map, key, value) => (map.has(key) ? map.get(key).push(value) : map.set(key, [value]));
-  trees.forEach((tree, i) => {
-    dummy.position.set(tree.x, tree.y, tree.z);
-    dummy.rotation.set(0, tree.ry, 0);
-    dummy.scale.setScalar(tree.size);
-    dummy.updateMatrix();
-    dummy.matrix.toArray(matrices, i * 16);
-    tint.copy(tree.color ? tint.set(tree.color) : farTones[tree.kind]).multiplyScalar(tree.tint * (tree.color ? 0.6 : 1)).toArray(farColors, i * 3);
-    tint.copy(tree.color ? tint.set(tree.color) : nearTones[tree.kind]).multiplyScalar(tree.tint).toArray(nearColors, i * 3);
-    bucket(cells, `${Math.floor(tree.x / CELL)},${Math.floor(tree.z / CELL)}`, i);
-    bucket(tiles, `${Math.floor(tree.x / TILE)},${Math.floor(tree.z / TILE)}`, i);
-  });
+  const bucket = (map, key, ...values) => (map.has(key) ? map.get(key).push(...values) : map.set(key, values));
+  // Matrices and colours are worked out once per block of trees; moving about only copies them.
+  function createBlock(list) {
+    const block = { list, matrices: new Float32Array(list.length * 16), farColors: new Float32Array(list.length * 3), nearColors: new Float32Array(list.length * 3), keys: new Set() };
+    list.forEach((tree, i) => {
+      dummy.position.set(tree.x, tree.y, tree.z);
+      dummy.rotation.set(0, tree.ry, 0);
+      dummy.scale.setScalar(tree.size);
+      dummy.updateMatrix();
+      dummy.matrix.toArray(block.matrices, i * 16);
+      tint.copy(tree.color ? tint.set(tree.color) : farTones[tree.kind]).multiplyScalar(tree.tint * (tree.color ? 0.6 : 1)).toArray(block.farColors, i * 3);
+      tint.copy(tree.color ? tint.set(tree.color) : nearTones[tree.kind]).multiplyScalar(tree.tint).toArray(block.nearColors, i * 3);
+      const key = `${Math.floor(tree.x / CELL)},${Math.floor(tree.z / CELL)}`;
+      block.keys.add(key);
+      bucket(cells, key, block, i);
+    });
+    return block;
+  }
 
   const soft = (mesh, shadow) => {
     mesh.castShadow = shadow;
@@ -292,25 +294,32 @@ export function createTrees(THREE, kit, trees, { terrain, quality = 'medium' }) 
   // Far: one stretched crown per tree, folded away in the shader where the middle range takes over.
   const hole = { value: new THREE.Vector3(0, 0, -1) };
   const farMaterial = leafy(kit.material({ color: 0xffffff }), hole);
-  for (const list of tiles.values()) {
-    const mesh = new THREE.InstancedMesh(lump, farMaterial, list.length);
-    list.forEach((i, n) => {
-      const tree = trees[i];
+  function crowns(block, indices) {
+    const mesh = new THREE.InstancedMesh(lump, farMaterial, indices.length);
+    indices.forEach((i, n) => {
+      const tree = block.list[i];
       const f = FORMS[tree.kind];
       dummy.position.set(tree.x, tree.y + f.cy * tree.size, tree.z);
       dummy.rotation.set(0, tree.ry, 0);
       dummy.scale.set(f.rx * tree.size, f.ry * tree.size, f.rx * tree.size);
       dummy.updateMatrix();
       mesh.setMatrixAt(n, dummy.matrix);
-      mesh.setColorAt(n, tint.fromArray(farColors, i * 3));
+      mesh.setColorAt(n, tint.fromArray(block.farColors, i * 3));
     });
     mesh.computeBoundingSphere();
     soft(mesh, false).receiveShadow = false;
+    return mesh;
+  }
+  {
+    const block = createBlock(trees);
+    const tiles = new Map();
+    trees.forEach((tree, i) => bucket(tiles, `${Math.floor(tree.x / TILE)},${Math.floor(tree.z / TILE)}`, i));
+    for (const indices of tiles.values()) crowns(block, indices);
   }
 
   const { pool, ...pools } = createPools(THREE, kit);
   const wind = { value: 0 };
-  const used = FORMS.map((_, kind) => trees.some((t) => t.kind === kind));
+  const used = FORMS.map((_, kind) => streaming || trees.some((t) => t.kind === kind));
   const massMaterial = leafy(kit.material({ color: 0xffffff, vertexColors: true }));
   const barkMap = kit.texture(64, 256, (ctx, w, h) => {
     const r = createRandom(3);
@@ -336,7 +345,7 @@ export function createTrees(THREE, kit, trees, { terrain, quality = 'medium' }) 
   const middle = FORMS.map((_, kind) => used[kind] && pool(mass[kind], massMaterial, MID_CAP, true));
   const barkTones = FORMS.map((f) => new THREE.Color(f.bark).toArray());
 
-  const copy = (to, i, colors) => {
+  const copy = (to, { matrices }, i, colors) => {
     const n = to.count++;
     to.matrix.set(matrices.subarray(i * 16, i * 16 + 16), n * 16);
     if (colors) to.color.set(colors.subarray(i * 3, i * 3 + 3), n * 3);
@@ -351,10 +360,12 @@ export function createTrees(THREE, kit, trees, { terrain, quality = 'medium' }) 
     const [ci, cj] = [Math.floor(cx / CELL), Math.floor(cz / CELL)];
     for (let a = ci - reach; a <= ci + reach; a++) {
       for (let b = cj - reach; b <= cj + reach; b++) {
-        for (const i of cells.get(`${a},${b}`) ?? []) {
-          const d = Math.hypot(trees[i].x - cx, trees[i].z - cz);
+        const cell = cells.get(`${a},${b}`) ?? [];
+        for (let k = 0; k < cell.length; k += 2) {
+          const tree = cell[k].list[cell[k + 1]];
+          const d = Math.hypot(tree.x - cx, tree.z - cz);
           if (d >= MID) continue;
-          found.push(i, d);
+          found.push(cell[k], cell[k + 1], d);
           rings[Math.floor((d / MID) * 32)]++;
         }
       }
@@ -363,19 +374,20 @@ export function createTrees(THREE, kit, trees, { terrain, quality = 'medium' }) 
     // In thick forest the middle range ends sooner, so its pools never run out.
     radius = 0;
     for (let k = 0, sum = 0; k < 32 && (sum += rings[k]) <= MID_CAP; k++) radius = ((k + 1) / 32) * MID;
-    for (let k = 0; k < found.length; k += 2) {
-      if (k % 512 === 0) yield;
-      const [i, d] = [found[k], found[k + 1]];
+    for (let k = 0; k < found.length; k += 3) {
+      if (k % 768 === 0) yield;
+      const [block, i, d] = [found[k], found[k + 1], found[k + 2]];
       if (d >= radius) continue;
-      const { kind } = trees[i];
+      const { kind } = block.list[i];
       if (d < close && near[kind].wood.count < NEAR_CAP) {
-        const n = copy(near[kind].wood, i, null);
+        const n = copy(near[kind].wood, block, i, null);
         near[kind].wood.color.set(barkTones[kind], n * 3);
-        copy(near[kind].crown, i, nearColors);
-      } else copy(middle[kind], i, farColors);
+        copy(near[kind].crown, block, i, block.nearColors);
+      } else copy(middle[kind], block, i, block.farColors);
     }
   }
 
+  let stale = false;
   const last = { x: Infinity, z: Infinity, level: -1 };
   const forward = new THREE.Vector3();
   return {
@@ -383,6 +395,24 @@ export function createTrees(THREE, kit, trees, { terrain, quality = 'medium' }) 
     crown: full[TREE.oak].crown,
     sprig,
     leaves: leaves[0],
+    /** With `streaming`: adds a square of trees and returns { mesh, remove }. Lower mesh.count to thin it out. */
+    add(list) {
+      const block = createBlock(list);
+      const mesh = crowns(block, list.map((_, i) => i));
+      stale = true;
+      return {
+        mesh,
+        remove() {
+          for (const key of block.keys) {
+            const rest = cells.get(key).filter((v, k, all) => (k % 2 ? all[k - 1] : v) !== block);
+            if (rest.length) cells.set(key, rest);
+            else cells.delete(key);
+          }
+          kit.group.remove(mesh);
+          mesh.dispose();
+        },
+      };
+    },
     update(camera, time = 0) {
       wind.value = time;
       if (!camera) return;
@@ -395,7 +425,8 @@ export function createTrees(THREE, kit, trees, { terrain, quality = 'medium' }) 
       const cz = z + forward.z * ahead;
       const moved = Math.hypot(cx - last.x, cz - last.z);
       if (pools.busy() && moved < MID * 0.5) return pools.step();
-      if (level === last.level && moved < (level === 2 ? 22 : 60)) return;
+      if (level === last.level && !stale && moved < (level === 2 ? 22 : 60)) return;
+      stale = false;
       const now = moved > MID * 0.5 || !last.level;
       Object.assign(last, { x: cx, z: cz, level });
       if (level) pools.start(grow(cx, cz, level === 2 ? NEAR : 0), { now, done: () => hole.value.set(cx, cz, radius) });

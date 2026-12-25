@@ -55,7 +55,7 @@ export function createWilds(layout, terrain) {
   return { ring, open, quay, beyond, field, wood, noise };
 }
 
-export function createVegetation(THREE, kit, { layout, terrain, quality, seed, colorAt, wilds }) {
+export function createVegetation(THREE, kit, { layout, terrain, quality, seed, colorAt, wilds, margin = 700 }) {
   const random = createRandom(seed + 5);
   const { ring, open, quay, beyond, field, wood } = wilds;
   const [x0, x1] = layout.world_bounds.x;
@@ -75,8 +75,8 @@ export function createVegetation(THREE, kit, { layout, terrain, quality, seed, c
   };
 
   const STEP = { low: 22, medium: 13, high: 11 }[quality] ?? 13;
-  for (let gx = x0 - 700; gx < x1 + 700; gx += STEP) {
-    for (let gz = z0 - 700; gz < z1 + 900; gz += STEP) {
+  for (let gx = x0 - margin; gx < x1 + margin; gx += STEP) {
+    for (let gz = z0 - margin; gz < z1 + margin; gz += STEP) {
       const x = gx + random.range(-0.45, 0.45) * STEP;
       const z = gz + random.range(-0.45, 0.45) * STEP;
       const roll = random();

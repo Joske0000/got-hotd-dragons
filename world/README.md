@@ -18,6 +18,7 @@ Headless checks: `node world/test-world.mjs` (world and flight) and `node world/
 | Shift | boost | run |
 
 Landing: hold S near the ground. The dragon sinks, flares, touches down and runs off the remaining speed. Roofs and towers work too.
+Press **M** for the world map: click a mark, or any other spot, to travel there. The map pauses the flight. A small map of the whole world stays in the top right corner while you fly; a click on it opens the large one.
 The wings beat faster when speeding up or climbing, and slower or not at all when slowing down or gliding.
 
 ## Files
@@ -32,8 +33,21 @@ The wings beat faster when speeding up or climbing, and slower or not at all whe
 | `surface.js` | height map of a loaded region seen from above, so buildings are solid |
 | `effects.js` | dust, spray and camera shake |
 | `index.html` | dragon and starting point menu, controls, camera |
+| `map.json` | the shared continent: coasts, lakes, mountains, rivers, forests, names and places to be built |
+| `land.js` | turns `map.json` into heights, colours, climate and trees; pure maths, also used by the tests |
+| `land-worker.js` | works out pieces of the land in the background |
+| `ground.js` | draws the land round the camera: ground, trees, grass, standing stones, and the coast map for the sea |
+| `atlas.js` | world map, travel and the small map in the corner |
 | `regions/` | new regions, one folder each |
+| `REFERENCE.md` | short research notes, to help choose what to build next |
 | `PLAN.md` | build order |
+
+## The shared land
+
+The continent, Aldermarch, is an original design of about 57 by 135 km. All sea, rivers and lakes lie at height 0.
+`map.json` uses kilometres; its `places` are level building sites with a ring of standing stones, waiting for a region.
+Round a region the land blends into the region's own terrain over 1.6 km, so a coast or river that leaves a region
+should be continued in `map.json`.
 
 ## Adding a region
 
@@ -42,6 +56,8 @@ The wings beat faster when speeding up or climbing, and slower or not at all whe
 3. `terrain.js`: `createTerrainMath(layout)` returns `getHeight(x, z)` and `isWater(x, z)`.
 4. Modules follow the [contract](../kings-landing/WORLD_MODULE_CONTRACT.md).
 5. Add an entry to `world.json`: `origin` (position in the world, metres), `half_size` and `load_distance`.
+   To build on a prepared site, set `place` to its `id` and `origin` to its position; the stones and the empty mark on the map then disappear.
+   Modules get `shared: true` in the world: draw nothing beyond `half_size`, and no sea.
 
 A region is built in its own coordinates around `(0, 0)`; the world moves it to `origin`.
 Regions must not overlap.

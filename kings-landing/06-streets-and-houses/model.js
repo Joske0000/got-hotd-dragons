@@ -1,4 +1,5 @@
 import { createKit, createRandom } from '../shared/kit.js';
+import { soften } from '../shared/surface.js';
 import { createMeadow, createTrees, hedgeMaterial, TREE } from '../shared/plants.js';
 import { createDetail } from './detail.js';
 import { createHouses } from './houses.js';
@@ -480,6 +481,12 @@ export function createModule(THREE, { layout, terrain, quality = 'medium', seed 
     },
   });
   const detail = createDetail(THREE, kit, terrain, records, { quality, seed, sprig: forest.sprig, leaves: forest.leaves });
+
+  // Walls and roofs a little out of true. Everything that stands on or leans against a house bends with it.
+  // The ground itself stays where it is.
+  for (const material of [pond, paving, earth]) material.userData.straight = true;
+  kit.flush();
+  kit.group.traverse((o) => o.isMesh && !Array.isArray(o.material) && soften(o.material));
 
   return kit.finish({
     houseCount,

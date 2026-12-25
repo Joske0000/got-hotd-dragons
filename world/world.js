@@ -1,5 +1,7 @@
 // Streams regions in and out. Every region lives in its own local coordinates;
 // the world only moves its root group and hands modules a camera in local space.
+// Between the regions lies the shared land from land.js.
+import { createLand } from './land.js';
 
 export function distanceToRegion(region, x, z) {
   const dx = Math.max(0, Math.abs(x - region.origin[0]) - region.half_size[0]);
@@ -16,16 +18,19 @@ export async function createWorld(THREE, { scene, config, loadJson, loadModule, 
       root.name = definition.id;
       root.position.set(definition.origin[0], 0, definition.origin[1]);
       scene.add(root);
-      return { ...definition, layout, terrain: createTerrainMath(layout), root, modules_: [], surface: null, wanted: false, busy: null };
+      return { ...definition, layout, terrain: createTerrainMath(layout), terrain_path: definition.terrain, root, modules_: [], covers: false, surface: null, wanted: false, busy: null };
     })
   );
 
+  const map = config.land ? await loadJson(config.land) : null;
+  const land = map && createLand(map, regions);
   const proxy = new THREE.PerspectiveCamera();
 
   function unload(region) {
     for (const module of region.modules_) module.dispose();
     region.modules_ = [];
     region.surface = null;
+    region.covers = false;
   }
 
   async function load(region) {
@@ -35,9 +40,10 @@ export async function createWorld(THREE, { scene, config, loadJson, loadModule, 
         // Let a frame through between modules, so flying does not freeze.
         await new Promise((resolve) => setTimeout(resolve, 0));
         if (!region.wanted) return;
-        const module = createModule(THREE, { layout: region.layout, terrain: region.terrain, quality, scene });
+        const module = createModule(THREE, { layout: region.layout, terrain: region.terrain, quality, scene, shared: !!land });
         region.root.add(module.group);
         region.modules_.push(module);
+        region.covers = true; // the first module of a region is its ground
       } catch (error) {
         onError(`${region.id}/${path}`, error);
       }
@@ -59,6 +65,8 @@ export async function createWorld(THREE, { scene, config, loadJson, loadModule, 
 
   return {
     regions,
+    map,
+    land,
     // What is overhead at height `y`: a finite number only inside a building.
     ceiling: (x, z, y) => room(x, z, y)?.ceiling ?? Infinity,
     // Highest solid surface (sea, ground or, once a region has its height map, a building) under a world position.
@@ -67,12 +75,14 @@ export async function createWorld(THREE, { scene, config, loadJson, loadModule, 
       const inside = room(x, z, y);
       if (inside) return inside.floor;
       let height = 0;
+      let covered = false;
       for (const region of regions) {
         if (distanceToRegion(region, x, z) > 0) continue;
+        covered = true;
         const [lx, lz] = [x - region.origin[0], z - region.origin[1]];
         height = Math.max(height, region.terrain.getHeight(lx, lz), region.surface?.(lx, lz) ?? 0);
       }
-      return height;
+      return covered || !land ? height : Math.max(0, land.getHeight(x, z));
     },
     anchor(regionId, anchorId) {
       const region = regions.find((r) => r.id === regionId);

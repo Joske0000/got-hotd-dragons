@@ -15,12 +15,15 @@
     label { display: block; margin: 8px 0 3px; color: #9aa4b5; }
     select, button { width: 100%; background: #1b2230; color: #eef2f7; border: 1px solid rgba(255,255,255,0.16); border-radius: 6px; padding: 6px; font-size: 13px; }
     button { margin-top: 12px; cursor: pointer; }
+    #veil { position: fixed; inset: 0; background: #0d1016; opacity: 0; pointer-events: none; transition: opacity 0.35s; }
+    #veil.on { opacity: 1; }
   </style>
   <script type="importmap">
     { "imports": { "three": "https://unpkg.com/three@0.170.0/build/three.module.js" } }
   </script>
 </head>
 <body>
+  <div id="veil"></div>
   <div id="menu" class="panel">
     <h1>Free Flight</h1>
     <label for="dragon">Dragon</label>
@@ -30,7 +33,7 @@
     <button id="go" disabled>Loading world…</button>
   </div>
   <div id="hud" class="panel"></div>
-  <div id="help" class="panel">In the air: W / S faster / slower · A / D turn · Space up · C down · Shift boost<br />On the ground: W walk · Shift run · S back · A / D turn · hold Space to jump off<br />F fire · R roar · V camera distance · T time of day · mouse: look and zoom · Esc menu<br />Landing: hold S near the ground, on roofs and towers too.</div>
+  <div id="help" class="panel">In the air: W / S faster / slower · A / D turn · Space up · C down · Shift boost<br />On the ground: W walk · Shift run · S back · A / D turn · hold Space to jump off<br />M or a click on the small map: world map and travel · F fire · R roar · V camera distance · T time of day · mouse: look and zoom · Esc menu<br />Landing: hold S near the ground, on roofs and towers too.</div>
 
   <script type="module">
     import * as THREE from 'three';
@@ -40,6 +43,8 @@
     import { createMotion } from './gait.js';
     import { createSurface } from './surface.js';
     import { createEffects } from './effects.js';
+    import { createGround } from './ground.js';
+    import { createAtlas } from './atlas.js';
 
     const params = new URLSearchParams(location.search);
     const $ = (id) => document.getElementById(id);
@@ -64,18 +69,6 @@
 
     const config = await loadJson('world.json');
     const { createWater, createSwell } = await loadModule(config.sea.water);
-    const seaMaterial = (parameters) => new THREE.MeshStandardMaterial(parameters);
-    const { water, clock: tide } = createWater(THREE, seaMaterial);
-    // Moving waves round the camera, except where a region brings its own coast and water.
-    const waves = createWater(THREE, seaMaterial, { swell: true });
-    const swell = new THREE.Mesh(createSwell(THREE), waves.water);
-    swell.receiveShadow = true;
-    swell.frustumCulled = false;
-    scene.add(swell);
-    const sea = new THREE.Mesh(new THREE.PlaneGeometry(80000, 80000).rotateX(-Math.PI / 2), water);
-    sea.receiveShadow = true;
-    scene.add(sea);
-
     // Sky and light belong to the world, so they survive when a region unloads.
     const sky = config.atmosphere;
     const skyLayout = await loadJson(sky.base + sky.layout);
@@ -87,6 +80,22 @@
 
     const world = await createWorld(THREE, { scene, config, loadJson, loadModule, quality: params.get('quality') ?? 'medium', onLoad: (region) => (region.surface = createSurface(THREE, renderer, region)) });
 
+    const quality = params.get('quality') ?? 'medium';
+    const { land, map } = world;
+    const ground = createGround(THREE, { scene, map, land, regions: world.regions, quality });
+
+    // One sea for the whole world, with moving waves round the camera.
+    const seaMaterial = (parameters) => new THREE.MeshStandardMaterial(parameters);
+    const { shore } = ground;
+    const { water, clock: tide, place: placeSea } = createWater(THREE, seaMaterial, { shore });
+    const waves = createWater(THREE, seaMaterial, { shore, swell: true });
+    const swell = new THREE.Mesh(createSwell(THREE), waves.water);
+    swell.receiveShadow = true;
+    swell.frustumCulled = false;
+    const sea = new THREE.Mesh(new THREE.PlaneGeometry(80000, 80000).rotateX(-Math.PI / 2), water);
+    sea.receiveShadow = true;
+    scene.add(swell, sea);
+
     // ---------- Menu ----------
     const catalog = (await loadJson('../data/dragons.json')).dragons;
     const built = await Promise.all(catalog.map((d) => fetch(`../dragons/${d.id}/model.js`, { method: 'HEAD' }).then((r) => r.ok)));
@@ -94,6 +103,7 @@
     for (const region of world.regions) {
       for (const a of region.layout.dragon_anchors) $('start').add(new Option(`${region.name}: ${a.id.replaceAll('_', ' ')}`, `${region.id}/${a.id}`));
     }
+    for (const site of land.sites) $('start').add(new Option(`${site.name} (to be built)`, `place/${site.id}`));
     $('dragon').value = params.get('dragon') ?? 'caraxes';
     $('start').value = params.get('start') ?? `${config.start.region}/${config.start.anchor}`;
 
@@ -111,6 +121,53 @@
     const slope = { pitch: 0, roll: 0 };
     let flying = false;
 
+    /** 'region/anchor', 'place/id' or 'point/x/z' as a position to begin from. */
+    function startingPoint(value) {
+      const [group, id, other] = value.split('/');
+      if (group === 'place' || group === 'point') {
+        // In the air, looking at the place.
+        const site = land.sites.find((s) => s.id === id) ?? { x: Number(id), z: Number(other) };
+        const [x, z] = [site.x, site.z + (group === 'place' ? 750 : 0)];
+        return { x, y: Math.max(world.floor(x, z), world.floor(site.x, site.z)) + 170, z, yaw: Math.PI, landed: false };
+      }
+      const anchor = world.anchor(group, id);
+      const landed = anchor.kind !== 'flight';
+      const [x, y, z] = anchor.pos;
+      // Flight starts look towards the region, perches follow the anchor.
+      const region = world.regions.find((r) => r.id === group);
+      // On a forecourt the dragon faces the building, so the camera stays out in the open.
+      const yaw = landed ? THREE.MathUtils.degToRad(anchor.yaw_deg ?? 0) + (anchor.kind === 'landing' ? Math.PI : 0) : Math.atan2(region.origin[0] - x, region.origin[1] - z);
+      return { x, y, z, yaw, landed };
+    }
+
+    async function place(spot) {
+      flight = createFlight({ wingspan, stand, ...spot });
+      cameraReady = false;
+      await Promise.all([world.stream(flight.state), ground.settle(new THREE.Vector3(spot.x, spot.y, spot.z))]);
+    }
+
+    /** The dragon waits in the air while the map is open. */
+    function openMap() {
+      if (!flying) return;
+      flying = false;
+      pressed.clear();
+      atlas.show(flight.state);
+    }
+
+    async function travel(target) {
+      atlas.hide();
+      flying = false;
+      pressed.clear();
+      $('veil').classList.add('on');
+      const region = target.region && world.regions.find((r) => r.id === target.region);
+      const anchor = region && (region.layout.dragon_anchors.find((a) => a.kind === 'flight') ?? region.layout.dragon_anchors[0]);
+      await place(startingPoint(region ? `${region.id}/${anchor.id}` : target.place ? `place/${target.place}` : `point/${target.point.join('/')}`));
+      orbit.yaw = orbit.pitch = 0;
+      $('veil').classList.remove('on');
+      flying = true;
+    }
+    const atlas = createAtlas({ map, land, regions: world.regions, workers: ground.workers, onTravel: (target) => flight && travel(target), onOpen: openMap });
+
     async function start() {
       $('go').disabled = true;
       $('go').textContent = 'Preparing dragon…';
@@ -121,9 +178,8 @@
         gait.dispose();
         dragon.dispose();
       }
-      const [regionId, anchorId] = $('start').value.split('/');
-      const anchor = world.anchor(regionId, anchorId);
-      const landed = anchor.kind !== 'flight';
+      const spot = startingPoint($('start').value);
+      const { landed } = spot;
 
       dragon = module.createDragon(THREE, { initialPose: landed ? 'idle' : 'fly' });
       gait = createMotion(THREE);
@@ -134,13 +190,7 @@
       pivot.add(dragon.group);
       for (let i = 0; i < 90; i++) dragon.update(1 / 45, { pose: landed ? 'idle' : 'fly', motion: gait.motion });
       wingspan = meta.dimensions.wingspan_m;
-      const [x, y, z] = anchor.pos;
-      // Flight starts look towards the region, perches follow the anchor.
-      const region = world.regions.find((r) => r.id === regionId);
-      // On a forecourt the dragon faces the building, so the camera stays out in the open.
-      const yaw = landed ? THREE.MathUtils.degToRad(anchor.yaw_deg ?? 0) + (anchor.kind === 'landing' ? Math.PI : 0) : Math.atan2(region.origin[0] - x, region.origin[1] - z);
-      flight = createFlight({ wingspan, stand, x, y, z, yaw, landed });
-      await world.stream(flight.state);
+      await place(spot);
 
       $('go').textContent = 'Fly';
       $('go').disabled = false;
@@ -155,13 +205,23 @@
     // ---------- Controls ----------
     const pressed = new Set();
     window.addEventListener('keydown', (e) => {
+      if (atlas.open && (e.code === 'KeyM' || e.code === 'Escape')) {
+        atlas.hide();
+        flying = true;
+        return;
+      }
       if (!flying) return;
+      if (e.code === 'KeyM') {
+        openMap();
+        return;
+      }
       if (e.code === 'Space') e.preventDefault();
       if (e.code === 'Escape') {
         flying = false;
         pressed.clear();
         $('menu').style.display = 'block';
         $('hud').style.display = $('help').style.display = 'none';
+        atlas.track(null);
         return;
       }
       if (e.code === 'KeyV' && !e.repeat) orbit.range = (orbit.range + 1) % 3;
@@ -306,17 +366,21 @@
       slope.roll += (roll * 0.6 - slope.roll) * k;
     }
 
+    /** The country below, and where the nearest places are. */
+    const spots = [...world.regions.map((r) => ({ name: r.name, x: r.origin[0], z: r.origin[1], region: r })), ...land.sites.filter((s) => !world.regions.some((r) => r.place === s.id))];
     function heading(state) {
-      let nearest = null;
-      for (const region of world.regions) {
-        const distance = distanceToRegion(region, state.x, state.z);
-        if (distance === 0) continue;
-        const bearing = Math.atan2(region.origin[0] - state.x, region.origin[1] - state.z);
+      const near = (list) => list.map((s) => [Math.hypot(s.x - state.x, s.z - state.z), s]).sort((a, b) => a[0] - b[0]);
+      const overSea = world.floor(state.x, state.z) <= 0;
+      const [[, country]] = near((overSea ? map.waters : map.lands).map((l) => ({ name: l.name, x: l.at[0] * 1000, z: l.at[1] * 1000 })));
+      const lines = near(spots).slice(0, 3).map(([d, s]) => {
+        const distance = s.region ? distanceToRegion(s.region, state.x, state.z) : Math.max(0, d - s.radius);
+        if (distance === 0) return `${s.name}: here`;
+        const bearing = Math.atan2(s.x - state.x, s.z - state.z);
         const turn = Math.atan2(Math.sin(bearing - state.yaw), Math.cos(bearing - state.yaw));
-        const side = Math.abs(turn) < 0.3 ? 'ahead' : turn > 0 ? 'left' : 'right';
-        nearest = `${nearest ? `${nearest}\n` : ''}${region.name}: ${(distance / 1000).toFixed(1)} km, ${side}`;
-      }
-      return nearest ?? '';
+        const side = Math.abs(turn) < 0.3 ? 'ahead' : Math.abs(turn) > 2.6 ? 'behind' : turn > 0 ? 'left' : 'right';
+        return `${s.name}: ${(distance / 1000).toFixed(1)} km, ${side}`;
+      });
+      return [country.name, ...lines].join('\n');
     }
 
     // Keeps the picture fluid: lowers the resolution where a view is heavy and raises it again where it is not.
@@ -369,11 +433,12 @@
         const pose = !state.landed ? 'fly' : input.roar ? 'roar' : input.fire && Math.abs(state.speed) < 1 ? 'attack' : 'idle';
         dragon.update(dt, { pose, fire: input.fire, motion: gait.motion });
 
-        const ground = world.floor(state.x, state.z, state.y);
-        if (state.touchdown) effects.burst({ x: state.x, y: ground, z: state.z }, stand, state.touchdown, ground <= 0);
+        const under = world.floor(state.x, state.z, state.y);
+        if (state.touchdown) effects.burst({ x: state.x, y: under, z: state.z }, stand, state.touchdown, under <= 0);
         for (const foot of gait.footfalls()) effects.footfall(foot, stand, state.speed > flight.walk * 1.3 ? 1 : 0);
-        if (!state.landed) effects.downwash(dt, state, ground, state.y - stand - ground, wingspan, state.beat * state.power);
+        if (!state.landed) effects.downwash(dt, state, under, state.y - stand - under, wingspan, state.beat * state.power);
         chase(dt, state);
+        atlas.track(state);
 
         if ((tick += delta) > 0.25) {
           world.stream(state);
@@ -387,9 +452,12 @@
       effects.update(dt, camera, atmosphere.light?.() ?? 1);
       sea.position.set(camera.position.x, config.sea.level, camera.position.z);
       tide.value = waves.clock.value = clock.elapsedTime;
-      swell.visible = camera.position.y < 420 && !world.regions.some((r) => r.own_sea && r.modules_.length);
-      swell.position.set(Math.round(camera.position.x / 2) * 2, config.sea.level, Math.round(camera.position.z / 2) * 2);
+      swell.visible = camera.position.y < 420;
+      swell.position.set(camera.position.x, config.sea.level, camera.position.z);
+      placeSea(camera.position.x, camera.position.z);
+      waves.place(camera.position.x, camera.position.z);
       atmosphere.update(dt, { camera, time: clock.elapsedTime });
+      if (flight) ground.update(dt, { camera, time: clock.elapsedTime });
       world.update(dt, { camera, time: clock.elapsedTime });
       renderer.render(scene, camera);
       frames++;
