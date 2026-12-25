@@ -1,14 +1,14 @@
-# Build Prompt za lokalni model — Vermithor (*The Bronze Fury*)
+# Build prompt for a local model — Vermithor (*The Bronze Fury*)
 
 > **Ciljna datoteka:** `dragons/vermithor/model.js`  
-> **Zajednički ugovor:** `../../THREEJS_MODULE_CONTRACT.md`  
-> **Podaci zmaja:** `./data.json`
+> **Shared contract:** `../../THREEJS_MODULE_CONTRACT.md`  
+> **Dragon data:** `./data.json`
 
-Ovaj dokument je napisan tako da ga možeš **direktno kopirati lokalnom modelu** fazu po fazu. Nakon svake faze predaj generirani kod na kontrolu prije prelaska na sljedeću fazu.
+This document is written so that you can **copy it straight to a local model** phase by phase. After each phase hand in the generated code for review before moving on to the next one.
 
 ---
 
-## Kontekst i fiksne mjere (UVIJEK zalijepi uz svaku fazu)
+## Context and fixed measurements (ALWAYS paste with every phase)
 
 ```text
 ROLE: Senior Three.js Procedural 3D Creature Engineer.
@@ -55,9 +55,9 @@ DRAGON-SPECIFIC GEOMETRY REQUIREMENTS:
 
 ---
 
-## FAZA 1 — Kostur, proporcije, trup, stražnje noge i rep
+## PHASE 1 — Skeleton, proportions, torso, hind legs and tail
 
-Kopiraj ovo lokalnom modelu za **prvi korak**:
+Copy this to the local model for the **first step**:
 
 ```text
 IMPLEMENT PHASE 1 of `dragons/vermithor/model.js` for Vermithor (78.0m long, 130.0m wingspan, 21.5m tall).
@@ -82,13 +82,13 @@ Build ONLY the clean modular skeleton and Phase 1 geometry inside `createDragon(
 Output the complete runnable `dragons/vermithor/model.js` for Phase 1. Do NOT omit code with comments like "// add more here".
 ```
 
-> **Kontrolna točka 1 (pošalji meni na provjeru):** Provjeravam je li `export` točan, stoje li stopala na `y = 0`, odgovaraju li proporcije (`78.0m`), jesu li segmenti repa ispravno ugniježđeni za animaciju i ima li memory leakova.
+> **Checkpoint 1 (send to me for review):** I check that `export` is correct, that the feet stand on `y = 0`, that the proportions match (`78.0m`), that the tail segments are nested correctly for animation and that there are no memory leaks.
 
 ---
 
-## FAZA 2 — Vrat, lubanja (Dinosaur / Armored Theropod), čeljust, rogovi i oči
+## PHASE 2 — Neck, skull (Dinosaur / Armored Theropod), jaw, horns and eyes
 
-Nakon što prođe Faza 1, kopiraj ovo lokalnom modelu:
+Once Phase 1, passes, copy this to the local model:
 
 ```text
 UPGRADE `dragons/vermithor/model.js` to PHASE 2 (keep all approved Phase 1 torso, legs, tail, and debugBounds intact).
@@ -111,13 +111,13 @@ Implement `neckRoot` and the complete head/skull of Vermithor:
 Output the full updated `dragons/vermithor/model.js` (no placeholders).
 ```
 
-> **Kontrolna točka 2 (pošalji meni na provjeru):** Provjeravam siluetu glave, zglob čeljusti (`jawPivot`), specifične rogove/detalje za Vermithor i poziciju vrata u odnosu na trup.
+> **Checkpoint 2 (send to me for review):** I check the head silhouette, the jaw joint (`jawPivot`), the specific horns/details for Vermithor and the neck position relative to the torso.
 
 ---
 
-## FAZA 3 — Krila (130.0 m raspon), kožne membrane i proceduralne PBR teksture
+## PHASE 3 — Wings (130.0 m span), leathery membranes and procedural PBR textures
 
-Nakon što prođe Faza 2, kopiraj ovo lokalnom modelu:
+Once Phase 2, passes, copy this to the local model:
 
 ```text
 UPGRADE `dragons/vermithor/model.js` to PHASE 3 (keep all approved Phase 1 & Phase 2 code intact).
@@ -140,13 +140,13 @@ Implement the wings and procedural PBR scale/membrane textures for Vermithor:
 Output the full updated `dragons/vermithor/model.js`.
 ```
 
-> **Kontrolna točka 3 (pošalji meni na provjeru):** Provjeravam točan raspon krila (`130.0 m`), orijentaciju normala na custom `BufferGeometry` membranama, spajanje krila na trup i `CanvasTexture` dispose logiku.
+> **Checkpoint 3 (send to me for review):** I check the exact wingspan (`130.0 m`), the normal orientation on the custom `BufferGeometry` membranes, the joint between wings and torso and the `CanvasTexture` dispose logic.
 
 ---
 
-## FAZA 4 — Animacije (`idle`, `fly`, `roar`, `attack`), vatra i finalno čišćenje
+## PHASE 4 — Animations (`idle`, `fly`, `roar`, `attack`), fire and final cleanup
 
-Nakon što prođe Faza 3, kopiraj ovo lokalnom modelu:
+Once Phase 3, passes, copy this to the local model:
 
 ```text
 FINALIZE `dragons/vermithor/model.js` with PHASE 4 (keep all approved Phase 1–3 geometry and materials intact).
@@ -170,11 +170,11 @@ Output the complete, final, self-contained `dragons/vermithor/model.js`.
 
 ---
 
-## Brza QA checklista (za mene kad mi pošalješ kod na kontrolu)
+## Quick QA checklist (for me, when you send the code for review)
 
-- [ ] `export function createDragon(THREE, options = {})` bez hardcoded CDN importa
-- [ ] Točna skala: duljina `78.0 m`, raspon krila `130.0 m`, visina `21.5 m`, stopala na `y = 0`, gleda prema `+Z`
-- [ ] Stroga wyvern anatomija (2 stražnje noge + 2 krila, bez prednjih ruku)
-- [ ] Svi specifični detalji za **Vermithor** prisutni (Dinosaur / Armored Theropod, boje `#7A5230` / `#6E4F37` / `#FF8C1A`)
-- [ ] Glatke `idle` / `fly` / `roar` / `attack` animacije bez pucanja zglobova
-- [ ] `dispose()` uredno oslobađa sve geometrije, materijale i `CanvasTexture`
+- [ ] `export function createDragon(THREE, options = {})` without a hardcoded CDN import
+- [ ] Exact scale: length `78.0 m`, wingspan `130.0 m`, height `21.5 m`, feet on `y = 0`, facing `+Z`
+- [ ] Strict wyvern anatomy (2 hind legs + 2 wings, no front arms)
+- [ ] All specific details for **Vermithor** present (Dinosaur / Armored Theropod, colours `#7A5230` / `#6E4F37` / `#FF8C1A`)
+- [ ] Smooth `idle` / `fly` / `roar` / `attack` animations with no joint tearing
+- [ ] `dispose()` cleanly frees all geometries, materials and `CanvasTexture`

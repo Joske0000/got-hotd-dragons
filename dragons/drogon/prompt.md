@@ -1,21 +1,21 @@
 # Drogon — *The Winged Shadow / Balerion Reborn*
 
-> **Serijal:** Game of Thrones | **Frakcija:** House Targaryen (Daenerys) | **Kategorija veličine:** Medium-Large (Tier 3 - Prime Apex GoT Dragon)  
-> **Jahači:** Daenerys Targaryen  
+> **Series:** Game of Thrones | **Faction:** House Targaryen (Daenerys) | **Size category:** Medium-Large (Tier 3 - Prime Apex GoT Dragon)  
+> **Riders:** Daenerys Targaryen  
 > **Status:** Alive (flew east after S8)  
 > **Wiki izvor:** https://gameofthrones.fandom.com/wiki/Drogon  
-> **Three.js build prompt za lokalni model:** [build-prompt.md](./build-prompt.md)
+> **Three.js build prompt for a local model:** [build-prompt.md](./build-prompt.md)
 
 ---
 
 ## 1. Dimenzije i Three.js skala (`1 unit = 1 m`)
 
-| Parametar | Metrički (Three.js) | Imperijalni |
+| Parameter | Metric (Three.js) | Imperial |
 | :--- | :--- | :--- |
-| **Duljina (njuška → rep)** | **42.0 m** | ~138 ft |
-| **Raspon krila (wingspan)** | **64.0 m** | ~210 ft |
-| **Visina u stajanju** | **12.5 m** | ~41 ft |
-| **Duljina lubanje** | **4.2 m** | ~14 ft |
+| **Length (snout → tail)** | **42.0 m** | ~138 ft |
+| **Wingspan** | **64.0 m** | ~210 ft |
+| **Standing height** | **12.5 m** | ~41 ft |
+| **Skull length** | **4.2 m** | ~14 ft |
 | **Procijenjena masa** | **~55 t** | ~121,253 lb |
 | **Bounding Box (`[W, H, L]`)** | `[64.0, 12.5, 42.0]` | — |
 
@@ -23,32 +23,32 @@
 
 ---
 
-## 2. Anatomija, boje i PBR materijali
+## 2. Anatomy, colours and PBR materials
 
 - **Tip lubanje (HotD / GoT klasifikacija):** Classic Valyrian / Dinosaur-Fierce (Pixomondo GoT Blueprint)
-- **Građa tijela:** Iconic muscular, balanced, ferocious war-dragon silhouette; broad chest, powerful talons, razor-sharp dorsal spikes.
-- **Glava i rogovi:** Classic fierce triangular GoT skull with swept-back ribbed black horns tipped with crimson-red, sharp cheek-frill spikes.
-- **Vrat i rep:** Muscular ridged neck with prominent red-tinted spinal fins; whip-strong spiked tail.
-- **Krila:** Massive dark bat-like wings with rich crimson-red translucent membranes when backlit by fire or sunlight.
-- **Posebne značajke:** Explosive concussive firebreath (melted the Iron Throne & Red Keep towers); black-and-red coloration mirroring Balerion.
+- **Body build:** Iconic muscular, balanced, ferocious war-dragon silhouette; broad chest, powerful talons, razor-sharp dorsal spikes.
+- **Head and horns:** Classic fierce triangular GoT skull with swept-back ribbed black horns tipped with crimson-red, sharp cheek-frill spikes.
+- **Neck and tail:** Muscular ridged neck with prominent red-tinted spinal fins; whip-strong spiked tail.
+- **Wings:** Massive dark bat-like wings with rich crimson-red translucent membranes when backlit by fire or sunlight.
+- **Special features:** Explosive concussive firebreath (melted the Iron Throne & Red Keep towers); black-and-red coloration mirroring Balerion.
 
-### Paleta boja (za teksture i Three.js shadere)
+### Colour palette (for textures and Three.js shaders)
 
 | Element | Opis | HEX |
 | :--- | :--- | :--- |
-| Primarne ljuske | Coal Black & Deep Charcoal | `#1B1B1E` |
-| Sekundarni akcenti | Blood-Red Horn & Spine Highlights | `#8A1C1C` |
-| Membrana krila | Leathery Black-Red with Crimson Veining | `#4D1616` |
-| Oči | Fiery Molten Red-Gold | `#E05A1E` |
-| Vatra (emissive) | Explosive kinetic golden-orange firestream (~9m wide beam) capable of blasting masonry | `#FF6A00` |
+| Primary scales | Coal Black & Deep Charcoal | `#1B1B1E` |
+| Secondary accents | Blood-Red Horn & Spine Highlights | `#8A1C1C` |
+| Wing membrane | Leathery Black-Red with Crimson Veining | `#4D1616` |
+| Eyes | Fiery Molten Red-Gold | `#E05A1E` |
+| Fire (emissive) | Explosive kinetic golden-orange firestream (~9m wide beam) capable of blasting masonry | `#FF6A00` |
 
-- **Preporučeni PBR parametri:** `roughness: 0.62`, `metalness: 0.16`
+- **Recommended PBR parameters:** `roughness: 0.62`, `metalness: 0.16`
 
 ---
 
-## 3. Borbeni profil (za buduće video okršaje)
+## 3. Combat profile (for future video battles)
 
-| Brzina | Agilnost | Oklop | Vatrena moć | Iskustvo |
+| Speed | Agility | Armour | Firepower | Experience |
 | :---: | :---: | :---: | :---: | :---: |
 | **8.5/10** | **8.5/10** | **7.5/10** | **9.5/10** | **9/10** |
 

@@ -1,42 +1,42 @@
 # GoT & HotD Dragons — Modular Dataset, Prompts & Scale Reference
 
-Modularni repozitorij sa strukturiranim podacima, realnim veličinama, referentnim slikama i detaljnim AI promptovima za **20 glavnih zmajeva** iz serija *Game of Thrones* i *House of the Dragon*.
+A modular repository with structured data, true-to-scale sizes, reference images and detailed AI prompts for **20 main dragons** from the *Game of Thrones* and *House of the Dragon* series.
 
-Dizajniran tako da svaki zmaj ima vlastiti izolirani modul spreman za:
-- **Izgradnju u Three.js pomoću lokalnog modela** (zajednički ugovor [THREEJS_MODULE_CONTRACT.md](./THREEJS_MODULE_CONTRACT.md) + 4-fazni `build-prompt.md` za svakog zmaja),
-- **Three.js 3D scenu usporedbe veličina** (`1 unit = 1 meter`, svaki modul ima `bounding_box_m`, HEX paletu i PBR parametre),
+Designed so that every dragon has its own isolated module ready for:
+- **Building in Three.js with a local model** (shared contract [THREEJS_MODULE_CONTRACT.md](./THREEJS_MODULE_CONTRACT.md) + a 4-phase `build-prompt.md` for every dragon),
+- **A Three.js 3D size comparison scene** (`1 unit = 1 meter`, every module has `bounding_box_m`, a HEX palette and PBR parameters),
 - **Generiranje 3D modela** (Meshy / Tripo3D / Rodin / Blender → `.glb`),
-- **Generiranje konceptualnih slika i video okršaja** (Veo / Sora / Runway / Kling).
+- **Generating concept images and video battles** (Veo / Sora / Runway / Kling).
 
 ## Struktura repozitorija
 
 ```text
 got-hotd-dragons/
 ├── README.md                    # Pregled projekta i upute
-├── SIZE_COMPARISON.md           # Usporedna tablica i vizualna skala svih 20 zmajeva
-├── THREEJS_MODULE_CONTRACT.md   # Tehnički ugovor za sve Three.js module (model.js)
+├── SIZE_COMPARISON.md           # Comparison table and visual scale of all 20 dragons
+├── THREEJS_MODULE_CONTRACT.md   # Technical contract for all Three.js modules (model.js)
 ├── data/
-│   └── dragons.json             # Glavni katalog svih zmajeva (spreman za import u Three.js)
-├── reference-images/            # Izdvojene referentne slike (isključivo za vizualnu QA usporedbu)
+│   └── dragons.json             # Master catalog of all dragons (ready to import in Three.js)
+├── reference-images/            # Separate reference images (only for visual QA comparison)
 │   └── <slug>/
 │       ├── 01_main.jpg ...
 │       └── manifest.json
 ├── scripts/
-│   ├── fetch_images.py          # Skripta za preuzimanje referentnih slika
+│   ├── fetch_images.py          # Script that downloads reference images
 │   └── build_dataset.py         # Generator svih modula, JSON-a i .md promptova
-└── dragons/                     # Čisti radni folderi za lokalnog agenta (bez binarnih slika)
+└── dragons/                     # Clean working folders for the local agent (no binary images)
     └── <slug>/
         ├── data.json            # Strukturirani podaci + Three.js scale/PBR metadata
-        ├── build-prompt.md      # 4-fazni Three.js build prompt za lokalni model
+        ├── build-prompt.md      # 4-phase Three.js build prompt for a local model
         ├── prompt.md            # Detaljni 3D, Image i Video promptovi + anatomija
         └── model.js             # (kreira lokalni agent)
 ```
 
-## Brzi pregled veličina
+## Quick size overview
 
 Pogledaj kompletnu usporedbu u [SIZE_COMPARISON.md](./SIZE_COMPARISON.md).
 
-## Moduli zmajeva (od najvećeg do najmanjeg)
+## Dragon modules (largest to smallest)
 
 - **[Balerion](./dragons/balerion/prompt.md)** (`125.0 m` / wingspan `205.0 m`) — The Black Dread ([build-prompt.md](./dragons/balerion/build-prompt.md) | [data.json](./dragons/balerion/data.json))
 - **[Vhagar](./dragons/vhagar/prompt.md)** (`90.0 m` / wingspan `150.0 m`) — Queen of All Dragons ([build-prompt.md](./dragons/vhagar/build-prompt.md) | [data.json](./dragons/vhagar/data.json))
@@ -59,10 +59,10 @@ Pogledaj kompletnu usporedbu u [SIZE_COMPARISON.md](./SIZE_COMPARISON.md).
 - **[Tyraxes](./dragons/tyraxes/prompt.md)** (`6.0 m` / wingspan `10.0 m`) — Joffrey's Young Dragon ([build-prompt.md](./dragons/tyraxes/build-prompt.md) | [data.json](./dragons/tyraxes/data.json))
 - **[Stormcloud](./dragons/stormcloud/prompt.md)** (`3.2 m` / wingspan `5.5 m`) — Aegon III's Hatchling ([build-prompt.md](./dragons/stormcloud/build-prompt.md) | [data.json](./dragons/stormcloud/data.json))
 
-## Sljedeći korak (Three.js)
+## Next step (Three.js)
 
-Kad budeš spreman za Three.js fazu, svaki `dragons/<slug>/data.json` već sadrži:
+When you are ready for the Three.js phase, every `dragons/<slug>/data.json` already contains:
 - `dimensions.length_m`, `dimensions.wingspan_m`, `dimensions.height_standing_m`
-- `colors.*_hex` za proceduralne materijale / shadere
+- `colors.*_hex` for procedural materials / shaders
 - `threejs_hints.bounding_box_m`, `roughness`, `metalness`, `emissive_flame`
-- `images` putanje za teksturirane info-kartice u 3D sceni.
+- `images` paths for textured info cards in the 3D scene.

@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="hr">
+<head>
+<meta charset="utf-8" />
+<title>Dragon compare viewer</title>
+<style>
+  html, body { margin: 0; padding: 0; height: 100%; background: #0e1116; overflow: hidden; }
+  canvas { display: block; }
+</style>
+<script type="importmap">
+  { "imports": { "three": "./node_modules/three/build/three.module.js" } }
+</script>
+</head>
+<body>
+<script type="module">
+import * as THREE from 'three';
+import { createDragon as createVhagar } from '../dragons/vhagar/model.js';
+import { createDragon as createDrogon } from '../dragons/drogon/model.js';
+import { createDragon as createCaraxes } from '../dragons/caraxes/model.js';
+import { createDragon as createBalerion } from '../dragons/balerion/model.js';
+
+// ---------------------------------------------------------------------------
+// Usporedba: ?dragon=vhagar|drogon|caraxes|balerion&view=...&pose=...
+// Kamere su skalirane RELATIVNO na duljinu zmaja (Vhagar 90 m = baza 1.0).
+// ---------------------------------------------------------------------------
+
+const params = new URLSearchParams(location.search);
+const dragonName = params.get('dragon') || 'vhagar';
+const viewName = params.get('view') || 'front';
+const poseName = params.get('pose') || 'idle';
+
+const SIZES = {
+  vhagar:  { len: 90,  create: createVhagar },
+  drogon:  { len: 42,  create: createDrogon },
+  caraxes: { len: 66,  create: createCaraxes },
+  balerion:{ len: 125, create: createBalerion },
+};
+const S = (SIZES[dragonName] || SIZES.vhagar).len / 90;
+
+// Baza (Vhagar 90 m) — sve puta S.
+const VIEWS = {
+  front:   { pos: [0, 20, 130],      target: [0, 18, 8],     fov: 42 },
+  side:    { pos: [-150, 14, 10],    target: [0, 14, -8],    fov: 42 },
+  back34:  { pos: [100, 72, -100],   target: [0, 14, -12],   fov: 45 },
+  top:     { pos: [0, 200, -4],      target: [0, 0, -4],     fov: 50 },
+  head:    { pos: [21, 32, 70],      target: [0, 24.5, 30],  fov: 42 },
+  flywide: { pos: [160, 52, 150],    target: [0, 24, 0],     fov: 45 },
+  attack:  { pos: [105, 24, 75],     target: [0, 18, 40],    fov: 45 },
+};
+const v = VIEWS[viewName] || VIEWS.front;
+const pos = v.pos.map((x) => x * S);
+const target = v.target.map((x) => x * S);
+
+// --- renderer (identican vhagar vieweru) ---
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.28;
+document.body.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x0e1116);
+scene.fog = new THREE.FogExp2(0x0e1116, 0.0014 / S);
+
+const hemi = new THREE.HemisphereLight(0x8899aa, 0x33291d, 0.85);
+scene.add(hemi);
+
+const key = new THREE.DirectionalLight(0xfff2dd, 2.8);
+key.position.set(90 * S, 130 * S, 70 * S);
+key.castShadow = true;
+key.shadow.mapSize.set(2048, 2048);
+const sc = key.shadow.camera;
+sc.left = -110 * S; sc.right = 110 * S; sc.top = 110 * S; sc.bottom = -110 * S;
+sc.near = 1; sc.far = 500 * S;
+scene.add(key);
+
+const rim = new THREE.DirectionalLight(0x8fb4ff, 1.15);
+rim.position.set(-80 * S, 55 * S, -90 * S);
+scene.add(rim);
+
+const fill = new THREE.DirectionalLight(0xffd9a8, 0.45);
+fill.position.set(-30 * S, 20 * S, 90 * S);
+scene.add(fill);
+
+const ground = new THREE.Mesh(
+  new THREE.PlaneGeometry(1400 * S, 1400 * S),
+  new THREE.MeshStandardMaterial({ color: 0x14181f, roughness: 0.96 }),
+);
+ground.rotation.x = -Math.PI / 2;
+ground.receiveShadow = true;
+scene.add(ground);
+
+const camera = new THREE.PerspectiveCamera(v.fov, window.innerWidth / window.innerHeight, 0.1 * S, 2000 * S);
+camera.position.set(...pos);
+camera.lookAt(new THREE.Vector3(...target));
+
+const dragon = (SIZES[dragonName] || SIZES.vhagar).create(THREE, {
+  castShadow: true, receiveShadow: true, initialPose: poseName,
+});
+scene.add(dragon.group);
+
+// V5.2 debug: ?bare=1 hides everything except the bare hide lofts
+// (neckSkin/torso/tailSkin/skull/jaw) so geometry seams can be judged
+// without decoration noise.
+if (params.get('bare') === '1') {
+  dragon.group.traverse((o) => {
+    if ((o.isMesh || o.isInstancedMesh) &&
+      !/^(neckSkin_|torso$|tailSkin_|skull$|jaw$)/.test(o.name)) {
+      o.visible = false;
+    }
+  });
+}
+
+// Snimi kameru u gornji lijevi kut za debug.
+window.__view = { dragon: dragonName, view: viewName, pose: poseName, S };
+
+const clock = new THREE.Clock();
+let t = 0;
+function loop() {
+  const dt = Math.min(clock.getDelta(), 0.05);
+  t += dt;
+  dragon.update(dt, { pose: poseName });
+  renderer.render(scene, camera);
+  requestAnimationFrame(loop);
+}
+loop();
+</script>
+</body>
+</html>

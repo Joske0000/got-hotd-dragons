@@ -1,21 +1,21 @@
 # Stormcloud — *Aegon III's Hatchling*
 
-> **Serijal:** House of the Dragon | **Frakcija:** The Blacks | **Kategorija veličine:** Hatchling (Tier 5 - Smallest Shown)  
-> **Jahači:** Prince Aegon the Younger (Aegon III)  
+> **Series:** House of the Dragon | **Faction:** The Blacks | **Size category:** Hatchling (Tier 5 - Smallest Shown)  
+> **Riders:** Prince Aegon the Younger (Aegon III)  
 > **Status:** Active in HotD S2 (Sent to the Vale)  
 > **Wiki izvor:** https://gameofthrones.fandom.com/wiki/Stormcloud  
-> **Three.js build prompt za lokalni model:** [build-prompt.md](./build-prompt.md)
+> **Three.js build prompt for a local model:** [build-prompt.md](./build-prompt.md)
 
 ---
 
 ## 1. Dimenzije i Three.js skala (`1 unit = 1 m`)
 
-| Parametar | Metrički (Three.js) | Imperijalni |
+| Parameter | Metric (Three.js) | Imperial |
 | :--- | :--- | :--- |
-| **Duljina (njuška → rep)** | **3.2 m** | ~10 ft |
-| **Raspon krila (wingspan)** | **5.5 m** | ~18 ft |
-| **Visina u stajanju** | **1.0 m** | ~3 ft |
-| **Duljina lubanje** | **0.35 m** | ~1 ft |
+| **Length (snout → tail)** | **3.2 m** | ~10 ft |
+| **Wingspan** | **5.5 m** | ~18 ft |
+| **Standing height** | **1.0 m** | ~3 ft |
+| **Skull length** | **0.35 m** | ~1 ft |
 | **Procijenjena masa** | **~0.09 t** | ~198 lb |
 | **Bounding Box (`[W, H, L]`)** | `[5.5, 1.0, 3.2]` | — |
 
@@ -23,32 +23,32 @@
 
 ---
 
-## 2. Anatomija, boje i PBR materijali
+## 2. Anatomy, colours and PBR materials
 
 - **Tip lubanje (HotD / GoT klasifikacija):** Dinosaur / Hatchling
-- **Građa tijela:** Tiny, hound-sized hatchling with oversized feet, big eyes, and thin agile wings.
-- **Glava i rogovi:** Tiny budding horn nubs, expressive puppy-like yet reptilian snout.
-- **Vrat i rep:** Slender, quick-moving hatchling neck and whip-thin tail.
-- **Krila:** Small leathery wings suited for hopping and short glides.
-- **Posebne značajke:** Great scale-anchor at the bottom end of the Three.js lineup (~1/40th the length of Balerion!).
+- **Body build:** Tiny, hound-sized hatchling with oversized feet, big eyes, and thin agile wings.
+- **Head and horns:** Tiny budding horn nubs, expressive puppy-like yet reptilian snout.
+- **Neck and tail:** Slender, quick-moving hatchling neck and whip-thin tail.
+- **Wings:** Small leathery wings suited for hopping and short glides.
+- **Special features:** Great scale-anchor at the bottom end of the Three.js lineup (~1/40th the length of Balerion!).
 
-### Paleta boja (za teksture i Three.js shadere)
+### Colour palette (for textures and Three.js shaders)
 
 | Element | Opis | HEX |
 | :--- | :--- | :--- |
-| Primarne ljuske | Stormy Dark Charcoal & Slate Black | `#2B2F36` |
-| Sekundarni akcenti | Ash-Gray & Subtle Silver-Blue Highlights | `#5A626E` |
-| Membrana krila | Smoky Dark Gray | `#3B4048` |
-| Oči | Bright Yellow-Amber | `#E8B535` |
-| Vatra (emissive) | Small fierce sparks and short orange-flame puffs | `#FF851B` |
+| Primary scales | Stormy Dark Charcoal & Slate Black | `#2B2F36` |
+| Secondary accents | Ash-Gray & Subtle Silver-Blue Highlights | `#5A626E` |
+| Wing membrane | Smoky Dark Gray | `#3B4048` |
+| Eyes | Bright Yellow-Amber | `#E8B535` |
+| Fire (emissive) | Small fierce sparks and short orange-flame puffs | `#FF851B` |
 
-- **Preporučeni PBR parametri:** `roughness: 0.62`, `metalness: 0.12`
+- **Recommended PBR parameters:** `roughness: 0.62`, `metalness: 0.12`
 
 ---
 
-## 3. Borbeni profil (za buduće video okršaje)
+## 3. Combat profile (for future video battles)
 
-| Brzina | Agilnost | Oklop | Vatrena moć | Iskustvo |
+| Speed | Agility | Armour | Firepower | Experience |
 | :---: | :---: | :---: | :---: | :---: |
 | **5.5/10** | **9/10** | **1/10** | **2/10** | **1/10** |
 
@@ -78,4 +78,4 @@ Photorealistic HBO-grade VFX aerial battle shot featuring Stormcloud (Aegon III'
 
 ## 5. Referentne slike
 
-- *(Referentne slike za QA još nisu dodane — vidi [Wiki](https://gameofthrones.fandom.com/wiki/Stormcloud))*
+- *(QA reference images have not been added yet — see the [Wiki](https://gameofthrones.fandom.com/wiki/Stormcloud))*

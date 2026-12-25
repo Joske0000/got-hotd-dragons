@@ -1,21 +1,21 @@
 # Sheepstealer — *The Wild Mud-Dragon*
 
-> **Serijal:** House of the Dragon | **Frakcija:** Wild / Unaligned | **Kategorija veličine:** Medium-Large (Tier 3 - Rugged Wild Adult)  
-> **Jahači:** Unclaimed in S2 (tracked by Rhaena Targaryen; Nettles in book)  
+> **Series:** House of the Dragon | **Faction:** Wild / Unaligned | **Size category:** Medium-Large (Tier 3 - Rugged Wild Adult)  
+> **Riders:** Unclaimed in S2 (tracked by Rhaena Targaryen; Nettles in book)  
 > **Status:** Active in HotD S2 (Wild, in the Vale)  
 > **Wiki izvor:** https://gameofthrones.fandom.com/wiki/Sheepstealer  
-> **Three.js build prompt za lokalni model:** [build-prompt.md](./build-prompt.md)
+> **Three.js build prompt for a local model:** [build-prompt.md](./build-prompt.md)
 
 ---
 
 ## 1. Dimenzije i Three.js skala (`1 unit = 1 m`)
 
-| Parametar | Metrički (Three.js) | Imperijalni |
+| Parameter | Metric (Three.js) | Imperial |
 | :--- | :--- | :--- |
-| **Duljina (njuška → rep)** | **44.0 m** | ~144 ft |
-| **Raspon krila (wingspan)** | **74.0 m** | ~243 ft |
-| **Visina u stajanju** | **12.5 m** | ~41 ft |
-| **Duljina lubanje** | **4.0 m** | ~13 ft |
+| **Length (snout → tail)** | **44.0 m** | ~144 ft |
+| **Wingspan** | **74.0 m** | ~243 ft |
+| **Standing height** | **12.5 m** | ~41 ft |
+| **Skull length** | **4.0 m** | ~13 ft |
 | **Procijenjena masa** | **~58 t** | ~127,867 lb |
 | **Bounding Box (`[W, H, L]`)** | `[74.0, 12.5, 44.0]` | — |
 
@@ -23,32 +23,32 @@
 
 ---
 
-## 2. Anatomija, boje i PBR materijali
+## 2. Anatomy, colours and PBR materials
 
 - **Tip lubanje (HotD / GoT klasifikacija):** Canine / Feral Scavenger
-- **Građa tijela:** Wiry, rugged, untamed feral physique—never pampered in a pit, covered in dirt, soot, and rock scrapes.
-- **Glava i rogovi:** Sharp, jagged, asymmetrical wild horns; wolfish predatory snout stained with soot and blood from livestock.
-- **Vrat i rep:** Sinewy rough-scaled neck; scarred jagged tail.
-- **Krila:** Broad, rugged, dirt-dusted wings suited for mountain thermals in the Vale.
-- **Posebne značajke:** Camouflages naturally against rocky cliffs and mud; untamed, unpredictable body language.
+- **Body build:** Wiry, rugged, untamed feral physique—never pampered in a pit, covered in dirt, soot, and rock scrapes.
+- **Head and horns:** Sharp, jagged, asymmetrical wild horns; wolfish predatory snout stained with soot and blood from livestock.
+- **Neck and tail:** Sinewy rough-scaled neck; scarred jagged tail.
+- **Wings:** Broad, rugged, dirt-dusted wings suited for mountain thermals in the Vale.
+- **Special features:** Camouflages naturally against rocky cliffs and mud; untamed, unpredictable body language.
 
-### Paleta boja (za teksture i Three.js shadere)
+### Colour palette (for textures and Three.js shaders)
 
 | Element | Opis | HEX |
 | :--- | :--- | :--- |
-| Primarne ljuske | Muddy Earth Brown & Drab Clay | `#5C4938` |
-| Sekundarni akcenti | Dusty Ochre & Sooty Charcoal | `#7D6852` |
-| Membrana krila | Dull Weathered Bark-Brown | `#4A3A2C` |
-| Oči | Wild Piercing Amber-Yellow | `#D9A426` |
-| Vatra (emissive) | Smoky, hot orange-yellow fire | `#FF7714` |
+| Primary scales | Muddy Earth Brown & Drab Clay | `#5C4938` |
+| Secondary accents | Dusty Ochre & Sooty Charcoal | `#7D6852` |
+| Wing membrane | Dull Weathered Bark-Brown | `#4A3A2C` |
+| Eyes | Wild Piercing Amber-Yellow | `#D9A426` |
+| Fire (emissive) | Smoky, hot orange-yellow fire | `#FF7714` |
 
-- **Preporučeni PBR parametri:** `roughness: 0.88`, `metalness: 0.05`
+- **Recommended PBR parameters:** `roughness: 0.88`, `metalness: 0.05`
 
 ---
 
-## 3. Borbeni profil (za buduće video okršaje)
+## 3. Combat profile (for future video battles)
 
-| Brzina | Agilnost | Oklop | Vatrena moć | Iskustvo |
+| Speed | Agility | Armour | Firepower | Experience |
 | :---: | :---: | :---: | :---: | :---: |
 | **8/10** | **8/10** | **7/10** | **7.5/10** | **7.5/10** |
 

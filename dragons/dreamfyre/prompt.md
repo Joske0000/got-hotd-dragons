@@ -1,21 +1,21 @@
 # Dreamfyre — *Mother of Daenerys's Eggs (rumored)*
 
-> **Serijal:** House of the Dragon | **Frakcija:** The Greens | **Kategorija veličine:** Huge (Tier 2 - Ancient Adult)  
-> **Jahači:** Rhaena Targaryen, Queen Helaena Targaryen  
+> **Series:** House of the Dragon | **Faction:** The Greens | **Size category:** Huge (Tier 2 - Ancient Adult)  
+> **Riders:** Rhaena Targaryen, Queen Helaena Targaryen  
 > **Status:** Active in HotD (Green Faction, Dragonpit)  
 > **Wiki izvor:** https://gameofthrones.fandom.com/wiki/Dreamfyre  
-> **Three.js build prompt za lokalni model:** [build-prompt.md](./build-prompt.md)
+> **Three.js build prompt for a local model:** [build-prompt.md](./build-prompt.md)
 
 ---
 
 ## 1. Dimenzije i Three.js skala (`1 unit = 1 m`)
 
-| Parametar | Metrički (Three.js) | Imperijalni |
+| Parameter | Metric (Three.js) | Imperial |
 | :--- | :--- | :--- |
-| **Duljina (njuška → rep)** | **62.0 m** | ~203 ft |
-| **Raspon krila (wingspan)** | **105.0 m** | ~344 ft |
-| **Visina u stajanju** | **17.5 m** | ~57 ft |
-| **Duljina lubanje** | **5.6 m** | ~18 ft |
+| **Length (snout → tail)** | **62.0 m** | ~203 ft |
+| **Wingspan** | **105.0 m** | ~344 ft |
+| **Standing height** | **17.5 m** | ~57 ft |
+| **Skull length** | **5.6 m** | ~18 ft |
 | **Procijenjena masa** | **~115 t** | ~253,529 lb |
 | **Bounding Box (`[W, H, L]`)** | `[105.0, 17.5, 62.0]` | — |
 
@@ -23,32 +23,32 @@
 
 ---
 
-## 2. Anatomija, boje i PBR materijali
+## 2. Anatomy, colours and PBR materials
 
 - **Tip lubanje (HotD / GoT klasifikacija):** Dinosaur / Classic Valyrian (GoT Ancestral Lineage)
-- **Građa tijela:** Classic lithe-yet-massive Valyrian dragon build—direct visual ancestor to Drogon, Rhaegal, and Viserion.
-- **Glava i rogovi:** Angular triangular skull with swept-back silver-crested horns and pronounced cheek spikes.
-- **Vrat i rep:** Well-proportioned muscular neck with neat dorsal spines; long balanced tail.
-- **Krila:** Broad, sweeping pale-blue wings with silver-veined membranes.
-- **Posebne značajke:** Slender ancient beauty; rarely leaves the cavernous darkness of the King's Landing Dragonpit.
+- **Body build:** Classic lithe-yet-massive Valyrian dragon build—direct visual ancestor to Drogon, Rhaegal, and Viserion.
+- **Head and horns:** Angular triangular skull with swept-back silver-crested horns and pronounced cheek spikes.
+- **Neck and tail:** Well-proportioned muscular neck with neat dorsal spines; long balanced tail.
+- **Wings:** Broad, sweeping pale-blue wings with silver-veined membranes.
+- **Special features:** Slender ancient beauty; rarely leaves the cavernous darkness of the King's Landing Dragonpit.
 
-### Paleta boja (za teksture i Three.js shadere)
+### Colour palette (for textures and Three.js shaders)
 
 | Element | Opis | HEX |
 | :--- | :--- | :--- |
-| Primarne ljuske | Pale Sky Blue & Glacial Slate-Blue | `#6A8EAE` |
-| Sekundarni akcenti | Silvery Frost Markings & Pale Underbelly | `#C2D1DF` |
-| Membrana krila | Silvery Blue-Gray | `#54728C` |
-| Oči | Bright Pale Blue-Silver | `#9CD3F5` |
-| Vatra (emissive) | Luminous hot orange-gold with pale blue-white core | `#FF9436` |
+| Primary scales | Pale Sky Blue & Glacial Slate-Blue | `#6A8EAE` |
+| Secondary accents | Silvery Frost Markings & Pale Underbelly | `#C2D1DF` |
+| Wing membrane | Silvery Blue-Gray | `#54728C` |
+| Eyes | Bright Pale Blue-Silver | `#9CD3F5` |
+| Fire (emissive) | Luminous hot orange-gold with pale blue-white core | `#FF9436` |
 
-- **Preporučeni PBR parametri:** `roughness: 0.5`, `metalness: 0.25`
+- **Recommended PBR parameters:** `roughness: 0.5`, `metalness: 0.25`
 
 ---
 
-## 3. Borbeni profil (za buduće video okršaje)
+## 3. Combat profile (for future video battles)
 
-| Brzina | Agilnost | Oklop | Vatrena moć | Iskustvo |
+| Speed | Agility | Armour | Firepower | Experience |
 | :---: | :---: | :---: | :---: | :---: |
 | **7.5/10** | **7/10** | **8/10** | **8.5/10** | **5/10** |
 

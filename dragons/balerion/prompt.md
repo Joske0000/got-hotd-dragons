@@ -1,21 +1,21 @@
 # Balerion — *The Black Dread*
 
-> **Serijal:** House of the Dragon (lore/skull), Game of Thrones (skull) | **Frakcija:** House Targaryen (Pre-Dance) | **Kategorija veličine:** Colossal (Tier 0 - Apex Legend)  
-> **Jahači:** Aegon I Targaryen, Maegor I Targaryen, Princess Aerea Targaryen, Viserys I Targaryen  
+> **Series:** House of the Dragon (lore/skull), Game of Thrones (skull) | **Faction:** House Targaryen (Pre-Dance) | **Size category:** Colossal (Tier 0 - Apex Legend)  
+> **Riders:** Aegon I Targaryen, Maegor I Targaryen, Princess Aerea Targaryen, Viserys I Targaryen  
 > **Status:** Deceased (old age, ~208 years old)  
 > **Wiki izvor:** https://gameofthrones.fandom.com/wiki/Balerion  
-> **Three.js build prompt za lokalni model:** [build-prompt.md](./build-prompt.md)
+> **Three.js build prompt for a local model:** [build-prompt.md](./build-prompt.md)
 
 ---
 
 ## 1. Dimenzije i Three.js skala (`1 unit = 1 m`)
 
-| Parametar | Metrički (Three.js) | Imperijalni |
+| Parameter | Metric (Three.js) | Imperial |
 | :--- | :--- | :--- |
-| **Duljina (njuška → rep)** | **125.0 m** | ~410 ft |
-| **Raspon krila (wingspan)** | **205.0 m** | ~673 ft |
-| **Visina u stajanju** | **34.0 m** | ~112 ft |
-| **Duljina lubanje** | **11.5 m** | ~38 ft |
+| **Length (snout → tail)** | **125.0 m** | ~410 ft |
+| **Wingspan** | **205.0 m** | ~673 ft |
+| **Standing height** | **34.0 m** | ~112 ft |
+| **Skull length** | **11.5 m** | ~38 ft |
 | **Procijenjena masa** | **~420 t** | ~925,932 lb |
 | **Bounding Box (`[W, H, L]`)** | `[205.0, 34.0, 125.0]` | — |
 
@@ -23,32 +23,32 @@
 
 ---
 
-## 2. Anatomija, boje i PBR materijali
+## 2. Anatomy, colours and PBR materials
 
 - **Tip lubanje (HotD / GoT klasifikacija):** Dinosaur / Ancient Theropod (Apex)
-- **Građa tijela:** Titanic, barrel-chested, overwhelmingly muscular, prehistoric apex predator.
-- **Glava i rogovi:** Enormous heavy-jawed skull (larger than a carriage), thick jagged obsidian horns sweeping back like a crown, massive fang-like black teeth the size of longswords.
-- **Vrat i rep:** Thick, armored, pillar-like neck; heavy spiked tail capable of shattering stone towers.
-- **Krila:** Monstrous bat-like leathery wings with thick scarred leading edges and massive wing-claws; beats create gale-force windstorms.
-- **Posebne značajke:** Black bones and teeth infused with high iron content; ancient battle scars from Valyria and his mysterious trip with Aerea.
+- **Body build:** Titanic, barrel-chested, overwhelmingly muscular, prehistoric apex predator.
+- **Head and horns:** Enormous heavy-jawed skull (larger than a carriage), thick jagged obsidian horns sweeping back like a crown, massive fang-like black teeth the size of longswords.
+- **Neck and tail:** Thick, armored, pillar-like neck; heavy spiked tail capable of shattering stone towers.
+- **Wings:** Monstrous bat-like leathery wings with thick scarred leading edges and massive wing-claws; beats create gale-force windstorms.
+- **Special features:** Black bones and teeth infused with high iron content; ancient battle scars from Valyria and his mysterious trip with Aerea.
 
-### Paleta boja (za teksture i Three.js shadere)
+### Colour palette (for textures and Three.js shaders)
 
 | Element | Opis | HEX |
 | :--- | :--- | :--- |
-| Primarne ljuske | Obsidian Pitch Black | `#121316` |
-| Sekundarni akcenti | Charred Charcoal & Iron-Gray | `#2A2D34` |
-| Membrana krila | Smoky Dark Slate Black | `#1A181B` |
-| Oči | Glowing Molten Amber-Red | `#D94E1F` |
-| Vatra (emissive) | Black fire shot through with swirling crimson-red | `#FF2A00` |
+| Primary scales | Obsidian Pitch Black | `#121316` |
+| Secondary accents | Charred Charcoal & Iron-Gray | `#2A2D34` |
+| Wing membrane | Smoky Dark Slate Black | `#1A181B` |
+| Eyes | Glowing Molten Amber-Red | `#D94E1F` |
+| Fire (emissive) | Black fire shot through with swirling crimson-red | `#FF2A00` |
 
-- **Preporučeni PBR parametri:** `roughness: 0.72`, `metalness: 0.18`
+- **Recommended PBR parameters:** `roughness: 0.72`, `metalness: 0.18`
 
 ---
 
-## 3. Borbeni profil (za buduće video okršaje)
+## 3. Combat profile (for future video battles)
 
-| Brzina | Agilnost | Oklop | Vatrena moć | Iskustvo |
+| Speed | Agility | Armour | Firepower | Experience |
 | :---: | :---: | :---: | :---: | :---: |
 | **4/10** | **3/10** | **10/10** | **10/10** | **10/10** |
 

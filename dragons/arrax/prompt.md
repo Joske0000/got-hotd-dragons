@@ -1,21 +1,21 @@
 # Arrax — *The Pearlescent Youngster*
 
-> **Serijal:** House of the Dragon | **Frakcija:** The Blacks | **Kategorija veličine:** Small (Tier 4 - Adolescent)  
-> **Jahači:** Prince Lucerys Velaryon  
+> **Series:** House of the Dragon | **Faction:** The Blacks | **Size category:** Small (Tier 4 - Adolescent)  
+> **Riders:** Prince Lucerys Velaryon  
 > **Status:** Killed by Vhagar over Shipbreaker Bay (HotD S1)  
 > **Wiki izvor:** https://gameofthrones.fandom.com/wiki/Arrax  
-> **Three.js build prompt za lokalni model:** [build-prompt.md](./build-prompt.md)
+> **Three.js build prompt for a local model:** [build-prompt.md](./build-prompt.md)
 
 ---
 
 ## 1. Dimenzije i Three.js skala (`1 unit = 1 m`)
 
-| Parametar | Metrički (Three.js) | Imperijalni |
+| Parameter | Metric (Three.js) | Imperial |
 | :--- | :--- | :--- |
-| **Duljina (njuška → rep)** | **18.0 m** | ~59 ft |
-| **Raspon krila (wingspan)** | **30.0 m** | ~98 ft |
-| **Visina u stajanju** | **5.0 m** | ~16 ft |
-| **Duljina lubanje** | **1.8 m** | ~6 ft |
+| **Length (snout → tail)** | **18.0 m** | ~59 ft |
+| **Wingspan** | **30.0 m** | ~98 ft |
+| **Standing height** | **5.0 m** | ~16 ft |
+| **Skull length** | **1.8 m** | ~6 ft |
 | **Procijenjena masa** | **~8.5 t** | ~18,739 lb |
 | **Bounding Box (`[W, H, L]`)** | `[30.0, 5.0, 18.0]` | — |
 
@@ -23,32 +23,32 @@
 
 ---
 
-## 2. Anatomija, boje i PBR materijali
+## 2. Anatomy, colours and PBR materials
 
 - **Tip lubanje (HotD / GoT klasifikacija):** Horse / Delicate Juvenile
-- **Građa tijela:** Slender, graceful, youthful dragon; delicate bone structure compared to war-hardened veterans.
-- **Glava i rogovi:** Delicate smooth equine-like juvenile skull with golden crest ridges and bright golden eyes.
-- **Vrat i rep:** Slender pearlescent neck; long thin tail.
-- **Krila:** Nimble pearlescent wings built for agile canyon dodging, overwhelmed by heavy storm gales.
-- **Posebne značajke:** Gleaming pearl-white and gold livery; tragic symbol of the size disparity between young dragons and Vhagar.
+- **Body build:** Slender, graceful, youthful dragon; delicate bone structure compared to war-hardened veterans.
+- **Head and horns:** Delicate smooth equine-like juvenile skull with golden crest ridges and bright golden eyes.
+- **Neck and tail:** Slender pearlescent neck; long thin tail.
+- **Wings:** Nimble pearlescent wings built for agile canyon dodging, overwhelmed by heavy storm gales.
+- **Special features:** Gleaming pearl-white and gold livery; tragic symbol of the size disparity between young dragons and Vhagar.
 
-### Paleta boja (za teksture i Three.js shadere)
+### Colour palette (for textures and Three.js shaders)
 
 | Element | Opis | HEX |
 | :--- | :--- | :--- |
-| Primarne ljuske | Pearlescent White & Ivory | `#DDDAD2` |
-| Sekundarni akcenti | Burnished Gold Chest, Horns & Frills | `#C8A048` |
-| Membrana krila | Pale Translucent Ivory-Gold | `#CFC4A8` |
-| Oči | Luminous Golden-Yellow | `#F2C037` |
-| Vatra (emissive) | Bright golden-yellow defensive flame | `#FF9E1B` |
+| Primary scales | Pearlescent White & Ivory | `#DDDAD2` |
+| Secondary accents | Burnished Gold Chest, Horns & Frills | `#C8A048` |
+| Wing membrane | Pale Translucent Ivory-Gold | `#CFC4A8` |
+| Eyes | Luminous Golden-Yellow | `#F2C037` |
+| Fire (emissive) | Bright golden-yellow defensive flame | `#FF9E1B` |
 
-- **Preporučeni PBR parametri:** `roughness: 0.4`, `metalness: 0.25`
+- **Recommended PBR parameters:** `roughness: 0.4`, `metalness: 0.25`
 
 ---
 
-## 3. Borbeni profil (za buduće video okršaje)
+## 3. Combat profile (for future video battles)
 
-| Brzina | Agilnost | Oklop | Vatrena moć | Iskustvo |
+| Speed | Agility | Armour | Firepower | Experience |
 | :---: | :---: | :---: | :---: | :---: |
 | **9/10** | **9.5/10** | **3.5/10** | **5/10** | **2/10** |
 

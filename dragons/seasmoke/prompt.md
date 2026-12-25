@@ -1,21 +1,21 @@
 # Seasmoke — *The Pale Silver-Gray*
 
-> **Serijal:** House of the Dragon | **Frakcija:** The Blacks | **Kategorija veličine:** Medium (Tier 3 - Agile Young Adult)  
-> **Jahači:** Laenor Velaryon, Addam of Hull  
+> **Series:** House of the Dragon | **Faction:** The Blacks | **Size category:** Medium (Tier 3 - Agile Young Adult)  
+> **Riders:** Laenor Velaryon, Addam of Hull  
 > **Status:** Active in HotD (Black Faction)  
 > **Wiki izvor:** https://gameofthrones.fandom.com/wiki/Seasmoke  
-> **Three.js build prompt za lokalni model:** [build-prompt.md](./build-prompt.md)
+> **Three.js build prompt for a local model:** [build-prompt.md](./build-prompt.md)
 
 ---
 
 ## 1. Dimenzije i Three.js skala (`1 unit = 1 m`)
 
-| Parametar | Metrički (Three.js) | Imperijalni |
+| Parameter | Metric (Three.js) | Imperial |
 | :--- | :--- | :--- |
-| **Duljina (njuška → rep)** | **34.0 m** | ~112 ft |
-| **Raspon krila (wingspan)** | **56.0 m** | ~184 ft |
-| **Visina u stajanju** | **9.8 m** | ~32 ft |
-| **Duljina lubanje** | **3.4 m** | ~11 ft |
+| **Length (snout → tail)** | **34.0 m** | ~112 ft |
+| **Wingspan** | **56.0 m** | ~184 ft |
+| **Standing height** | **9.8 m** | ~32 ft |
+| **Skull length** | **3.4 m** | ~11 ft |
 | **Procijenjena masa** | **~38 t** | ~83,775 lb |
 | **Bounding Box (`[W, H, L]`)** | `[56.0, 9.8, 34.0]` | — |
 
@@ -23,32 +23,32 @@
 
 ---
 
-## 2. Anatomija, boje i PBR materijali
+## 2. Anatomy, colours and PBR materials
 
 - **Tip lubanje (HotD / GoT klasifikacija):** Classic Valyrian / Dinosaur-Agile
-- **Građa tijela:** Lean, muscular, athletic war-dragon build; shares anatomical lineage cues with Drogon/Dreamfyre.
-- **Glava i rogovi:** Sharp angular skull with neat rows of pale horns and cheek spines; alert, expressive predator posture.
-- **Vrat i rep:** Flexible athletic neck with sharp dorsal fin-spines; balanced maneuverable tail.
-- **Krila:** Sleek silver-gray wings with subtle rosy translucency in sunlight.
-- **Posebne značajke:** Restless, proud, combat-tested at the Stepstones; actively chooses his own rider (Addam of Hull).
+- **Body build:** Lean, muscular, athletic war-dragon build; shares anatomical lineage cues with Drogon/Dreamfyre.
+- **Head and horns:** Sharp angular skull with neat rows of pale horns and cheek spines; alert, expressive predator posture.
+- **Neck and tail:** Flexible athletic neck with sharp dorsal fin-spines; balanced maneuverable tail.
+- **Wings:** Sleek silver-gray wings with subtle rosy translucency in sunlight.
+- **Special features:** Restless, proud, combat-tested at the Stepstones; actively chooses his own rider (Addam of Hull).
 
-### Paleta boja (za teksture i Three.js shadere)
+### Colour palette (for textures and Three.js shaders)
 
 | Element | Opis | HEX |
 | :--- | :--- | :--- |
-| Primarne ljuske | Pale Silver-Gray & Sea-Mist | `#9BA3AB` |
-| Sekundarni akcenti | Soft Blush-Pink & Pale Pearl Underside | `#C4B4B4` |
-| Membrana krila | Translucent Dusty Rose-Gray | `#8A838A` |
-| Oči | Bright Pale Amber-Gold | `#D9A84E` |
-| Vatra (emissive) | Hot bright orange-yellow flame | `#FF7A1F` |
+| Primary scales | Pale Silver-Gray & Sea-Mist | `#9BA3AB` |
+| Secondary accents | Soft Blush-Pink & Pale Pearl Underside | `#C4B4B4` |
+| Wing membrane | Translucent Dusty Rose-Gray | `#8A838A` |
+| Eyes | Bright Pale Amber-Gold | `#D9A84E` |
+| Fire (emissive) | Hot bright orange-yellow flame | `#FF7A1F` |
 
-- **Preporučeni PBR parametri:** `roughness: 0.5`, `metalness: 0.25`
+- **Recommended PBR parameters:** `roughness: 0.5`, `metalness: 0.25`
 
 ---
 
-## 3. Borbeni profil (za buduće video okršaje)
+## 3. Combat profile (for future video battles)
 
-| Brzina | Agilnost | Oklop | Vatrena moć | Iskustvo |
+| Speed | Agility | Armour | Firepower | Experience |
 | :---: | :---: | :---: | :---: | :---: |
 | **9/10** | **9/10** | **6.5/10** | **7.5/10** | **8/10** |
 

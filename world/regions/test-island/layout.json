@@ -1,0 +1,10 @@
+{
+  "id": "test-island",
+  "note": "Original placeholder region that proves the world loader. Replace or copy it to start a new region.",
+  "radius": 650,
+  "peak": 140,
+  "palette": { "grass": "#6f7442", "rock": "#6f655a", "stone": "#8a8173", "roof": "#4f5a63", "tree": "#3f5232" },
+  "dragon_anchors": [
+    { "id": "island_peak", "pos": [0, 140, 0], "yaw_deg": -90, "kind": "perch", "max_wingspan_m": 205 }
+  ]
+}

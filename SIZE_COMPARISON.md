@@ -1,10 +1,10 @@
-# Usporedba veličina zmajeva (GoT + HotD)
+# Dragon size comparison (GoT + HotD)
 
-Svi podaci su usklađeni na jedinstvenu metričku skalu (**`1 Three.js unit = 1 meter`**), sidrenu prema službenoj HBO HotD VFX skali za **Vhagar (`90 m` duljine, `150 m` raspon krila)** i relativnim proporcijama viđenim u serijama *Game of Thrones* i *House of the Dragon*.
+All data is aligned to a single metric scale (**`1 Three.js unit = 1 meter`**), anchored to the official HBO HotD VFX scale for **Vhagar (`90 m` length, `150 m` wingspan)** and to the relative proportions seen in the *Game of Thrones* and *House of the Dragon* series.
 
-> Za kontekst u 3D sceni: prosječan čovjek visok je **`1.8 m`**, Boeing 747 dug je **`70.6 m`** (raspon krila **`68.4 m`**), a nogometni teren dug je **`105 m`**.
+> For context in a 3D scene: an average person is **`1.8 m`** tall, a Boeing 747 is **`70.6 m`** long (wingspan **`68.4 m`**), and a football pitch is **`105 m`** long.
 
-## Vizualna usporedba duljine (njuška → rep)
+## Visual length comparison (snout → tail)
 
 ```text
 Balerion      | ████████████████████████████████████████ | 125.0 m (wingspan 205.0 m)
@@ -32,7 +32,7 @@ Human (1.8m)  | ▏                                        |   1.8 m
 
 ## Kompletna tablica dimenzija
 
-| # | Zmaj | Nadimak | Duljina | Raspon krila | Visina | Masa (est.) | Tip lubanje | Vatra |
+| # | Dragon | Epithet | Length | Wingspan | Height | Weight (est.) | Skull type | Fire |
 | :---: | :--- | :--- | :---: | :---: | :---: | :---: | :--- | :---: |
 | 1 | **[Balerion](./dragons/balerion/prompt.md)** | *The Black Dread* | 125.0 m | 205.0 m | 34.0 m | ~420 t | Dinosaur | 10/10 |
 | 2 | **[Vhagar](./dragons/vhagar/prompt.md)** | *Queen of All Dragons* | 90.0 m | 150.0 m | 25.0 m | ~240 t | Dinosaur | 9.5/10 |
@@ -55,11 +55,11 @@ Human (1.8m)  | ▏                                        |   1.8 m
 | 19 | **[Tyraxes](./dragons/tyraxes/prompt.md)** | *Joffrey's Young Dragon* | 6.0 m | 10.0 m | 1.8 m | ~0.45 t | Dinosaur | 3/10 |
 | 20 | **[Stormcloud](./dragons/stormcloud/prompt.md)** | *Aegon III's Hatchling* | 3.2 m | 5.5 m | 1.0 m | ~0.09 t | Dinosaur | 2/10 |
 
-## Tierovi veličine za 3D svijet i video okršaje
+## Size tiers for the 3D world and video battles
 
 1. **Tier 0 — Apex Legenda (120+ m):** Balerion
-2. **Tier 1 — Živi Titani (75–95 m):** Vhagar, Vermithor
-3. **Tier 2 — Drevni i Veteranski Ratni Zmajevi (55–70 m):** Silverwing, Caraxes, Dreamfyre, Meleys
-4. **Tier 3 — Odrasli Borbeni Zmajevi (30–45 m):** Sheepstealer, Drogon, Syrax, Rhaegal, Viserion, Seasmoke, Sunfyre
-5. **Tier 4 — Mladi / Adolescentni Zmajevi (18–28 m):** Tessarion, Vermax, Arrax
-6. **Tier 5 — Izviđači i Mladunci (3–15 m):** Moondancer, Tyraxes, Stormcloud
+2. **Tier 1 — Living Titans (75–95 m):** Vhagar, Vermithor
+3. **Tier 2 — Ancient and Veteran War Dragons (55–70 m):** Silverwing, Caraxes, Dreamfyre, Meleys
+4. **Tier 3 — Adult Battle Dragons (30–45 m):** Sheepstealer, Drogon, Syrax, Rhaegal, Viserion, Seasmoke, Sunfyre
+5. **Tier 4 — Young / Adolescent Dragons (18–28 m):** Tessarion, Vermax, Arrax
+6. **Tier 5 — Scouts and Hatchlings (3–15 m):** Moondancer, Tyraxes, Stormcloud

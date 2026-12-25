@@ -62,4 +62,58 @@ d2.group.traverse((o) => { if (o.name === 'warSaddle') hasSaddle = true; });
 ok('withSaddle:false removes warSaddle', !hasSaddle);
 d2.dispose();
 
-console.log('V4 PROBE DONE');
+// --- V5 feature-film parity checks ---
+const d3 = createDragon(THREE, {});
+const g3 = d3.group;
+const v5names = new Set();
+let thornCount = 0, bladeCount = 0, inst3 = 0;
+g3.traverse((o) => {
+  if (o.name) v5names.add(o.name);
+  if (o.isInstancedMesh) {
+    inst3 += o.count;
+    if (/Thorns/.test(o.name)) thornCount += o.count;
+    if (/CrestBlades/.test(o.name)) bladeCount += o.count;
+  }
+});
+ok('V5: >= 1200 dermal thorns', thornCount >= 1200, `${thornCount}`);
+ok('V5: >= 90 crest blades', bladeCount >= 90, `${bladeCount}`);
+ok('V5: >= 2000 instances total', inst3 >= 2000, `${inst3}`);
+ok('V5: beard frills 96 (48/side)',
+  [0, 1, 2, 3].every((t) => v5names.has(`frillSpike_R_${t}_0`) && v5names.has(`frillSpike_L_${t}_11`)));
+ok('V5: caruncles + tongue forks',
+  v5names.has('caruncle_R') && v5names.has('caruncle_L')
+  && v5names.has('tongueFork_R') && v5names.has('tongueFork_L'));
+ok('V5: saddle studs + medallion + bolsters + buckles',
+  v5names.has('saddleStuds') && v5names.has('saddleMedallion')
+  && v5names.has('saddleBolster_R') && v5names.has('saddleBuckle_R_17.7'));
+ok('V5: wing tendons + triple claws',
+  v5names.has('propatagialTendon0_R') && v5names.has('patagialTendon3_L')
+  && v5names.has('wingClaw2_R') && v5names.has('wingClawSheath2_L'));
+let memVerts = 0;
+g3.traverse((o) => {
+  if (o.isMesh && /^membrane/.test(o.name)) memVerts = Math.max(memVerts, o.geometry.attributes.position.count);
+});
+ok('V5: membrane panels 24x16 (425 verts)', memVerts === 25 * 17, `${memVerts}`);
+ok('V5.1: crest webs + tip claws + inner fangs',
+  v5names.has('neckCrestWeb_0') && v5names.has('tailCrestWeb_9')
+  && v5names.has('wingTipClaw3_R') && v5names.has('fangUpInner_1_5')
+  && v5names.has('fangUpInner_-1_0') && v5names.has('fangLowInner_1_0')
+  && v5names.has('fangLowInner_-1_5'));
+ok('V5.1: big plates + keloids + rhinarium + rugae + brow fringe',
+  v5names.has('bigPlate_0') && v5names.has('bigPlate_11')
+  && v5names.has('keloidRidge_0_a') && v5names.has('rhinarium_R')
+  && v5names.has('palatalRugae_2') && v5names.has('browFringe_L_7'));
+let smokeParked = true;
+{
+  let found = 0;
+  g3.traverse((o) => {
+    if (/^smokePlume_/.test(o.name)) {
+      found++;
+      if (o.visible || o.scale.x > 0.01) smokeParked = false;
+    }
+  });
+  ok('V5.1: 3 smoke plumes exist + parked', found === 3 && smokeParked, `${found}`);
+}
+d3.dispose();
+
+console.log('V4+V5 PROBE DONE');

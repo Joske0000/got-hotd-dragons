@@ -1,0 +1,86 @@
+{
+  "id": "kings-landing",
+  "era": "House of the Dragon (Dance of the Dragons)",
+  "units": "1 unit = 1 meter",
+  "axes": "+X = east, -Z = north, +Y = up, y = 0 is water level, (0,0) is the city centre",
+  "note": "Positions follow the book map by Jonathan Roberts; sizes are design estimates for this project, not canon.",
+  "world_bounds": { "x": [-3500, 3500], "z": [-3000, 3000] },
+  "city_base_height": 8,
+  "hills": [
+    { "id": "aegon", "center": [1350, 800], "plateau_radius": 260, "outer_radius": 650, "peak": 80 },
+    { "id": "rhaenys", "center": [1340, -700], "plateau_radius": 280, "outer_radius": 720, "peak": 70 },
+    { "id": "visenya", "center": [-840, -90], "plateau_radius": 140, "outer_radius": 750, "peak": 60 }
+  ],
+  "water": {
+    "river_name": "Blackwater Rush",
+    "north_shore": [[-3500, 1500], [-2200, 1350], [-530, 1300], [500, 1380], [1300, 1230], [1650, 1120], [1850, 950], [2100, 500], [2550, 200], [3500, -100]],
+    "south_shore": [[-3500, 1950], [-2000, 1800], [-500, 1700], [800, 1800], [1600, 2050], [2500, 2300], [3500, 2600]]
+  },
+  "walls": {
+    "height": 20,
+    "thickness": 8,
+    "tower_height": 30,
+    "tower_spacing": 140,
+    "segments": [
+      [[1550, 650], [1750, 320], [2080, 280], [2200, 170], [2250, 0], [2180, -310], [2110, -710], [1920, -940], [1170, -1050], [410, -1140], [-650, -1250], [-1450, -1230], [-1840, -820], [-1980, -370], [-2130, -30], [-2230, 370], [-2250, 570], [-2230, 810], [-1990, 940], [-1320, 1100], [-530, 1210], [-20, 1220], [500, 1080], [890, 1000], [1150, 950]]
+    ],
+    "gates": [
+      { "id": "dragon_gate", "name": "Dragon Gate", "pos": [1920, -940] },
+      { "id": "iron_gate", "name": "Iron Gate", "pos": [2250, 0] },
+      { "id": "river_gate", "name": "River Gate (Mud Gate)", "pos": [-530, 1210] },
+      { "id": "kings_gate", "name": "King's Gate", "pos": [-2230, 810] },
+      { "id": "lion_gate", "name": "Lion Gate", "pos": [-1980, -370] },
+      { "id": "gate_of_the_gods", "name": "Gate of the Gods", "pos": [-1450, -1230] },
+      { "id": "old_gate", "name": "Old Gate", "pos": [410, -1140] }
+    ]
+  },
+  "landmarks": {
+    "dragonpit": { "center": [1340, -700], "footprint": [280, 280], "door_faces": "west", "forecourt": { "x": [1080, 1200], "z": [-800, -600] } },
+    "red_keep": { "center": [1350, 800], "footprint": [400, 300], "main_gate": [1150, 700] },
+    "grand_sept": { "center": [-840, -90], "footprint": [120, 90], "plaza_radius": 100 },
+    "tourney_grounds": { "center": [-2600, 1000], "footprint": [240, 140] },
+    "harbour": { "quay_x": [-1600, 300] }
+  },
+  "squares": [
+    { "id": "cobblers_square", "center": [-1030, -795], "radius": 60 },
+    { "id": "statue_square", "center": [150, 250], "radius": 50 },
+    { "id": "fishmarket", "center": [-530, 1100], "radius": 45 }
+  ],
+  "districts": [
+    { "id": "flea_bottom", "center": [930, -30], "radius": 350, "style": "slum" }
+  ],
+  "streets": [
+    { "id": "street_of_the_sisters", "width": 18, "points": [[-753, -114], [1057, -621]] },
+    { "id": "river_row", "width": 14, "points": [[-2230, 810], [-1990, 870], [-1320, 1020], [-530, 1130], [-20, 1140], [500, 1000], [890, 920], [1130, 880]] },
+    { "id": "river_gate_to_old_gate", "width": 14, "points": [[-530, 1210], [-300, 700], [150, 250], [400, -400], [410, -1140]] },
+    { "id": "gate_of_the_gods_road", "width": 14, "points": [[-1450, -1230], [-1030, -795], [-400, -300], [150, 250]] },
+    { "id": "lion_road", "width": 12, "points": [[-1980, -370], [-1030, -795]] },
+    { "id": "kings_gate_road", "width": 14, "points": [[-2230, 810], [-1300, 560], [-500, 420], [150, 250]] },
+    { "id": "iron_road", "width": 12, "points": [[2250, 0], [1500, -50], [900, 100], [150, 250]] },
+    { "id": "dragon_road", "width": 14, "points": [[1920, -940], [1600, -950], [1100, -880], [1060, -700]] },
+    { "id": "keep_road", "width": 16, "points": [[150, 250], [700, 500], [1150, 700]] }
+  ],
+  "dragon_anchors": [
+    { "id": "dragonpit_forecourt", "pos": [1140, 70, -700], "yaw_deg": -90, "kind": "landing", "max_wingspan_m": 160 },
+    { "id": "dragonpit_arena", "pos": [1340, 70.3, -700], "yaw_deg": -90, "kind": "perch", "max_wingspan_m": 205 },
+    { "id": "dragonpit_dome", "pos": [1340, 180, -700], "kind": "perch", "max_wingspan_m": 205 },
+    { "id": "red_keep_top", "pos": [1350, 226, 800], "kind": "perch", "max_wingspan_m": 70 },
+    { "id": "bay_approach", "pos": [3300, 250, 900], "kind": "flight", "max_wingspan_m": 205 },
+    { "id": "over_flea_bottom", "pos": [930, 160, -30], "kind": "flight", "max_wingspan_m": 205 },
+    { "id": "over_river", "pos": [-530, 90, 1500], "kind": "flight", "max_wingspan_m": 205 }
+  ],
+  "palette": {
+    "roof_terracotta": "#A4553A",
+    "roof_dark": "#6E3B2C",
+    "plaster_light": "#CBB99A",
+    "stone_warm": "#9C8B74",
+    "stone_dragonpit": "#8E8474",
+    "stone_red_keep": "#9A5A47",
+    "wall_stone": "#8A7C68",
+    "dirt_street": "#8B7358",
+    "grass_dry": "#7E7A48",
+    "rock": "#6F655A",
+    "water": "#3F5560",
+    "haze": "#C9B8A0"
+  }
+}

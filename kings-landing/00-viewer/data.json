@@ -1,0 +1,20 @@
+{
+  "id": "viewer",
+  "target": "kings-landing/viewer.html",
+  "three_version": "0.170.0",
+  "camera": { "fov": 50, "near": 1, "far": 25000 },
+  "camera_presets": {
+    "overview": { "pos": [2000, 3000, 4600], "target": [0, 0, 100] },
+    "bay_approach": { "pos": [3300, 260, 900], "target": [1340, 80, -200] },
+    "dragonpit": { "pos": [700, 160, -300], "target": [1340, 90, -700] },
+    "red_keep": { "pos": [2100, 200, 1550], "target": [1350, 110, 800] },
+    "harbour": { "pos": [-200, 110, 1600], "target": [-650, 0, 1270] },
+    "market": { "pos": [215, 32, 325], "target": [150, 14, 250] },
+    "tourney": { "pos": [-2480, 75, 1140], "target": [-2600, 8, 1000] },
+    "lane": { "pos": [561, 12, -477], "target": [575, 12, -495] },
+    "arena": { "pos": [1281, 92, -662], "target": [1420, 86, -705] },
+    "street": { "pos": [514, 11, -469], "target": [1057, 40, -621] }
+  },
+  "scale_references": ["human 1.8 m", "house 9 m", "wall 20 m", "dragon from ../dragons/<slug>/model.js"],
+  "test_dragons": ["drogon", "caraxes", "vhagar", "vermithor", "balerion"]
+}

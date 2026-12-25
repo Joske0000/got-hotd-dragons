@@ -1,0 +1,43 @@
+{
+  "sea": { "water": "../kings-landing/01-terrain/sea.js", "level": -1.5 },
+  "atmosphere": {
+    "base": "../kings-landing/",
+    "layout": "layout.json",
+    "terrain": "shared/terrain-math.js",
+    "module": "09-atmosphere/model.js"
+  },
+  "start": { "region": "kings-landing", "anchor": "bay_approach" },
+  "regions": [
+    {
+      "id": "kings-landing",
+      "name": "King's Landing",
+      "base": "../kings-landing/",
+      "layout": "layout.json",
+      "terrain": "shared/terrain-math.js",
+      "origin": [0, 0],
+      "half_size": [3500, 3000],
+      "load_distance": 3500,
+      "modules": [
+        "01-terrain/model.js",
+        "02-city-walls/model.js",
+        "03-dragonpit/model.js",
+        "04-red-keep/model.js",
+        "05-grand-sept/model.js",
+        "06-streets-and-houses/model.js",
+        "07-harbour/model.js",
+        "08-squares-and-props/model.js"
+      ]
+    },
+    {
+      "id": "test-island",
+      "name": "Test Island",
+      "base": "regions/test-island/",
+      "layout": "layout.json",
+      "terrain": "terrain.js",
+      "origin": [9000, -2000],
+      "half_size": [800, 800],
+      "load_distance": 4500,
+      "modules": ["model.js"]
+    }
+  ]
+}

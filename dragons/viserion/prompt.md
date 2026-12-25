@@ -1,21 +1,21 @@
 # Viserion — *The Cream & Gold / Undead Ice-Flame Wight Dragon*
 
-> **Serijal:** Game of Thrones | **Frakcija:** House Targaryen -> Army of the Dead | **Kategorija veličine:** Medium (Tier 3 - Mature GoT Dragon)  
-> **Jahači:** The Night King (as Wight Dragon)  
+> **Series:** Game of Thrones | **Faction:** House Targaryen -> Army of the Dead | **Size category:** Medium (Tier 3 - Mature GoT Dragon)  
+> **Riders:** The Night King (as Wight Dragon)  
 > **Status:** Killed by Night King, resurrected as Wight Dragon, destroyed at Winterfell  
 > **Wiki izvor:** https://gameofthrones.fandom.com/wiki/Viserion  
-> **Three.js build prompt za lokalni model:** [build-prompt.md](./build-prompt.md)
+> **Three.js build prompt for a local model:** [build-prompt.md](./build-prompt.md)
 
 ---
 
 ## 1. Dimenzije i Three.js skala (`1 unit = 1 m`)
 
-| Parametar | Metrički (Three.js) | Imperijalni |
+| Parameter | Metric (Three.js) | Imperial |
 | :--- | :--- | :--- |
-| **Duljina (njuška → rep)** | **35.0 m** | ~115 ft |
-| **Raspon krila (wingspan)** | **54.0 m** | ~177 ft |
-| **Visina u stajanju** | **10.2 m** | ~33 ft |
-| **Duljina lubanje** | **3.5 m** | ~11 ft |
+| **Length (snout → tail)** | **35.0 m** | ~115 ft |
+| **Wingspan** | **54.0 m** | ~177 ft |
+| **Standing height** | **10.2 m** | ~33 ft |
+| **Skull length** | **3.5 m** | ~11 ft |
 | **Procijenjena masa** | **~40 t** | ~88,184 lb |
 | **Bounding Box (`[W, H, L]`)** | `[54.0, 10.2, 35.0]` | — |
 
@@ -23,32 +23,32 @@
 
 ---
 
-## 2. Anatomija, boje i PBR materijali
+## 2. Anatomy, colours and PBR materials
 
 - **Tip lubanje (HotD / GoT klasifikacija):** Classic Valyrian (Pixomondo GoT Blueprint)
-- **Građa tijela:** Sleek, agile GoT dragon frame; in Wight form, tattered wings, exposed frozen wounds on neck/jaw, relentless undead stamina.
-- **Glava i rogovi:** Classic GoT skull with pale gold horns (frosted and cracked in Wight form) and glowing blue ocular sockets when undead.
-- **Vrat i rep:** Graceful neck (showing spear-wound scar and leaking blue flame in S8); sharp spiked tail.
-- **Krila:** Sleek cream-gold wings (heavily perforated and shredded in Wight form, yet flying faster than living dragons).
-- **Posebne značajke:** Dual-state visual icon: majestic pale cream/gold in life, terrifying blue-eyed, blue-flame undead terror in death.
+- **Body build:** Sleek, agile GoT dragon frame; in Wight form, tattered wings, exposed frozen wounds on neck/jaw, relentless undead stamina.
+- **Head and horns:** Classic GoT skull with pale gold horns (frosted and cracked in Wight form) and glowing blue ocular sockets when undead.
+- **Neck and tail:** Graceful neck (showing spear-wound scar and leaking blue flame in S8); sharp spiked tail.
+- **Wings:** Sleek cream-gold wings (heavily perforated and shredded in Wight form, yet flying faster than living dragons).
+- **Special features:** Dual-state visual icon: majestic pale cream/gold in life, terrifying blue-eyed, blue-flame undead terror in death.
 
-### Paleta boja (za teksture i Three.js shadere)
+### Colour palette (for textures and Three.js shaders)
 
 | Element | Opis | HEX |
 | :--- | :--- | :--- |
-| Primarne ljuske | Living: Cream-Ivory & Pale Gold | Wight: Decayed Frost-Gray & Ashen Blue | `#C8B898` |
-| Sekundarni akcenti | Living: Burnished Gold | Wight: Glowing Ice-Blue Veins | `#3898FF` |
-| Membrana krila | Living: Pale Gold-Tan | Wight: Tattered Frozen Translucent Gray | `#A69374` |
-| Oči | Living: Molten Gold | Wight: Blinding Electric Ice-Blue | `#2EB5FF` |
-| Vatra (emissive) | Living: Pale gold-orange | Wight: Blinding blue magical ice-fire that shattered the Wall | `#1E90FF` |
+| Primary scales | Living: Cream-Ivory & Pale Gold | Wight: Decayed Frost-Gray & Ashen Blue | `#C8B898` |
+| Secondary accents | Living: Burnished Gold | Wight: Glowing Ice-Blue Veins | `#3898FF` |
+| Wing membrane | Living: Pale Gold-Tan | Wight: Tattered Frozen Translucent Gray | `#A69374` |
+| Eyes | Living: Molten Gold | Wight: Blinding Electric Ice-Blue | `#2EB5FF` |
+| Fire (emissive) | Living: Pale gold-orange | Wight: Blinding blue magical ice-fire that shattered the Wall | `#1E90FF` |
 
-- **Preporučeni PBR parametri:** `roughness: 0.52`, `metalness: 0.2`
+- **Recommended PBR parameters:** `roughness: 0.52`, `metalness: 0.2`
 
 ---
 
-## 3. Borbeni profil (za buduće video okršaje)
+## 3. Combat profile (for future video battles)
 
-| Brzina | Agilnost | Oklop | Vatrena moć | Iskustvo |
+| Speed | Agility | Armour | Firepower | Experience |
 | :---: | :---: | :---: | :---: | :---: |
 | **9/10** | **8.5/10** | **6.5/10** | **9.5/10** | **7/10** |
 

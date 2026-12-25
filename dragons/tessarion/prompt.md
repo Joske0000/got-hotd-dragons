@@ -1,21 +1,21 @@
 # Tessarion — *The Blue Queen*
 
-> **Serijal:** House of the Dragon | **Frakcija:** The Greens | **Kategorija veličine:** Small-Medium (Tier 4 - Young Agile War Dragon)  
-> **Jahači:** Prince Daeron Targaryen  
+> **Series:** House of the Dragon | **Faction:** The Greens | **Size category:** Small-Medium (Tier 4 - Young Agile War Dragon)  
+> **Riders:** Prince Daeron Targaryen  
 > **Status:** Active in HotD S2 Finale (Green Faction, Reach)  
 > **Wiki izvor:** https://gameofthrones.fandom.com/wiki/Tessarion  
-> **Three.js build prompt za lokalni model:** [build-prompt.md](./build-prompt.md)
+> **Three.js build prompt for a local model:** [build-prompt.md](./build-prompt.md)
 
 ---
 
 ## 1. Dimenzije i Three.js skala (`1 unit = 1 m`)
 
-| Parametar | Metrički (Three.js) | Imperijalni |
+| Parameter | Metric (Three.js) | Imperial |
 | :--- | :--- | :--- |
-| **Duljina (njuška → rep)** | **26.0 m** | ~85 ft |
-| **Raspon krila (wingspan)** | **44.0 m** | ~144 ft |
-| **Visina u stajanju** | **7.5 m** | ~25 ft |
-| **Duljina lubanje** | **2.6 m** | ~9 ft |
+| **Length (snout → tail)** | **26.0 m** | ~85 ft |
+| **Wingspan** | **44.0 m** | ~144 ft |
+| **Standing height** | **7.5 m** | ~25 ft |
+| **Skull length** | **2.6 m** | ~9 ft |
 | **Procijenjena masa** | **~22 t** | ~48,501 lb |
 | **Bounding Box (`[W, H, L]`)** | `[44.0, 7.5, 26.0]` | — |
 
@@ -23,32 +23,32 @@
 
 ---
 
-## 2. Anatomija, boje i PBR materijali
+## 2. Anatomy, colours and PBR materials
 
 - **Tip lubanje (HotD / GoT klasifikacija):** Horse / Sleek Agile
-- **Građa tijela:** Sleek, youthful, hawk-like aerial build—compact torso with wide high-aspect-ratio wings for nimble maneuvering.
-- **Glava i rogovi:** Refined sleek head with copper-tinted swept horns and delicate crest.
-- **Vrat i rep:** Graceful slender cobalt neck; nimble whip-like tail.
-- **Krila:** Deep blue leathery wings with metallic copper leading-edge claws.
-- **Posebne značajke:** Unique cobalt-blue scales paired with copper belly/claws and cobalt-blue dragonfire.
+- **Body build:** Sleek, youthful, hawk-like aerial build—compact torso with wide high-aspect-ratio wings for nimble maneuvering.
+- **Head and horns:** Refined sleek head with copper-tinted swept horns and delicate crest.
+- **Neck and tail:** Graceful slender cobalt neck; nimble whip-like tail.
+- **Wings:** Deep blue leathery wings with metallic copper leading-edge claws.
+- **Special features:** Unique cobalt-blue scales paired with copper belly/claws and cobalt-blue dragonfire.
 
-### Paleta boja (za teksture i Three.js shadere)
+### Colour palette (for textures and Three.js shaders)
 
 | Element | Opis | HEX |
 | :--- | :--- | :--- |
-| Primarne ljuske | Vivid Cobalt & Royal Sapphire Blue | `#234E8E` |
-| Sekundarni akcenti | Bright Burnished Copper Claws, Crest & Belly | `#B86B35` |
-| Membrana krila | Deep Midnight-Cobalt Blue | `#1B3B6B` |
-| Oči | Brilliant Copper-Gold | `#E6942E` |
-| Vatra (emissive) | Distinctive vivid cobalt-blue flame | `#2E7DFF` |
+| Primary scales | Vivid Cobalt & Royal Sapphire Blue | `#234E8E` |
+| Secondary accents | Bright Burnished Copper Claws, Crest & Belly | `#B86B35` |
+| Wing membrane | Deep Midnight-Cobalt Blue | `#1B3B6B` |
+| Eyes | Brilliant Copper-Gold | `#E6942E` |
+| Fire (emissive) | Distinctive vivid cobalt-blue flame | `#2E7DFF` |
 
-- **Preporučeni PBR parametri:** `roughness: 0.42`, `metalness: 0.35`
+- **Recommended PBR parameters:** `roughness: 0.42`, `metalness: 0.35`
 
 ---
 
-## 3. Borbeni profil (za buduće video okršaje)
+## 3. Combat profile (for future video battles)
 
-| Brzina | Agilnost | Oklop | Vatrena moć | Iskustvo |
+| Speed | Agility | Armour | Firepower | Experience |
 | :---: | :---: | :---: | :---: | :---: |
 | **9.5/10** | **9.5/10** | **5.5/10** | **7/10** | **6/10** |
 

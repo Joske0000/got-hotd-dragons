@@ -1,0 +1,9 @@
+{
+  "id": "terrain",
+  "grid": { "low_m": 40, "medium_m": 20, "high_m": 12 },
+  "tile_size_m": 1000,
+  "triangle_budget": 500000,
+  "colors": ["dirt_street", "grass_dry", "rock", "water"],
+  "countryside": { "distant_mountains_radius_m": 8000, "mountain_height_m": [250, 600] },
+  "references": ["../../reference-images/kings-landing/03_karta_rasporeda.jpg", "../../reference-images/kings-landing/02_crvena_utvrda.jpg"]
+}

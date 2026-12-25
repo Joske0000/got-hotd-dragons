@@ -1,21 +1,21 @@
 # Caraxes — *The Blood Wyrm*
 
-> **Serijal:** House of the Dragon | **Frakcija:** The Blacks | **Kategorija veličine:** Large-Elongated (Tier 2 - Apex Duelist)  
-> **Jahači:** Aemon Targaryen, Daemon Targaryen  
+> **Series:** House of the Dragon | **Faction:** The Blacks | **Size category:** Large-Elongated (Tier 2 - Apex Duelist)  
+> **Riders:** Aemon Targaryen, Daemon Targaryen  
 > **Status:** Active in HotD (Black Faction)  
 > **Wiki izvor:** https://gameofthrones.fandom.com/wiki/Caraxes  
-> **Three.js build prompt za lokalni model:** [build-prompt.md](./build-prompt.md)
+> **Three.js build prompt for a local model:** [build-prompt.md](./build-prompt.md)
 
 ---
 
 ## 1. Dimenzije i Three.js skala (`1 unit = 1 m`)
 
-| Parametar | Metrički (Three.js) | Imperijalni |
+| Parameter | Metric (Three.js) | Imperial |
 | :--- | :--- | :--- |
-| **Duljina (njuška → rep)** | **66.0 m** | ~217 ft |
-| **Raspon krila (wingspan)** | **102.0 m** | ~335 ft |
-| **Visina u stajanju** | **16.0 m** | ~52 ft |
-| **Duljina lubanje** | **4.8 m** | ~16 ft |
+| **Length (snout → tail)** | **66.0 m** | ~217 ft |
+| **Wingspan** | **102.0 m** | ~335 ft |
+| **Standing height** | **16.0 m** | ~52 ft |
+| **Skull length** | **4.8 m** | ~16 ft |
 | **Procijenjena masa** | **~88 t** | ~194,005 lb |
 | **Bounding Box (`[W, H, L]`)** | `[102.0, 16.0, 66.0]` | — |
 
@@ -23,32 +23,32 @@
 
 ---
 
-## 2. Anatomija, boje i PBR materijali
+## 2. Anatomy, colours and PBR materials
 
 - **Tip lubanje (HotD / GoT klasifikacija):** Canine / Serpentine Mutant
-- **Građa tijela:** Unmistakable mutated serpentine physique—hyper-elongated neck, narrow sinuous body, and secondary wing-fins on his hind legs.
-- **Glava i rogovi:** Feral canine-like angular skull with dramatic swept-back curved horns and sharp predatory jaws.
-- **Vrat i rep:** Extraordinarily long, flexible snake-like neck allowing 180-degree strikes; ultra-long whip tail.
-- **Krila:** Large primary bat-like wings PLUS unique smaller stabilizer wing-membranes attached to his hind legs (four-winged silhouette in flight).
-- **Posebne značajke:** Double-winged hind legs, serpentine neck, high-pitched dolphin/whistle-like screeching roar (deviated trachea).
+- **Body build:** Unmistakable mutated serpentine physique—hyper-elongated neck, narrow sinuous body, and secondary wing-fins on his hind legs.
+- **Head and horns:** Feral canine-like angular skull with dramatic swept-back curved horns and sharp predatory jaws.
+- **Neck and tail:** Extraordinarily long, flexible snake-like neck allowing 180-degree strikes; ultra-long whip tail.
+- **Wings:** Large primary bat-like wings PLUS unique smaller stabilizer wing-membranes attached to his hind legs (four-winged silhouette in flight).
+- **Special features:** Double-winged hind legs, serpentine neck, high-pitched dolphin/whistle-like screeching roar (deviated trachea).
 
-### Paleta boja (za teksture i Three.js shadere)
+### Colour palette (for textures and Three.js shaders)
 
 | Element | Opis | HEX |
 | :--- | :--- | :--- |
-| Primarne ljuske | Deep Blood Crimson & Scarlet | `#8C1919` |
-| Sekundarni akcenti | Dark Oxblood & Charred Black-Red | `#4A0E0E` |
-| Membrana krila | Veined Dark Crimson-Red | `#6B1414` |
-| Oči | Piercing Burning Yellow-Orange | `#F5A623` |
-| Vatra (emissive) | Intense scorching crimson-orange fire | `#FF3B00` |
+| Primary scales | Deep Blood Crimson & Scarlet | `#8C1919` |
+| Secondary accents | Dark Oxblood & Charred Black-Red | `#4A0E0E` |
+| Wing membrane | Veined Dark Crimson-Red | `#6B1414` |
+| Eyes | Piercing Burning Yellow-Orange | `#F5A623` |
+| Fire (emissive) | Intense scorching crimson-orange fire | `#FF3B00` |
 
-- **Preporučeni PBR parametri:** `roughness: 0.55`, `metalness: 0.15`
+- **Recommended PBR parameters:** `roughness: 0.55`, `metalness: 0.15`
 
 ---
 
-## 3. Borbeni profil (za buduće video okršaje)
+## 3. Combat profile (for future video battles)
 
-| Brzina | Agilnost | Oklop | Vatrena moć | Iskustvo |
+| Speed | Agility | Armour | Firepower | Experience |
 | :---: | :---: | :---: | :---: | :---: |
 | **9/10** | **9.5/10** | **7.5/10** | **9/10** | **10/10** |
 

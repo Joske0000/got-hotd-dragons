@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Free Flight</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { background: #0d1016; color: #e6e9ef; overflow: hidden; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; font-size: 13px; }
+    .panel { position: fixed; background: rgba(15, 19, 28, 0.86); border: 1px solid rgba(255,255,255,0.12); border-radius: 10px; padding: 12px 14px; }
+    #menu { top: 50%; left: 50%; transform: translate(-50%, -50%); width: 330px; }
+    #hud { top: 14px; left: 14px; white-space: pre-line; line-height: 1.6; display: none; }
+    #help { bottom: 14px; left: 14px; line-height: 1.6; color: #b7c2d4; display: none; }
+    h1 { font-size: 17px; color: #f5c56b; margin-bottom: 8px; }
+    label { display: block; margin: 8px 0 3px; color: #9aa4b5; }
+    select, button { width: 100%; background: #1b2230; color: #eef2f7; border: 1px solid rgba(255,255,255,0.16); border-radius: 6px; padding: 6px; font-size: 13px; }
+    button { margin-top: 12px; cursor: pointer; }
+  </style>
+  <script type="importmap">
+    { "imports": { "three": "https://unpkg.com/three@0.170.0/build/three.module.js" } }
+  </script>
+</head>
+<body>
+  <div id="menu" class="panel">
+    <h1>Free Flight</h1>
+    <label for="dragon">Dragon</label>
+    <select id="dragon"></select>
+    <label for="start">Starting point</label>
+    <select id="start"></select>
+    <button id="go" disabled>Loading world…</button>
+  </div>
+  <div id="hud" class="panel"></div>
+  <div id="help" class="panel">In the air: W / S faster / slower · A / D turn · Space up · C down · Shift boost<br />On the ground: W walk · Shift run · S back · A / D turn · hold Space to jump off<br />F fire · R roar · V camera distance · T time of day · mouse: look and zoom · Esc menu<br />Landing: hold S near the ground, on roofs and towers too.</div>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { createWorld, distanceToRegion } from './world.js';
+    import { createFlight } from './flight.js';
+    import { loadDragon } from './rig.js';
+    import { createMotion } from './gait.js';
+    import { createSurface } from './surface.js';
+    import { createEffects } from './effects.js';
+
+    const params = new URLSearchParams(location.search);
+    const $ = (id) => document.getElementById(id);
+    const loadJson = (url) => fetch(url).then((r) => r.json());
+    const loadModule = (path) => import(new URL(path, location.href).href);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    document.body.appendChild(renderer.domElement);
+
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 1, 25000);
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    const config = await loadJson('world.json');
+    const { createWater } = await loadModule(config.sea.water);
+    const { water, clock: tide } = createWater((parameters) => new THREE.MeshStandardMaterial(parameters));
+    const sea = new THREE.Mesh(new THREE.PlaneGeometry(80000, 80000).rotateX(-Math.PI / 2), water);
+    sea.receiveShadow = true;
+    scene.add(sea);
+
+    // Sky and light belong to the world, so they survive when a region unloads.
+    const sky = config.atmosphere;
+    const skyLayout = await loadJson(sky.base + sky.layout);
+    const skyTerrain = (await loadModule(sky.base + sky.terrain)).createTerrainMath(skyLayout);
+    const atmosphere = (await loadModule(sky.base + sky.module)).createModule(THREE, { layout: skyLayout, terrain: skyTerrain, scene });
+    scene.add(atmosphere.group);
+    atmosphere.setRenderer?.(renderer);
+    const effects = createEffects(THREE, scene);
+
+    const world = await createWorld(THREE, { scene, config, loadJson, loadModule, quality: params.get('quality') ?? 'medium', onLoad: (region) => (region.surface = createSurface(THREE, renderer, region)) });
+
+    // ---------- Menu ----------
+    const catalog = (await loadJson('../data/dragons.json')).dragons;
+    const built = await Promise.all(catalog.map((d) => fetch(`../dragons/${d.id}/model.js`, { method: 'HEAD' }).then((r) => r.ok)));
+    catalog.filter((_, i) => built[i]).forEach((d) => $('dragon').add(new Option(`${d.name} (wingspan ${d.dimensions.wingspan_m} m)`, d.id)));
+    for (const region of world.regions) {
+      for (const a of region.layout.dragon_anchors) $('start').add(new Option(`${region.name}: ${a.id.replaceAll('_', ' ')}`, `${region.id}/${a.id}`));
+    }
+    $('dragon').value = params.get('dragon') ?? 'caraxes';
+    $('start').value = params.get('start') ?? `${config.start.region}/${config.start.anchor}`;
+
+    // holder sits at the hips and carries attitude; pivot hangs the feet below it.
+    const holder = new THREE.Group();
+    const pivot = new THREE.Group();
+    holder.rotation.order = 'YXZ';
+    holder.add(pivot);
+    scene.add(holder);
+    let dragon = null;
+    let flight = null;
+    let wingspan = 100;
+    let stand = 10; // hips above the feet, metres
+    let gait = null;
+    const slope = { pitch: 0, roll: 0 };
+    let flying = false;
+
+    async function start() {
+      $('go').disabled = true;
+      $('go').textContent = 'Preparing dragon…';
+      const meta = catalog.find((d) => d.id === $('dragon').value);
+      const module = await loadDragon(new URL(`../dragons/${meta.id}/model.js`, location.href).href);
+      if (dragon) {
+        pivot.remove(dragon.group);
+        gait.dispose();
+        dragon.dispose();
+      }
+      const [regionId, anchorId] = $('start').value.split('/');
+      const anchor = world.anchor(regionId, anchorId);
+      const landed = anchor.kind !== 'flight';
+
+      dragon = module.createDragon(THREE, { initialPose: landed ? 'idle' : 'fly' });
+      gait = createMotion(THREE);
+      stand = 6.4 * dragon.group.children[0].scale.y;
+      holder.position.set(0, stand, 0);
+      holder.rotation.set(0, 0, 0);
+      pivot.position.y = -stand;
+      pivot.add(dragon.group);
+      for (let i = 0; i < 90; i++) dragon.update(1 / 45, { pose: landed ? 'idle' : 'fly', motion: gait.motion });
+      wingspan = meta.dimensions.wingspan_m;
+      const [x, y, z] = anchor.pos;
+      // Flight starts look towards the region, perches follow the anchor.
+      const region = world.regions.find((r) => r.id === regionId);
+      // On a forecourt the dragon faces the building, so the camera stays out in the open.
+      const yaw = landed ? THREE.MathUtils.degToRad(anchor.yaw_deg ?? 0) + (anchor.kind === 'landing' ? Math.PI : 0) : Math.atan2(region.origin[0] - x, region.origin[1] - z);
+      flight = createFlight({ wingspan, stand, x, y, z, yaw, landed });
+      await world.stream(flight.state);
+
+      $('go').textContent = 'Fly';
+      $('go').disabled = false;
+      $('menu').style.display = 'none';
+      $('hud').style.display = $('help').style.display = 'block';
+      $('go').blur();
+      orbit.yaw = orbit.pitch = 0;
+      cameraReady = false;
+      flying = true;
+    }
+
+    // ---------- Controls ----------
+    const pressed = new Set();
+    window.addEventListener('keydown', (e) => {
+      if (!flying) return;
+      if (e.code === 'Space') e.preventDefault();
+      if (e.code === 'Escape') {
+        flying = false;
+        pressed.clear();
+        $('menu').style.display = 'block';
+        $('hud').style.display = $('help').style.display = 'none';
+        return;
+      }
+      if (e.code === 'KeyV' && !e.repeat) orbit.range = (orbit.range + 1) % 3;
+      if (e.code === 'KeyT' && !e.repeat) {
+        const times = atmosphere.times;
+        time = times[(times.indexOf(time) + 1) % times.length];
+        atmosphere.setTime(time);
+      }
+      pressed.add(e.code);
+    });
+    window.addEventListener('keyup', (e) => pressed.delete(e.code));
+    window.addEventListener('blur', () => pressed.clear());
+
+    let time = params.get('time') ?? 'golden';
+    atmosphere.setTime(time);
+
+    const orbit = { yaw: 0, pitch: 0, zoom: 1, range: 1, dragging: false };
+    const canvas = renderer.domElement;
+    canvas.addEventListener('pointerdown', (e) => {
+      orbit.dragging = true;
+      canvas.setPointerCapture(e.pointerId);
+    });
+    canvas.addEventListener('pointerup', () => (orbit.dragging = false));
+    canvas.addEventListener('pointermove', (e) => {
+      if (!orbit.dragging) return;
+      orbit.yaw -= e.movementX * 0.005;
+      orbit.pitch = THREE.MathUtils.clamp(orbit.pitch + e.movementY * 0.004, -0.6, 1.2);
+    });
+    canvas.addEventListener('wheel', (e) => (orbit.zoom = THREE.MathUtils.clamp(orbit.zoom * (1 + Math.sign(e.deltaY) * 0.1), 0.4, 3)), { passive: true });
+
+    function readInput() {
+      const has = (...codes) => (codes.some((c) => pressed.has(c)) ? 1 : 0);
+      const input = {
+        turn: has('KeyD', 'ArrowRight') - has('KeyA', 'ArrowLeft'),
+        climb: has('Space', 'ArrowUp') - has('KeyC', 'ArrowDown'),
+        throttle: has('KeyW') - has('KeyS'),
+        boost: !!has('ShiftLeft', 'ShiftRight'),
+        fire: !!has('KeyF'),
+        roar: !!has('KeyR'),
+      };
+      const pad = navigator.getGamepads?.().find(Boolean);
+      if (pad) {
+        const axis = (v) => (Math.abs(v) > 0.15 ? v : 0);
+        const button = (i) => pad.buttons[i]?.value ?? 0;
+        input.turn ||= axis(pad.axes[0]);
+        input.climb ||= axis(pad.axes[1]);
+        input.throttle ||= button(7) - button(6);
+        input.boost ||= button(0) > 0.5;
+        input.fire ||= button(2) > 0.5;
+        input.roar ||= button(3) > 0.5;
+      }
+      return input;
+    }
+
+    // ---------- Camera ----------
+    const goal = new THREE.Vector3();
+    const look = new THREE.Vector3();
+    const way = new THREE.Vector3();
+    const probe = new THREE.Vector3();
+    let cameraReady = false;
+    // How much of the way from the dragon to the camera is free of walls and roofs, 0..1.
+    function freeWay(direction, distance) {
+      for (let t = 1; t <= 20; t++) {
+        probe.copy(direction).multiplyScalar((distance * t) / 20).add(look);
+        if (probe.y < world.floor(probe.x, probe.z, probe.y) + 2 || probe.y > world.ceiling(probe.x, probe.z, probe.y) - 1.5) return (t - 1) / 20;
+      }
+      return 1;
+    }
+
+    function chase(dt, state) {
+      if (!orbit.dragging) {
+        orbit.yaw *= Math.exp(-0.8 * dt);
+        orbit.pitch *= Math.exp(-0.8 * dt);
+      }
+      const distance = (wingspan * [0.6, 1, 1.7][orbit.range] + 18) * orbit.zoom;
+      const heading = state.yaw + orbit.yaw;
+      look.copy(holder.position);
+      look.y += state.dip + stand * 0.3 * gait.ground;
+      const indoors = world.ceiling(state.x, state.z, state.y) < Infinity;
+      // Buildings behind the dragon: look over them instead of through them.
+      let lift = 0.2 + orbit.pitch - state.pitch * 0.5 * (1 - state.flare);
+      for (let i = 0; i < 9; i++, lift += 0.13) {
+        goal.set(-Math.sin(heading) * Math.cos(lift), Math.sin(lift), -Math.cos(heading) * Math.cos(lift)).multiplyScalar(distance).add(look);
+        if (indoors) break;
+        if (goal.y > world.floor(goal.x, goal.z) + 3 && (look.y + goal.y) / 2 > world.floor((look.x + goal.x) / 2, (look.z + goal.z) / 2) + 1) break;
+      }
+      if (indoors) {
+        // Inside a building: the flattest view with the longest free way back, and no further than that.
+        let best = 0;
+        for (const slant of [0.2, 0.12, 0.05, 0.32]) {
+          const a = slant + orbit.pitch * 0.5;
+          way.set(-Math.sin(heading) * Math.cos(a), Math.sin(a), -Math.cos(heading) * Math.cos(a));
+          const free = freeWay(way, distance);
+          if (free > best + 0.1) {
+            best = free;
+            goal.copy(way).multiplyScalar(distance * free).add(look);
+          }
+        }
+        if (!best) goal.copy(way).multiplyScalar(stand * 2).add(look);
+      } else goal.y = Math.max(goal.y, world.floor(goal.x, goal.z) + 3);
+      // Follow the dragon rigidly and ease only the offset, so speed never leaves the camera behind.
+      goal.sub(look);
+      if (!cameraReady) camera.userData.offset = goal.clone();
+      else {
+        // Swings round the dragon at an even distance, not through it.
+        const { offset } = camera.userData;
+        const reach = offset.length() + (goal.length() - offset.length()) * (1 - Math.exp(-6 * dt));
+        offset.lerp(goal, 1 - Math.exp(-6 * dt)).setLength(reach);
+        if (indoors) offset.setLength(Math.max(stand * 1.5, reach * freeWay(way.copy(offset).normalize(), reach)));
+      }
+      cameraReady = true;
+      camera.position.copy(look).add(camera.userData.offset);
+      camera.lookAt(look);
+      // The higher the camera, the farther its near plane, so that streets and shores far below do not flicker.
+      // (A logarithmic depth buffer would do that too, but makes every frame about three times slower.)
+      const clear = Math.min(6, (camera.position.y - world.floor(camera.position.x, camera.position.z)) * 0.12, (camera.userData.offset.length() - wingspan * 0.55) * 0.5);
+      camera.near = Math.max(1, clear);
+      const fov = 58 + 16 * THREE.MathUtils.smoothstep(state.speed, 50, 170);
+      if (Math.abs(fov - camera.fov) > 0.05) {
+        camera.fov += (fov - camera.fov) * (1 - Math.exp(-2.5 * dt));
+      }
+      camera.updateProjectionMatrix();
+    }
+
+    // On the ground the body lies along the slope its hands and feet stand on.
+    function lean(dt, state) {
+      let pitch = 0;
+      let roll = 0;
+      if (state.landed) {
+        const unit = stand / 6.4;
+        const height = (side, front) => {
+          const [s, f] = [side * unit, front * unit];
+          const y = world.floor(state.x + Math.sin(state.yaw) * f + Math.cos(state.yaw) * s, state.z + Math.cos(state.yaw) * f - Math.sin(state.yaw) * s, state.y);
+          if (y > state.y + stand * 0.6) return state.y;
+          return THREE.MathUtils.clamp(y, state.y - stand * 0.45, state.y + stand * 0.45);
+        };
+        pitch = Math.atan2((height(-4, 5) + height(4, 5) - height(-2, -3) - height(2, -3)) / 2, 8 * unit);
+        roll = Math.atan2((height(4, 5) + height(2, -3) - height(-4, 5) - height(-2, -3)) / 2, 6 * unit);
+      }
+      const k = 1 - Math.exp(-4 * dt);
+      slope.pitch += (pitch * 0.8 - slope.pitch) * k;
+      slope.roll += (roll * 0.6 - slope.roll) * k;
+    }
+
+    function heading(state) {
+      let nearest = null;
+      for (const region of world.regions) {
+        const distance = distanceToRegion(region, state.x, state.z);
+        if (distance === 0) continue;
+        const bearing = Math.atan2(region.origin[0] - state.x, region.origin[1] - state.z);
+        const turn = Math.atan2(Math.sin(bearing - state.yaw), Math.cos(bearing - state.yaw));
+        const side = Math.abs(turn) < 0.3 ? 'ahead' : turn > 0 ? 'left' : 'right';
+        nearest = `${nearest ? `${nearest}\n` : ''}${region.name}: ${(distance / 1000).toFixed(1)} km, ${side}`;
+      }
+      return nearest ?? '';
+    }
+
+    // Keeps the picture fluid: lowers the resolution where a view is heavy and raises it again where it is not.
+    const sharpest = renderer.getPixelRatio();
+    const pace = { time: performance.now(), frames: 0, sum: 0, calm: 0, patience: 4, before: null, rest: 3 };
+    function adapt() {
+      const now = performance.now();
+      const took = now - pace.time;
+      pace.time = now;
+      if (took > 250) return; // loading, or the page was in the background
+      pace.sum += took;
+      if (++pace.frames < 30) return;
+      const fps = (1000 * pace.frames) / pace.sum;
+      const ratio = renderer.getPixelRatio();
+      const { before } = pace;
+      pace.frames = pace.sum = 0;
+      pace.before = null;
+      pace.calm = fps > 56 ? pace.calm + 1 : 0;
+      if (pace.rest > 0) pace.rest--;
+      else if (before && fps < before.fps * 1.08) {
+        // Fewer pixels did not help, so something else sets the pace (a battery saver, a 30 Hz window): stay sharp.
+        renderer.setPixelRatio(before.ratio);
+        pace.rest = 60;
+      } else if (fps < 48 && ratio > 1) {
+        pace.before = { fps, ratio };
+        // Dropping soon after a raise means the raise was too much here: wait longer next time.
+        pace.patience = Math.min(40, pace.patience * 1.6);
+        renderer.setPixelRatio(Math.max(1, ratio - 0.35));
+      } else if (pace.calm >= pace.patience && ratio < sharpest) {
+        pace.calm = 0;
+        renderer.setPixelRatio(Math.min(sharpest, ratio + 0.35));
+      }
+    }
+
+    const clock = new THREE.Clock();
+    let tick = 0;
+    let frames = 0;
+    function frame(delta) {
+      const dt = Math.min(delta, 0.05);
+      adapt();
+      if (flying) {
+        const input = readInput();
+        const { state } = flight;
+        flight.update(dt, input, world.floor, world.ceiling);
+        lean(dt, state);
+        holder.position.set(state.x, state.hip, state.z);
+        holder.rotation.set(-state.pitch - slope.pitch, state.yaw, state.roll + slope.roll);
+        gait.step(dt, { state, floor: world.floor });
+        // Poses made for standing would fold the wings in mid-air, so in flight fire is only breathed.
+        const pose = !state.landed ? 'fly' : input.roar ? 'roar' : input.fire && Math.abs(state.speed) < 1 ? 'attack' : 'idle';
+        dragon.update(dt, { pose, fire: input.fire, motion: gait.motion });
+
+        const ground = world.floor(state.x, state.z, state.y);
+        if (state.touchdown) effects.burst({ x: state.x, y: ground, z: state.z }, stand, state.touchdown, ground <= 0);
+        for (const foot of gait.footfalls()) effects.footfall(foot, stand, state.speed > flight.walk * 1.3 ? 1 : 0);
+        if (!state.landed) effects.downwash(dt, state, ground, state.y - stand - ground, wingspan, state.beat * state.power);
+        chase(dt, state);
+
+        if ((tick += delta) > 0.25) {
+          world.stream(state);
+          const altitude = Math.max(0, state.hip - stand - world.floor(state.x, state.z, state.y));
+          const doing = !state.landed ? (state.flare > 0.4 ? 'landing' : state.glide > 0.5 ? 'gliding' : 'flying') : Math.abs(state.speed) < 0.3 ? 'standing' : state.speed > flight.walk * 1.3 ? 'running' : 'walking';
+          $('hud').textContent = `${Math.round(state.speed * 3.6)} km/h · ${Math.round(altitude)} m above ground\n${doing} · ${Math.round(frames / tick)} fps\n${heading(state)}`;
+          window.__FLIGHT__ = { ...state, regions: world.loaded(), fps: Math.round(frames / tick), calls: renderer.info.render.calls, triangles: renderer.info.render.triangles };
+          tick = frames = 0;
+        }
+      }
+      effects.update(dt, camera, atmosphere.light?.() ?? 1);
+      sea.position.set(camera.position.x, config.sea.level, camera.position.z);
+      tide.value = clock.elapsedTime;
+      atmosphere.update(dt, { camera, time: clock.elapsedTime });
+      world.update(dt, { camera, time: clock.elapsedTime });
+      renderer.render(scene, camera);
+      frames++;
+    }
+    renderer.setAnimationLoop(() => frame(clock.getDelta()));
+
+    $('go').onclick = start;
+    $('go').textContent = 'Fly';
+    $('go').disabled = false;
+    if (params.get('fly') === '1') await start();
+  </script>
+</body>
+</html>
