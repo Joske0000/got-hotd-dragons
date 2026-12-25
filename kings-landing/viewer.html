@@ -353,6 +353,7 @@
         };
         input.onchange = () => toggle(input.checked);
         if (module.setEnabled) toggle(true);
+        module.setRenderer?.(renderer);
         if (module.setTime) addTimeButtons(module);
         loaded.push({ id, module, label });
       } catch (error) {

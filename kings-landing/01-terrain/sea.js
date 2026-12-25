@@ -1,7 +1,8 @@
-// River and sea: layered travelling waves in the shader, sky tint at grazing angles, foam along the shores.
-export function createSea(THREE, kit, layout, far) {
+// Water surface: layered travelling waves in the shader, sky tint at grazing angles. The open sea of the
+// world uses it too, so there is no seam at the edge of the region.
+export function createWater(material) {
   const clock = { value: 0 };
-  const water = kit.material({ color: '#4a6d72', roughness: 0.2, metalness: 0.1 });
+  const water = material({ color: '#4a6d72', roughness: 0.2, metalness: 0.1 });
   water.onBeforeCompile = (shader) => {
     shader.uniforms.seaTime = clock;
     shader.vertexShader = shader.vertexShader
@@ -47,6 +48,12 @@ export function createSea(THREE, kit, layout, far) {
         #endif`
       );
   };
+  return { water, clock };
+}
+
+/** River and sea of the region, with foam along the shores. */
+export function createSea(THREE, kit, layout, far) {
+  const { water, clock } = createWater((params) => kit.material(params));
   kit.mesh(new THREE.PlaneGeometry(far * 2, far * 2).rotateX(-Math.PI / 2), water).castShadow = false;
 
   // Foam: a strip on the water side of both shores; broken white streaks that wash in and out.

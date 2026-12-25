@@ -7,7 +7,7 @@ export function distanceToRegion(region, x, z) {
   return Math.hypot(dx, dz);
 }
 
-export async function createWorld(THREE, { scene, config, loadJson, loadModule, quality = 'medium', onError = console.error }) {
+export async function createWorld(THREE, { scene, config, loadJson, loadModule, quality = 'medium', onError = console.error, onLoad = null }) {
   const regions = await Promise.all(
     config.regions.map(async (definition) => {
       const layout = await loadJson(definition.base + definition.layout);
@@ -16,7 +16,7 @@ export async function createWorld(THREE, { scene, config, loadJson, loadModule, 
       root.name = definition.id;
       root.position.set(definition.origin[0], 0, definition.origin[1]);
       scene.add(root);
-      return { ...definition, layout, terrain: createTerrainMath(layout), root, modules_: [], wanted: false, busy: null };
+      return { ...definition, layout, terrain: createTerrainMath(layout), root, modules_: [], surface: null, wanted: false, busy: null };
     })
   );
 
@@ -25,6 +25,7 @@ export async function createWorld(THREE, { scene, config, loadJson, loadModule, 
   function unload(region) {
     for (const module of region.modules_) module.dispose();
     region.modules_ = [];
+    region.surface = null;
   }
 
   async function load(region) {
@@ -41,15 +42,18 @@ export async function createWorld(THREE, { scene, config, loadJson, loadModule, 
         onError(`${region.id}/${path}`, error);
       }
     }
+    onLoad?.(region);
   }
 
   return {
     regions,
-    // Highest solid surface (ground or sea) under a world position.
+    // Highest solid surface (sea, ground or, once a region has its height map, a building) under a world position.
     floor(x, z) {
       let height = 0;
       for (const region of regions) {
-        if (distanceToRegion(region, x, z) === 0) height = Math.max(height, region.terrain.getHeight(x - region.origin[0], z - region.origin[1]));
+        if (distanceToRegion(region, x, z) > 0) continue;
+        const [lx, lz] = [x - region.origin[0], z - region.origin[1]];
+        height = Math.max(height, region.terrain.getHeight(lx, lz), region.surface?.(lx, lz) ?? 0);
       }
       return height;
     },

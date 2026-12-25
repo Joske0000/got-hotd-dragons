@@ -14,64 +14,66 @@ export function createModule(THREE, { layout, terrain, scene, seed = 129 } = {})
     night: { zenith: '#050a18', horizon: '#1b2438', cloud: '#2b3348', shade: '#121828', cover: 0.3, sun: '#9db4ea', power: 1.5, sky: '#6f83bd', ground: '#2a2530', fill: 1.7, fog: '#141b2c', density: 0.00016, smoke: '#3a3f4e', birds: false, stars: true },
   };
 
-  // ---------- Sky ----------
-  const skies = {};
-  function skyTexture(name) {
-    if (typeof document === 'undefined') return null;
-    if (skies[name]) return skies[name];
-    const p = PRESETS[name];
-    // Stars need the finer canvas, otherwise they show as blocks.
-    const W = p.stars ? 2048 : 1024;
-    const H = W / 2;
-    const canvas = document.createElement('canvas');
-    canvas.width = W;
-    canvas.height = H;
-    const ctx = canvas.getContext('2d');
-    const image = ctx.createImageData(W, H);
-    const rgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
-    const [zenith, horizon, cloud, shade] = [p.zenith, p.horizon, p.cloud, p.shade].map(rgb);
-    const lerp = (a, b, t) => a + (b - a) * t;
-    const hash = (x, y) => {
-      const n = Math.sin(x * 127.1 + y * 311.7) * 43758.5453;
-      return n - Math.floor(n);
-    };
-    const noise = (x, y) => {
-      const ix = Math.floor(x);
-      const iy = Math.floor(y);
-      const fx = (x - ix) * (x - ix) * (3 - 2 * (x - ix));
-      const fy = (y - iy) * (y - iy) * (3 - 2 * (y - iy));
-      return lerp(lerp(hash(ix, iy), hash(ix + 1, iy), fx), lerp(hash(ix, iy + 1), hash(ix + 1, iy + 1), fx), fy);
-    };
-    const fbm = (x, y) => noise(x, y) * 0.5 + noise(x * 2.1, y * 2.1) * 0.26 + noise(x * 4.3, y * 4.3) * 0.14 + noise(x * 8.7, y * 8.7) * 0.1;
-    // The canvas maps to the upper hemisphere and a little below the horizon.
-    for (let row = 0; row < H; row++) {
-      const elevation = Math.PI / 2 - (row / H) * Math.PI;
-      const up = Math.sin(elevation);
-      for (let column = 0; column < W; column++) {
-        const azimuth = (column / W) * Math.PI * 2;
-        const t = Math.max(0, up) ** 0.55;
-        const color = [0, 1, 2].map((k) => lerp(horizon[k], zenith[k], t));
-        if (up > 0.015) {
-          // Cumulus layer seen as a flat ceiling.
-          const reach = Math.cos(elevation) / (up + 0.08);
-          const x = Math.cos(azimuth) * reach * 1.7;
-          const z = Math.sin(azimuth) * reach * 1.7;
-          const density = Math.min(1, Math.max(0, (fbm(x + 31, z + 17) - (1 - p.cover) * 0.9) * 3.2));
-          const amount = density * Math.min(1, up * 6);
-          const light = Math.min(1, Math.max(0, (fbm(x * 1.6 + 5, z * 1.6 + 9) - 0.3) * 2));
-          for (let k = 0; k < 3; k++) color[k] = lerp(color[k], lerp(shade[k], cloud[k], light), amount);
-          if (p.stars && hash(column, row) > 0.9993) for (let k = 0; k < 3; k++) color[k] = lerp(color[k], 210, 1 - amount);
+  // ---------- Sky: drifting clouds lit from the sun's side, sun or moon, stars ----------
+  const look = Object.fromEntries(['zenith', 'horizon', 'cloud', 'shade', 'sunColor', 'ground'].map((name) => [name, { value: new THREE.Color() }]));
+  Object.assign(look, { toSun: { value: new THREE.Vector3(0, 1, 0) }, cover: { value: 0.4 }, night: { value: 0 }, time: { value: 0 } });
+  const skyMaterial = kit.own(
+    new THREE.ShaderMaterial({
+      side: THREE.BackSide,
+      depthWrite: false,
+      depthTest: false,
+      uniforms: look,
+      vertexShader: 'varying vec3 vRay; void main() { vRay = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+      fragmentShader: `
+        varying vec3 vRay;
+        uniform vec3 zenith, horizon, cloud, shade, sunColor, ground, toSun;
+        uniform float cover, night, time;
+        float hash(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
+        float noise(vec2 p) {
+          vec2 i = floor(p), f = fract(p);
+          f = f * f * (3.0 - 2.0 * f);
+          return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + 1.0), f.x), f.y);
         }
-        image.data.set([...color, 255], (row * W + column) * 4);
-      }
-    }
-    ctx.putImageData(image, 0, 0);
-    const texture = kit.own(new THREE.CanvasTexture(canvas));
-    texture.colorSpace = THREE.SRGBColorSpace;
-    return (skies[name] = texture);
-  }
-
-  const skyMaterial = kit.own(new THREE.MeshBasicMaterial({ side: THREE.BackSide, fog: false, depthWrite: false, toneMapped: false }));
+        float fbm(vec2 p) {
+          float sum = 0.0, size = 0.5;
+          for (int k = 0; k < 6; k++) { sum += noise(p) * size; p = mat2(1.6, 1.2, -1.2, 1.6) * p + 3.7; size *= 0.5; }
+          return sum;
+        }
+        float density(vec2 p) {
+          float bend = fbm(p * 0.7 + 9.0);
+          return clamp((fbm(p + bend * 0.7) - (1.0 - cover) * 0.78) * 3.4, 0.0, 1.0);
+        }
+        void main() {
+          vec3 ray = normalize(vRay);
+          float up = ray.y;
+          float facing = max(0.0, dot(ray, toSun));
+          vec3 color = mix(horizon, zenith, pow(max(0.0, up), 0.55));
+          // Warm air around the sun, strongest near the horizon.
+          color += sunColor * (0.30 * pow(facing, 7.0) + 0.45 * pow(facing, 60.0)) * (1.0 - 0.7 * night) * (1.0 - 0.6 * cover) * (0.4 + 0.6 * exp(-3.0 * max(0.0, up)));
+          float disc = smoothstep(0.99990, 0.99996, facing);
+          if (night > 0.5) {
+            vec3 cell = floor(ray * 260.0);
+            float star = hash(cell.xy + cell.z * 17.0);
+            float spot = 1.0 - smoothstep(0.05, 0.42, length(fract(ray * 260.0) - 0.5));
+            color += vec3(0.85, 0.9, 1.0) * step(0.9965, star) * spot * smoothstep(0.02, 0.25, up) * (0.55 + 0.45 * sin(time * 2.0 + star * 9000.0));
+            disc = smoothstep(0.99965, 0.99972, facing) * (0.75 + 0.25 * noise(ray.xz * 90.0));
+          }
+          color += sunColor * disc * mix(6.0, 1.1, night);
+          if (up > 0.012) {
+            // A flat ceiling of cumulus, drifting with the wind.
+            vec2 p = ray.xz / (up + 0.09) * 1.25 + vec2(time * 0.0045, time * 0.0018);
+            float d = density(p);
+            float towards = density(p + toSun.xz * 0.16);
+            float lit = clamp(0.62 + (d - towards) * 1.3 + 0.35 * (1.0 - d), 0.0, 1.0);
+            vec3 body = mix(shade, cloud, lit) + sunColor * pow(facing, 10.0) * (1.0 - d) * 0.5 * (1.0 - night);
+            color = mix(color, body, d * smoothstep(0.012, 0.16, up));
+          }
+          color = mix(color, ground, 1.0 - smoothstep(-0.85, -0.3, up));
+          gl_FragColor = vec4(color, 1.0);
+          #include <colorspace_fragment>
+        }`,
+    })
+  );
   const sky = kit.mesh(new THREE.SphereGeometry(20000, 32, 16), skyMaterial);
   sky.renderOrder = -10;
   sky.frustumCulled = false;
@@ -83,6 +85,7 @@ export function createModule(THREE, { layout, terrain, scene, seed = 129 } = {})
   const elevation = THREE.MathUtils.degToRad(28);
   // South-west: -X and +Z.
   const toSun = new THREE.Vector3(-Math.cos(elevation) * Math.SQRT1_2, Math.sin(elevation), Math.cos(elevation) * Math.SQRT1_2);
+  look.toSun.value.copy(toSun);
   const SHADOW = 600;
   const MAP = 2048;
   sun.castShadow = true;
@@ -211,6 +214,22 @@ export function createModule(THREE, { layout, terrain, scene, seed = 129 } = {})
   const original = scene && { fog: scene.fog, background: scene.background };
   const fog = new THREE.FogExp2(haze, 0.00018);
   const background = new THREE.Color(haze);
+  // Image-based light: metal, water and scales reflect this sky instead of nothing.
+  let studio = null;
+  let reflection = null;
+  function reflect() {
+    if (!studio) return;
+    const room = new THREE.Scene();
+    const dome = new THREE.Mesh(new THREE.SphereGeometry(50, 32, 16), skyMaterial);
+    room.add(dome);
+    const next = studio.fromScene(room, 0.02, 1, 100);
+    dome.geometry.dispose();
+    scene.environment = enabled ? next.texture : null;
+    scene.environmentIntensity = 0.45;
+    hemisphere.intensity *= 0.72;
+    reflection?.dispose();
+    reflection = next;
+  }
   let current = 'golden';
   let enabled = true;
 
@@ -231,9 +250,11 @@ export function createModule(THREE, { layout, terrain, scene, seed = 129 } = {})
     fog.color.set(p.fog);
     fog.density = p.density;
     background.set(p.horizon);
-    skyMaterial.map = skyTexture(name);
-    skyMaterial.color.set(skyMaterial.map ? '#ffffff' : p.horizon);
-    skyMaterial.needsUpdate = true;
+    for (const key of ['zenith', 'horizon', 'cloud', 'shade', 'ground']) look[key].value.set(p[key]);
+    look.sunColor.value.set(p.sun);
+    look.cover.value = p.cover;
+    look.night.value = p.stars ? 1 : 0;
+    reflect();
     smoke.material.color.set(p.smoke);
     dust.visible = name !== 'night';
     flock.visible = p.birds;
@@ -250,9 +271,17 @@ export function createModule(THREE, { layout, terrain, scene, seed = 129 } = {})
         fog.density = PRESETS[current].density / (1 + Math.max(0, camera.position.y - 300) / 1500);
         follow(camera);
       }
+      look.time.value = time;
       animate(time, camera);
     },
     setTime,
+    /** Lights the scene with reflections of the sky; needs the host's renderer. */
+    setRenderer(renderer) {
+      studio = new THREE.PMREMGenerator(renderer);
+      setTime(current);
+    },
+    /** 0..1, how bright unlit things such as dust should look. */
+    light: () => ({ night: 0.22, overcast: 0.75 })[current] ?? 1,
     times: Object.keys(PRESETS),
     setEnabled(value) {
       enabled = value;
@@ -264,6 +293,9 @@ export function createModule(THREE, { layout, terrain, scene, seed = 129 } = {})
   module.dispose = () => {
     enabled = false;
     apply();
+    if (reflection && scene) scene.environment = null;
+    reflection?.dispose();
+    studio?.dispose();
     sun.dispose();
     disposeKit();
   };
