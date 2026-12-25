@@ -42,6 +42,8 @@ The wings beat faster when speeding up or climbing, and slower or not at all whe
 | `atlas.js` | world map, travel and the small map in the corner |
 | `regions/` | new regions, one folder each |
 | `regions/cinderhold/` | volcanic island fortress: `terrain.js` ground, `cliffs.js` basalt columns, `fortress.js` castle, `harbour.js` village and boats, `volcano.js` lava and smoke, `effects.js` shaders, `life.js` people, stalls, sheep and stone dragons, `shapes.js` hexagons |
+| `regions/winterfell/` | the northern castle: `castle.js` walls, keeps, glass gardens and the old wood; its town comes from `builder/town.js` |
+| `builder/` | parts for new towns, see below |
 | `REFERENCE.md` | short research notes, to help choose what to build next |
 | `PLAN.md` | build order |
 
@@ -61,6 +63,19 @@ should be continued in `map.json`.
 5. Add an entry to `world.json`: `origin` (position in the world, metres), `half_size` and `load_distance`.
    To build on a prepared site, set `place` to its `id` and `origin` to its position; the stones and the empty mark on the map then disappear.
    Modules get `shared: true` in the world: draw nothing beyond `half_size`, and no sea.
+
+### The builder
+
+Most of a town can be written down in its `layout.json`; `regions/winterfell/` is the example.
+
+| File | Purpose |
+|---|---|
+| `builder/ground.js` | use it as `terrain` with shared ground: `layout.ground.forms` level, dig, raise and colour the land, `snow` lays or clears snow |
+| `builder/plan.js` | streets drawn by hand (`streets`) and quarters filled with lanes (`districts`); `keep` stays free |
+| `builder/town.js` | a whole module: houses along the streets, squares with stalls, lamps, trees, people, sheep (`layout.town`) |
+| `builder/homes.js` | houses of logs and rubble with steep roofs |
+| `builder/stage.js` | parts for castles: `tower`, `curtain`, `gatehouse` (dragons that fit can walk through), `hall`, `bridge`, `statue`, `well`, `banner`, `torch`, `brazier`, smoke, barrels and crates; `finish` adds people and trees |
+| `builder/shapes.js`, `builder/boats.js`, `builder/maths.js` | domes, arches, stone figures, rocks; boats; plane geometry |
 
 There are two kinds of ground:
 

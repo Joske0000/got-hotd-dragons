@@ -58,7 +58,11 @@ export function createFlight({ wingspan = 100, stand = clamp(wingspan * 0.09, 0.
     const nose = ceiling(state.x, state.z, state.y) < Infinity ? Math.sign(state.speed) * stand * 1.4 : 0;
     const next = Math.max(floor(nx, nz, state.y), nose ? floor(nx + Math.sin(state.yaw) * nose, nz + Math.cos(state.yaw) * nose, state.y) - stand * 0.3 : -Infinity);
     const here = floor(state.x, state.z, state.y);
-    state.blocked = (next - here > stand * 0.45 || (next <= 0 && here > 0)) && state.speed !== 0;
+    // A wall is as steep at a run as it is at a walk, so look a fixed way ahead and not one step. Low doors stop big dragons.
+    const probe = stand * 0.27 * Math.sign(state.speed);
+    const ahead = floor(nx + Math.sin(state.yaw) * probe, nz + Math.cos(state.yaw) * probe, state.y);
+    const low = ceiling(state.x, state.z, state.y) === Infinity && ceiling(nx, nz, state.y) - next < stand * 1.25;
+    state.blocked = (Math.max(next, ahead) - here > stand * 0.45 || (next <= 0 && here > 0) || low) && state.speed !== 0;
     if (state.blocked) state.speed = 0;
     else if (here - next > stand * 1.1) {
       // Walked over an edge: open the wings and glide away.

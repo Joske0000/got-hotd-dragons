@@ -42,6 +42,19 @@
       "outworks": [-1200, -3100, 3500, -1400],
       "load_distance": 5000,
       "modules": ["cliffs.js", "fortress.js", "harbour.js", "volcano.js"]
+    },
+    {
+      "id": "winterfell",
+      "name": "Winterfell",
+      "place": "winterfell",
+      "ground": "shared",
+      "base": "regions/winterfell/",
+      "layout": "layout.json",
+      "terrain": "../../builder/ground.js",
+      "origin": [-14300, -66100],
+      "half_size": [680, 860],
+      "load_distance": 4000,
+      "modules": ["castle.js", "../../builder/town.js"]
     }
   ]
 }

@@ -31,7 +31,10 @@ export function createTerrainMath(layout) {
     const { slope = 20 } = form;
     const thing = { ...form, order, edge, slope, colour: toneOf(form.tone), amount: form.amount ?? 0.9 };
     if (form.top !== undefined || form.profile) shapes.add(box.map((v, i) => v + (i < 2 ? -slope : slope)), thing);
-    if (form.tone || form.bare || form.wood !== undefined || form.farm !== undefined) looks.add(box.map((v, i) => v + (i < 2 ? -14 : 14)), thing);
+    if (form.tone || form.bare || form.wood !== undefined || form.farm !== undefined || form.snow !== undefined) {
+      const by = 14 + (form.fray ?? 0);
+      looks.add(box.map((v, i) => v + (i < 2 ? -by : by)), thing);
+    }
   });
   const { streets } = createPlan(layout);
   streets.forEach((street) => {

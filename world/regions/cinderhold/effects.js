@@ -243,13 +243,13 @@ export function createSmoke(THREE, kit, columns) {
     attribute vec3 look;
     attribute vec3 tone;
     varying vec2 vAt;
-    varying vec4 vLook; // age, turn, seed, view height
+    varying vec4 vLook; // age, turn, seed, how big it gets
     varying vec3 vTone;
     void main() {
       float age = fract(time / path.w + origin.w);
       vAt = vec2(position.x, position.y - 0.5) * 2.0;
       vTone = tone;
-      vLook = vec4(age, look.z + age * 1.6, origin.w * 31.0, 0.0);
+      vLook = vec4(age, look.z + age * 1.6, origin.w * 31.0, min(1.0, look.y / 40.0));
       float up = 1.0 - pow(1.0 - age, 1.7);
       vec3 at = origin.xyz + vec3(path.x * age * age, path.y * up, path.z * age * age);
       at.xz += vec2(sin(look.z * 3.0 + age * 4.0), cos(look.z * 5.0 + age * 3.0)) * look.y * 0.14 * age;
@@ -269,7 +269,7 @@ export function createSmoke(THREE, kit, columns) {
       float puff = cloud(p * 1.7 + vLook.z);
       float alpha = smoothstep(1.0, 0.25, r + (0.5 - puff) * 0.9) * smoothstep(0.0, 0.07, vLook.x) * pow(1.0 - vLook.x, 1.3) * vTone.z;
       // Close to the eye a cloud thins out instead of filling the screen.
-      alpha *= smoothstep(15.0, 160.0, vFogDepth);
+      alpha *= smoothstep(15.0 * vLook.w, 160.0 * vLook.w, vFogDepth);
       if (alpha < 0.004) discard;
       vec3 haze = vec3(0.7);
       #ifdef USE_FOG

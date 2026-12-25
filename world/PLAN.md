@@ -12,13 +12,13 @@ One piece at a time; each is usable as soon as it is added to `world.json`. The 
 | 6 | World map and fast travel to a region | done |
 | 7 | The continent redrawn after the new map, with all eighteen places | done |
 | 8 | Ground, grass and trees seen from above; fire that spreads; trees that break; a better volcano | done |
+| 9 | Winterfell, and the shared builder (`builder/`) for all towns to come | done |
 
 ## Places still to be built
 
 | Place | Part of the continent | What makes it recognisable |
 |---|---|---|
 | Castle Black and the Wall | the far north | a wall of ice from coast to coast, a small dark castle at its foot, a lift |
-| Winterfell | the North | double granite walls, hot springs, glass gardens, a broken tower, a wood of the old gods, a winter town |
 | White Harbor | the North | pale houses on straight streets, a castle on a hill, a fortified seal rock |
 | Pyke | Iron Islands | keeps on sea stacks joined by swaying bridges |
 | Riverrun | the Riverlands | a three-sided castle between two rivers and a moat |

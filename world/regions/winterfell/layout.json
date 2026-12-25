@@ -1,0 +1,77 @@
+{
+  "id": "winterfell",
+  "note": "Our own version of the great castle of the north: two granite walls with a frozen moat between them, a keep over hot springs, an old wood inside the walls and a town that fills up in winter before the south gate. Metres, +x east, +z south, heights above the sea.",
+  "palette": { "granite": "#85868a", "granite_dark": "#5b5c61", "slate": "#4c525a", "timber": "#4a3b2e", "banner": "#aeb3b8", "weirwood": "#ece7dd", "red_leaves": "#a81c16" },
+  "castle": {
+    "top": 50,
+    "inner": [[-190, -130], [-95, -178], [30, -185], [140, -150], [205, -70], [212, 40], [160, 130], [60, 172], [-60, 176], [-160, 140], [-215, 50], [-220, -50]],
+    "outer": [[-220, -150], [-112, -210], [36, -221], [165, -176], [239, -82], [247, 47], [188, 153], [72, 206], [-72, 210], [-187, 164], [-250, 58], [-255, -58]],
+    "moat": [[-205, -140], [-103, -194], [33, -203], [152, -163], [222, -76], [230, 43], [174, 141], [66, 189], [-66, 193], [-174, 152], [-233, 54], [-238, -54]],
+    "ice": 47.6,
+    "gates": [
+      { "id": "south", "at": [0, 174], "outer": [0, 210], "facing_deg": 0 },
+      { "id": "east", "at": [208, -15], "outer": [244, -17], "facing_deg": 90 },
+      { "id": "hunters", "at": [-217, 0], "outer": [-253, 0], "facing_deg": -90 }
+    ],
+    "yard": { "at": [20, 80], "radius": 56 },
+    "godswood": [[-206, -40], [-182, -122], [-96, -166], [-52, -168], [-50, -62], [-76, -20], [-204, -20]],
+    "heart_tree": [-128, -88],
+    "pond": { "at": [-108, -84], "radius": 13 }
+  },
+  "ground": {
+    "tones": { "trodden": "#77716a", "mud": "#5d5147", "rock": "#6c6b6b", "road": "#6b6056", "leaves": "#4d3f30" },
+    "streets": { "main": "road", "lane": "mud", "path": "road", "yard": "mud" },
+    "forms": [
+      { "at": [0, 250], "radius": 950, "snow": 0.78, "fray": 260 },
+      { "outline": [[-231, -158], [-119, -222], [38, -234], [174, -187], [252, -86], [261, 49], [199, 162], [76, 219], [-76, 223], [-198, 173], [-264, 61], [-269, -61]], "top": 50, "slope": 46 },
+      { "line": [[-205, -140], [-103, -194], [33, -203], [152, -163], [222, -76], [230, 43], [174, 141], [66, 189], [-66, 193], [-174, 152], [-233, 54], [-238, -54], [-205, -140]], "width": 46, "tone": "rock", "amount": 0.6, "bare": 1, "snow": 0.52 },
+      { "line": [[-205, -140], [-103, -194], [33, -203], [152, -163], [222, -76], [230, 43], [174, 141], [66, 189], [-66, 193], [-174, 152], [-233, 54], [-238, -54], [-205, -140]], "width": 15, "top": 44, "slope": 5 },
+      { "line": [[0, 150], [0, 236]], "width": 13, "top": 50, "slope": 2, "tone": "road", "bare": 1 },
+      { "line": [[184, -15], [272, -17]], "width": 13, "top": 50, "slope": 2, "tone": "road", "bare": 1 },
+      { "line": [[-194, 0], [-282, 0]], "width": 13, "top": 50, "slope": 2, "tone": "road", "bare": 1 },
+      { "outline": [[-215, -14], [-215, 50], [-160, 140], [-60, 176], [60, 172], [160, 130], [212, 40], [205, -70], [140, -150], [30, -185], [-48, -182], [-46, -60], [-73, -14]], "tone": "trodden", "amount": 0.75, "bare": 1, "ragged": 2, "snow": 0.47 },
+      { "at": [20, 80], "radius": 52, "tone": "mud", "amount": 0.55, "bare": 1, "ragged": 9, "snow": 0.36 },
+      { "outline": [[-206, -40], [-182, -122], [-96, -166], [-52, -168], [-50, -62], [-76, -20], [-204, -20]], "tone": "leaves", "amount": 0.6, "bare": 0.3, "snow": 0.25, "ragged": 4 },
+      { "at": [6, -104], "size": [108, 76], "snow": 0.12, "fray": 14, "ragged": 9 },
+      { "at": [-108, -84], "radius": 13, "top": 47, "slope": 5 },
+      { "at": [58, 440], "radius": 30, "tone": "mud", "amount": 0.7, "bare": 1, "ragged": 5 }
+    ]
+  },
+  "streets": [
+    { "line": [[0, 230], [4, 300], [22, 370], [58, 440], [66, 530], [40, 640]], "width": 9, "kind": "main", "level": true },
+    { "line": [[58, 440], [150, 420], [240, 400], [330, 340]], "width": 7, "kind": "main", "level": true },
+    { "line": [[330, 340], [352, 190], [316, 50], [270, -17]], "width": 6, "kind": "path", "level": true, "empty": true },
+    { "line": [[40, 640], [20, 720], [40, 860]], "width": 8, "kind": "path", "level": true, "empty": true },
+    { "line": [[58, 440], [-40, 430], [-140, 440], [-240, 400]], "width": 6.5, "kind": "main", "level": true },
+    { "line": [[-280, 0], [-380, -10], [-500, -60], [-640, -70]], "width": 5, "kind": "path", "level": true, "empty": true }
+  ],
+  "districts": [
+    { "outline": [[-215, 275], [-20, 262], [235, 262], [330, 400], [270, 610], [60, 690], [-150, 650], [-270, 470]], "angle_deg": 12, "spacing": 58, "cross": 104, "width": 4.5, "wave": 15, "worn": 0.42 }
+  ],
+  "keep": [
+    { "outline": [[-244, -167], [-126, -236], [41, -250], [185, -198], [267, -91], [277, 52], [211, 172], [82, 234], [-81, 238], [-210, 183], [-279, 65], [-284, -65]] },
+    { "at": [58, 440], "radius": 26 }
+  ],
+  "town": {
+    "snow": 0.75,
+    "colours": { "stone": "#85868a", "dark": "#5b5c61", "trim": "#9b9b9b", "roof": "#4c525a", "banner": "#aeb3b8" },
+    "homes": { "stoneShare": 0.36 },
+    "density": 0.7,
+    "tall": 0.24,
+    "squares": [{ "at": [58, 440], "radius": 26, "stalls": 9, "well": true }],
+    "houses": [
+      { "at": [96, 462], "facing_deg": -110, "size": [19, 10], "floors": 2, "sign": true },
+      { "at": [28, 474], "facing_deg": 140, "size": [14, 9], "floors": 2, "sign": true },
+      { "at": [86, 404], "facing_deg": -30, "size": [13, 8.5], "floors": 2 },
+      { "at": [20, 408], "facing_deg": 50, "size": [12, 8.5], "floors": 2 }
+    ],
+    "trees": ["fir", "pine", "birch"],
+    "tree_count": 260,
+    "flock": { "at": [-330, 300], "count": 26, "radius": 42 }
+  },
+  "dragon_anchors": [
+    { "id": "south_approach", "pos": [-260, 170, 1050], "yaw_deg": 165, "kind": "flight", "max_wingspan_m": 205 },
+    { "id": "great_yard", "pos": [20, 50, 80], "yaw_deg": 180, "kind": "landing", "max_wingspan_m": 110 },
+    { "id": "first_keep", "pos": [122, 81, -92], "yaw_deg": -40, "kind": "perch", "max_wingspan_m": 60 }
+  ]
+}

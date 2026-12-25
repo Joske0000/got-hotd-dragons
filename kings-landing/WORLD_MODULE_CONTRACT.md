@@ -46,6 +46,8 @@ export function createModule(THREE, options = {}) { ... }
 ### Shared tools
 
 - `shared/kit.js` surfaces in real metres (`masonry`, `planks`, `roofing`), `shared/surface.js` weather, moss and the fine relief seen from close by.
+- `createKit(THREE, id, { snow })` lays snow, 0 to 1, on every surface the kit makes.
+- `../world/builder/` parts for castles and towns; see "The builder" in the [world README](../world/README.md).
 - `shared/near.js` parts that exist only round the camera; pass it `quality`.
 - `shared/plants.js` trees (`createTrees`) and grass (`createMeadow`), `shared/sculpt.js` organic shapes. See "Plants and wind" in the [world README](../world/README.md).
 

@@ -182,4 +182,38 @@ const walls = (x, z, y) => (world.ceiling(x, z, y) === Infinity && Math.hypot(x 
 for (let i = 0; i < 75 * 60; i++) keeper.update(1 / 60, { throttle: Math.hypot(keeper.state.x - vault[0], keeper.state.z - vault[1]) > 8 ? 1 : 0 }, walls, world.ceiling);
 assert.ok(keeper.state.landed && Math.hypot(keeper.state.x - vault[0], keeper.state.z - vault[1]) < 15 && Math.abs(keeper.state.y - 92.5) < 0.5, 'walks from the court into the vault');
 
+// Winterfell: made by the shared builder on the natural land. Its moat is dug, its yard is level and open, a dragon
+// lands there, walks about and is held by the walls.
+{
+  const [ox, oz] = [-14300, -66100];
+  await world.stream({ x: ox, z: oz });
+  assert.deepEqual(world.loaded(), ['winterfell']);
+  assert.deepEqual(errors, []);
+  assert.ok(!land.sites.some((s) => s.id === 'winterfell'), 'a built place is no longer a building site');
+  const { layout, terrain } = world.regions.find((r) => r.id === 'winterfell');
+  const { castle, dragon_anchors } = layout;
+  for (const { id, pos, kind } of dragon_anchors) {
+    const ground = world.floor(pos[0] + ox, pos[2] + oz, pos[1] + 5);
+    assert.ok(kind === 'flight' ? pos[1] > ground + 60 : id === 'first_keep' || Math.abs(pos[1] - ground) < 1, `${id} is at the right height (${pos[1]}, ground ${ground.toFixed(1)})`);
+  }
+  for (const [x, z] of castle.moat) assert.ok(terrain.getHeight(x, z) < castle.ice - 1, 'the moat is deeper than its ice');
+  for (const { at, outer } of castle.gates) for (const t of [0, 0.5, 1]) assert.ok(Math.abs(terrain.getHeight(at[0] + (outer[0] - at[0]) * t, at[1] + (outer[1] - at[1]) * t) - castle.top) < 0.5, 'a level way over the moat');
+  const wild = createLand(world.map, world.regions.filter((r) => r.id !== 'winterfell'));
+  for (const [x, z] of [[3200, 0], [-3000, 900], [0, -3300]]) assert.ok(Math.abs(land.getHeight(ox + x, oz + z) - wild.getHeight(ox + x, oz + z)) < 0.01, 'away from the castle the land is as it was');
+  const lander = createFlight({ wingspan: 60, stand: 6, x: ox + 20, y: castle.top + 30, z: oz + 95, yaw: Math.PI });
+  lander.state.speed = 8;
+  for (let i = 0; i < 40 * 60 && !lander.state.landed; i++) lander.update(1 / 60, { throttle: -1, climb: -1 }, world.floor, world.ceiling);
+  assert.ok(lander.state.landed, 'lands in the yard');
+  const stroll = (size, seconds) => {
+    const guest = createFlight({ wingspan: size, x: ox, y: castle.top, z: oz + 140, yaw: 0, landed: true });
+    for (let i = 0; i < seconds * 60; i++) guest.update(1 / 60, { throttle: 1 }, world.floor, world.ceiling);
+    return guest.state;
+  };
+  assert.ok(stroll(60, 45).z > oz + 222 && stroll(60, 45).landed, 'walks out through both gates');
+  // A wall holds a dragon at a run too, although its edge is a slope in the height map.
+  const runner = createFlight({ wingspan: 60, x: 0, y: 50, z: 0, yaw: 0, landed: true });
+  for (let i = 0; i < 20 * 60; i++) runner.update(1 / 60, { throttle: 1, boost: true }, (x, z) => 50 + 15 * Math.min(1, Math.max(0, z - 30)), () => Infinity);
+  assert.ok(runner.state.y === 50 && runner.state.z < 31, 'does not run up a wall');
+}
+
 console.log('world and flight: ok');
