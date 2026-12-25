@@ -287,8 +287,8 @@ function pictureMaterial(THREE, kit, album, hole) {
  * Returns { update(camera, time), add(list), sprig, leaves } - `sprig` is a handful of leaves for pots and ivy.
  */
 export function createTrees(THREE, kit, trees, { terrain, quality = 'medium', streaming = false }) {
-  const NEAR = { low: 45, medium: 65, high: 85, extreme: 110 }[quality] ?? 65;
-  const MID = { low: 170, medium: 260, high: 340, extreme: 460 }[quality] ?? 260;
+  const NEAR = { low: 45, medium: 65, high: 85, extreme: 88 }[quality] ?? 65;
+  const MID = { low: 170, medium: 260, high: 340, extreme: 420 }[quality] ?? 260;
   const NEAR_CAP = { low: 50, medium: 90, high: 140, extreme: 220 }[quality] ?? 90;
   const MID_CAP = { low: 700, medium: 1300, high: 2000, extreme: 3600 }[quality] ?? 1300;
   const TILE = 1750;
@@ -313,7 +313,7 @@ export function createTrees(THREE, kit, trees, { terrain, quality = 'medium', st
       // No two trees are equally slender.
       const tall = size * (0.92 + 0.2 * ((dice * 7) % 1));
       block.matrices.set([c, 0, -s, 0, 0, tall, 0, 0, s, 0, c, 0, x, y, z, 1], i * 16);
-      tint.copy(tree?.color ? tint.set(tree.color) : tones[kind][Math.floor(dice * tones[kind].length)]).multiplyScalar(shade);
+      tint.copy(tree?.color ? tint.set(tree.color) : tones[kind][Math.floor(dice * tones[kind].length)]).multiplyScalar(shade * 1.25);
       block.colors.set([withSnow(Math.min(1.9, tint.r), snow), tint.g, tint.b], i * 3);
       block.forms[i] = kind * VARIANTS + (Math.floor(dice * 97) % VARIANTS);
       const key = keyOf(x, z);

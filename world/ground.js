@@ -245,9 +245,30 @@ function groundMaterial(THREE, kit, { eye, holes }) {
 
         // Dead leaves and needles under the trees.
         float litter = vGrow.g * (1.0 - vGrow.r) * max(close, 0.3);
-        vec2 leafAt = landHash(mod(floor(p * 5.0 + dd.rg * 2.0), 997.0));
-        vec3 fallen = mix(vec3(0.13, 0.08, 0.035), leafAt.x < 0.5 ? vec3(0.27, 0.15, 0.05) : vec3(0.3, 0.22, 0.07), leafAt.y * closest);
-        diffuseColor.rgb = mix(diffuseColor.rgb, fallen * (0.6 + 0.8 * d0.b), litter * smoothstep(0.3, 0.62, d1.b * 0.6 + d0.b * 0.4) * 0.85);
+        if (litter > 0.01) {
+          vec3 fallen = vec3(0.105, 0.066, 0.032) * (0.6 + 0.8 * d0.b);
+          vec2 lying = vec2(0.0);
+          // Single leaves in three layers, each turned its own way, until they are too small to be seen.
+          if (closest > 0.0) for (int k = 0; k < 3; k++) {
+            vec2 q = p * (6.5 + 1.7 * float(k)) + float(k) * 13.7;
+            vec2 cell = floor(q);
+            vec2 dice = landHash(mod(cell, 997.0)), more = landHash(mod(cell + 31.0, 997.0));
+            vec2 off = q - cell - 0.3 - 0.4 * dice;
+            vec2 way = vec2(cos(more.x * 6.283), sin(more.x * 6.283));
+            off = vec2(dot(off, way), dot(off, vec2(-way.y, way.x)));
+            float blade = smoothstep(0.05, -0.03, abs(off.y) - 0.19 * (1.0 - off.x * off.x * 9.0)) * step(abs(off.x), 0.333) * closest * step(0.12, dice.x);
+            vec3 dry = more.y < 0.4 ? vec3(0.24, 0.125, 0.045) : more.y < 0.75 ? vec3(0.3, 0.2, 0.075) : vec3(0.15, 0.1, 0.055);
+            fallen = mix(fallen * (1.0 - 0.3 * blade), dry * (0.65 + 0.6 * dice.y) * (1.0 - 0.35 * smoothstep(0.03, 0.0, abs(off.y))), blade);
+            lying = mix(lying, (dice - 0.5) * 0.9 + vec2(-way.y, way.x) * off.y * 2.5, blade);
+          }
+          float strewn = litter * smoothstep(0.24, 0.5, d1.b * 0.6 + d0.b * 0.4);
+          diffuseColor.rgb = mix(diffuseColor.rgb, fallen, strewn * 0.92);
+          landSlope += lying * strewn;
+          // Moss in cushions where it stays damp.
+          float moss = vGrow.g * (1.0 - vGrow.r) * smoothstep(0.52, 0.68, d2.b * 0.6 + d1.g * 0.4) * max(close, 0.3);
+          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.055, 0.095, 0.02) * (0.55 + 0.6 * d0.b + 0.5 * dd.b), moss * 0.85);
+          landSlope += (dd.rg - 0.5) * 0.8 * moss * closest;
+        }
 
         // Rock where it is too steep for soil, in tilted layers.
         float bare = smoothstep(0.13, 0.27, steep + (d2.b - 0.5) * 0.14 + (d3.b - 0.5) * 0.08);

@@ -61,10 +61,15 @@ export function createMeadow(THREE, kit, { terrain, trees, sample, fetch, qualit
   const field = wide && createGrass(THREE, kit, { terrain, sample, fetch, quality, radius: wide, texel: 4, inner: grass.radius });
   const RADIUS = { low: 50, medium: 85, high: 120, extreme: 150 }[quality] ?? 85;
   const SPACING = 2.6;
+  const FLOOR = { low: 0, medium: 30, high: 45, extreme: 62 }[quality] ?? 30;
+  const FINE = 1.45;
   const { pool, ...pools } = createPools(THREE, kit);
   const kinds = {
     bush: { pool: pool(kit.own(growShrub(THREE, 'bush')), trees.leaves, 2600, true), tones: ['#58763a', '#678240', '#4d6b34'], size: [0.9, 2.3] },
     fern: { pool: pool(kit.own(growShrub(THREE, 'fern')), trees.leaves, 3200, false), tones: ['#5f8438', '#72943f', '#527632'], size: [0.7, 1.5] },
+    sapling: { pool: pool(kit.own(growShrub(THREE, 'sapling')), trees.leaves, 700, true), tones: ['#5f8038', '#6f8f40', '#52743a'], size: [1.3, 3.4] },
+    herb: { pool: pool(kit.own(growShrub(THREE, 'herb')), trees.leaves, 2200, false), tones: ['#4f7634', '#628a3e', '#456a30'], size: [0.7, 1.4] },
+    litter: { pool: pool(kit.own(growShrub(THREE, 'litter')), trees.leaves, 2400, false), tones: ['#7a5f3e', '#87704a', '#66533c', '#77704a'], size: [0.7, 1.3] },
     scrub: { pool: pool(kit.own(growShrub(THREE, 'scrub')), trees.leaves, 900, true), tones: ['#a39a5c', '#8f8d58', '#b3a066'], size: [0.5, 1.3] },
   };
   for (const kind of Object.values(kinds)) kind.tones = kind.tones.map((c) => new THREE.Color(c));
@@ -82,12 +87,12 @@ export function createMeadow(THREE, kit, { terrain, trees, sample, fetch, qualit
     const [cos, sin] = [Math.cos(a * 6.28) * size, Math.sin(a * 6.28) * size];
     to.matrix.set([cos, 0, -sin, 0, 0, size * (0.8 + 0.4 * c), 0, 0, sin, 0, cos, 0, x, y - 0.06, z, 1], n * 16);
     const t = tones[Math.floor(c * tones.length)];
-    const shade = 0.75 + 0.45 * a;
+    const shade = 1.05 + 0.55 * a;
     const [i, j] = [x + kit.group.matrixWorld.elements[12], z + kit.group.matrixWorld.elements[14]].map((v) => Math.floor(v / burn.CELL));
     const char = burn.inside(i, j) ? Math.round(burn.burnt(i, j) * 100) * 1000 : 0;
     to.color.set([withSnow(t.r * shade, snow) + char, t.g * shade, t.b * shade], n * 3);
   }
-  function* sow(cx, cz) {
+  function* sow(cx, cz, fx, fz) {
     const n = Math.ceil(RADIUS / SPACING);
     const [ix, iz] = [Math.round(cx / SPACING), Math.round(cz / SPACING)];
     for (let i = ix - n; i <= ix + n; i++) {
@@ -98,14 +103,33 @@ export function createMeadow(THREE, kit, { terrain, trees, sample, fetch, qualit
         const distance = Math.hypot(x - cx, z - cz);
         const roll = hash(i, j, 3);
         if (distance > RADIUS || roll > 0.75) continue;
-        Object.assign(spot, { bush: 0, fern: 0, scrub: 0, snow: 0 });
+        Object.assign(spot, { bush: 0, fern: 0, scrub: 0, snow: 0, wood: 0 });
         if (!sample(x, z, spot)) continue;
         // Thickets thin out with distance, so that they are full where one looks at them.
         const thin = 1 - 0.7 * (distance / RADIUS);
         spot.bush *= thin;
         spot.fern *= thin;
-        const kind = roll < spot.bush ? kinds.bush : roll < spot.bush + spot.fern ? kinds.fern : roll < spot.bush + spot.fern + spot.scrub ? kinds.scrub : null;
+        const kind = roll < spot.bush ? kinds.bush : roll < spot.bush + spot.fern ? kinds.fern : roll < spot.bush + spot.fern + spot.scrub ? kinds.scrub : roll > 0.75 - 0.07 * spot.wood * thin ? kinds.sapling : null;
         if (kind) put(kind, x, spot.y, z, hash(i, j, 4), hash(i, j, 5), hash(i, j, 6), spot.snow, Math.min(1, (RADIUS - distance) / (RADIUS * 0.15)));
+      }
+      yield;
+    }
+    // Small things on the floor of a wood, close by only.
+    const m = Math.ceil(FLOOR / FINE);
+    const [jx, jz] = [Math.round(fx / FINE), Math.round(fz / FINE)];
+    for (let i = jx - m; i <= jx + m; i++) {
+      for (let j = jz - m; j <= jz + m; j++) {
+        const roll = hash(i, j, 7);
+        const x = (i + hash(i, j, 8)) * FINE;
+        const z = (j + hash(i, j, 9)) * FINE;
+        const distance = Math.hypot(x - fx, z - fz);
+        if (distance > FLOOR || roll > 0.8) continue;
+        Object.assign(spot, { wood: 0, snow: 0 });
+        if (!sample(x, z, spot) || spot.wood < 0.2 || spot.snow > 0.4) continue;
+        const patch = 0.5 + 0.25 * Math.sin(x / 5.3 + Math.sin(z / 7.1) * 2) + 0.25 * Math.sin(z / 4.7 + Math.sin(x / 8.3) * 2);
+        const green = (0.08 + 0.5 * patch) * spot.wood;
+        const kind = roll < green ? kinds.herb : roll < green + 0.42 * spot.wood ? kinds.litter : null;
+        if (kind) put(kind, x, spot.y + (kind === kinds.litter ? 0.05 : 0), z, hash(i, j, 10), hash(i, j, 11), hash(i, j, 12), spot.snow, Math.min(1, (FLOOR - distance) / (FLOOR * 0.25)));
       }
       yield;
     }
@@ -136,7 +160,7 @@ export function createMeadow(THREE, kit, { terrain, trees, sample, fetch, qualit
       Object.assign(last, { marks: burn.marks, wait: 0 });
       const now = moved > RADIUS;
       Object.assign(last, { x: cx, z: cz, on });
-      pools.start(sow(cx, cz), { now });
+      pools.start(sow(cx, cz, x + forward.x * FLOOR * 0.55, z + forward.z * FLOOR * 0.55), { now });
     },
   };
 }

@@ -20,7 +20,7 @@ export const SPECIES = [
   { name: 'pine', grow: 'broad', height: 11, crown: [8.4, 3.7, 2.3], trunk: 0.36, fork: 5.4, limbs: 8, boughs: 9, twigs: 4, spray: 1.1, leaf: 'pine', bark: 'scaly', wood: '#94715a', rise: 0.25, lean: 0.9, tones: ['#557a44', '#4b7046', '#668448'] },
   { name: 'birch', grow: 'broad', height: 11.8, crown: [7.1, 2.75, 4.8], trunk: 0.2, fork: 2.2, limbs: 13, boughs: 5, twigs: 4, spray: 1.05, leaf: 'birch', bark: 'white', wood: '#e4dfd4', rise: 0.75, droop: 0.55, leader: true, tones: ['#6e8c42', '#7a9446', '#628240', '#87954a'] },
   { name: 'orchard', grow: 'broad', height: 5.2, crown: [3.3, 2.3, 1.9], trunk: 0.18, fork: 1.3, limbs: 7, boughs: 9, twigs: 3, spray: 0.85, leaf: 'blossom', bark: 'rough', wood: '#6a5546', rise: 0.45, tones: ['#7f9a44', '#8fa64c'] },
-  { name: 'fir', grow: 'whorl', height: 13, crown: [6.6, 2.75, 6.4], trunk: 0.3, whorls: 25, arms: 7, leaf: 'fir', bark: 'scaly', wood: '#64503f', tones: ['#3b5f3c', '#335538', '#466841'] },
+  { name: 'fir', grow: 'whorl', height: 13, crown: [6.6, 2.75, 6.4], trunk: 0.3, whorls: 27, arms: 7, leaf: 'fir', bark: 'scaly', wood: '#64503f', tones: ['#627f45', '#577541', '#708a4c'] },
   { name: 'maple', grow: 'broad', height: 8.6, crown: [5.0, 4.3, 3.7], trunk: 0.34, fork: 1.6, limbs: 9, boughs: 9, twigs: 4, spray: 1.2, leaf: 'maple', bark: 'ringed', wood: '#6f5f55', rise: 0.45, tones: ['#54743a', '#61803c', '#4c6c36', '#5a7838', '#6f8440', '#8f4a2c'] },
   { name: 'willow', grow: 'broad', height: 9.4, crown: [6.2, 4.4, 2.9], trunk: 0.52, fork: 2.2, limbs: 9, boughs: 8, twigs: 3, spray: 1.2, leaf: 'willow', bark: 'rough', wood: '#6c604f', rise: 0.7, curtain: 3.4, tones: ['#7b9448', '#889e50', '#6f8a46'] },
   { name: 'palm', grow: 'palm', height: 10, crown: [8.4, 3.6, 2.6], trunk: 0.26, fronds: 24, leaf: 'palm', bark: 'ringed', wood: '#8d7455', tones: ['#7c9444', '#8a9a4a', '#6d8a44'] },
@@ -190,17 +190,18 @@ export function paintFoliage(THREE, size = 512) {
       // A flat branch: side shoots on both sides, each thick with needles.
       const shoot = (x, y, a, l, v) => {
         stem([[x, y], [x + Math.sin(a) * l, y + Math.cos(a) * l]], 4);
-        for (let k = 0; k < l; k += 2.6) {
+        for (let k = 0; k < l; k += 3.4) {
           const taper = 1 - (k / l) * 0.45;
-          for (const s of [-1, 1]) needle(x + Math.sin(a) * k, y + Math.cos(a) * k, a + s * r.range(0.6, 1.05), 24 * taper * r.range(0.8, 1.1), v * r.range(0.7, 1.08));
+          for (const s of [-1, 1]) needle(x + Math.sin(a) * k, y + Math.cos(a) * k, a + s * r.range(0.55, 0.95), 21 * taper * r.range(0.8, 1.1), v * (0.62 + 0.5 * (k / l)) * r.range(0.75, 1.1), 2.8);
         }
         for (let k = 0; k < 7; k++) needle(x + Math.sin(a) * l, y + Math.cos(a) * l, a + r.range(-0.6, 0.6), 15, v * 1.12);
       };
-      for (let i = 0; i < 13; i++) {
-        const t = i / 13;
-        for (const s of [-1, 1]) shoot(S / 2, S * (0.03 + t * 0.78), s * r.range(0.78, 0.98), S * 0.5 * (1 - t * 0.68) * r.range(0.82, 1), 130 + 80 * r());
+      for (let i = 0; i < 8; i++) {
+        const t = i / 8;
+        // Not in pairs and not alike, with air between them.
+        for (const s of [-1, 1]) shoot(S / 2, S * (0.03 + (t + (s > 0 ? 0.055 : 0)) * 0.8), s * r.range(0.66, 0.98), S * 0.5 * (1 - t * 0.66) * r.range(0.7, 1), 165 + 80 * r());
       }
-      shoot(S / 2, 0, 0, S * 0.93, 200);
+      shoot(S / 2, 0, 0, S * 0.93, 235);
     },
     pine: () => {
       const tuft = (x, y, a, v) => {
@@ -570,30 +571,44 @@ function grow(THREE, kind, variant, fine) {
   } else if (s.grow === 'whorl') {
     tube(Array.from({ length: fine ? 8 : 3 }, (_, i, n = fine ? 7 : 2) => ({ p: v(0, -0.5 + (s.height + 0.3) * (i / n), 0), r: s.trunk * (1 - (i / n) * 0.95) })), fine ? 9 : 4, bark, tone, [0, 0.35]);
     roots(5);
-    const rows = fine ? s.whorls : Math.round(s.whorls * 0.55);
+    const rows = fine ? s.whorls : Math.round(s.whorls * 0.62);
     for (let i = 0; i < rows; i++) {
       const t = (i + 0.4) / rows;
       const y = 0.9 + (s.height - 1.1) * t ** 0.92;
       const wide = across * (1.03 - t) ** 0.82 * (0.84 + 0.16 * Math.sin(i * 2.4 + variant)) + 0.12;
-      const arms = fine ? s.arms : 5;
+      const arms = fine ? s.arms : 6;
       for (let k = 0; k < arms; k++) {
         const a = ((k + (i % 2) / 2) / arms) * 6.28 + r.range(-0.2, 0.2) + i * 0.4;
-        const l = wide * r.range(0.8, 1.08);
+        const l = wide * r.range(0.72, 1.12);
         const out = v(Math.cos(a), 0, Math.sin(a));
+        const beside = v(-out.z, 0, out.x);
         // Old boughs hang and lift their tips, young ones point up.
         const dip = -0.42 + 0.75 * t;
-        const tip = v(out.x * l, y + l * dip, out.z * l);
-        const foot = v(0, y, 0);
-        if (fine) tube([{ p: foot, r: 0.05 * (1.2 - t) }, { p: foot.clone().lerp(tip, 0.55).add(v(0, -l * 0.07, 0)), r: 0.03 }, { p: tip, r: 0.01 }], 3, bark, tone, [0.1, 0.8], 0.6);
-        const round = v(out.x, 0.55, out.z).normalize();
-        const way = tip.clone().sub(foot).normalize();
-        const shade = (0.72 + 0.35 * t) * r.range(0.85, 1.1);
-        const cards = fine ? [[0.12, 0.62, 0.62], [0.4, 0.68, 1], [0.24, 0.5, 0.75]] : [[0.05, 1.06, 1]];
-        cards.forEach(([at, share, bright], c) => {
-          const turn = c === 2 ? (k % 2 ? 0.5 : -0.5) : 0;
-          const lay = v(way.x * Math.cos(turn) - way.z * Math.sin(turn), way.y + (c === 1 ? 0.12 : 0), way.z * Math.cos(turn) + way.x * Math.sin(turn)).normalize();
-          spray(foot.clone().lerp(tip, at), lay, v(r.range(-0.3, 0.3), 1, r.range(-0.3, 0.3)).normalize(), l * share + 0.25, l * share * 0.86 + 0.25, leaf, round, shade * bright, 0.5, true, 0.55);
-        });
+        const foot = v(0, y + r.range(-0.12, 0.12), 0);
+        const bough = (q) => foot.clone().addScaledVector(out, l * q).add(v(0, l * (dip * q - 0.3 * q * (1 - q)), 0));
+        const round = v(out.x, 0.6, out.z).normalize();
+        const glow = (0.74 + 0.36 * t) * r.range(0.85, 1.12);
+        const warm = r.range(-0.08, 0.1);
+        if (fine) {
+          tube([0, 0.5, 1].map((q) => ({ p: bough(q * 0.94), r: (0.05 * (1.2 - t) + 0.008) * (1 - 0.85 * q) })), 3, bark, tone, [0.1, 0.8], 0.55);
+          // Twigs sit on both sides of the bough and hang a little; the light reaches only the outer ones.
+          const pairs = Math.max(1, Math.round(l / 0.4));
+          for (let n = 0; n < pairs; n++) {
+            const q = 0.16 + (0.8 * (n + r.range(0.1, 0.9))) / pairs;
+            const size = Math.min(1.05, 0.42 + l * 0.34 * (1.15 - q)) * r.range(0.85, 1.15);
+            for (const d of [-1, 1]) {
+              const way = out.clone().multiplyScalar(0.72).addScaledVector(beside, d * r.range(0.6, 1)).add(v(0, dip * 0.45 - r.range(0.05, 0.4) * (1 - t), 0)).normalize();
+              spray(bough(q), way, v(r.range(-0.3, 0.3) - out.x * 0.15, 1, r.range(-0.3, 0.3) - out.z * 0.15).normalize(), size, size * 0.74, leaf, round, glow * (0.36 + 0.72 * q), 0.25 + 0.5 * q, true, 0.55, warm);
+            }
+          }
+          const size = Math.min(0.95, 0.45 + l * 0.2);
+          spray(bough(0.78), v(out.x, dip + 0.3, out.z).normalize(), v(r.range(-0.2, 0.2), 1, r.range(-0.2, 0.2)).normalize(), size, size * 0.72, leaf, round, glow * 1.14, 0.8, true, 0.55, warm + 0.04);
+        } else {
+          for (const [q, turn, share] of [[0.08, -0.5, 0.72], [0.12, 0.5, 0.72], [0.45, 0, 0.62]]) {
+            const way = out.clone().multiplyScalar(Math.cos(turn)).addScaledVector(beside, Math.sin(turn)).add(v(0, dip * 0.8 + (q > 0.3 ? 0.12 : -0.1), 0)).normalize();
+            spray(bough(q), way, v(r.range(-0.3, 0.3), 1, r.range(-0.3, 0.3)).normalize(), l * share + 0.3, l * share * 0.7 + 0.25, leaf, round, glow * (q > 0.3 ? 1.05 : 0.72), 0.5, false, 0.55, warm);
+          }
+        }
       }
     }
     for (let k = 0; k < 3; k++) spray(v(0, s.height - 1.1, 0), v(0, 1, 0), v(Math.cos(k * 2.1), 0, Math.sin(k * 2.1)), 1.35, 0.8, leaf, v(0, 1, 0), 1.05, 0.5);
@@ -642,10 +657,10 @@ function grow(THREE, kind, variant, fine) {
   return build();
 }
 
-/** Bushes and ferns for the undergrowth, about one metre high. */
+/** Bushes, ferns, saplings, herbs and fallen twigs for the undergrowth, about one metre high. */
 export function growShrub(THREE, form) {
   const { v, tube, spray, strip, build } = sheaf(THREE);
-  const r = createRandom({ bush: 5, fern: 6, sprig: 7, scrub: 8 }[form]);
+  const r = createRandom({ bush: 5, fern: 6, sprig: 7, scrub: 8, sapling: 9, herb: 10, litter: 11 }[form]);
   const bark = new THREE.Color('#6a5846').toArray();
   if (form === 'fern') {
     for (let i = 0; i < 13; i++) {
@@ -653,6 +668,33 @@ export function growShrub(THREE, form) {
       const l = r.range(0.75, 1.05);
       const lift = r.range(0.75, 1.1);
       strip(Array.from({ length: 6 }, (_, k) => v(Math.cos(a) * l * (k / 5), l * (lift * (k / 5) - 0.85 * (k / 5) ** 2), Math.sin(a) * l * (k / 5))), 0.42, CELL.palm, v(0, 1, 0), r.range(0.75, 1.1), 0.04);
+    }
+  } else if (form === 'sapling') {
+    // A young tree: a whip with a few layers of leaves.
+    tube([{ p: v(0, -0.05, 0), r: 0.016 }, { p: v(0.03, 0.5, 0.02), r: 0.011 }, { p: v(0, 0.98, 0.04), r: 0.003 }], 5, CELL.ringed, bark, [0, 0.5]);
+    for (let i = 0; i < 26; i++) {
+      const t = 0.22 + (0.76 * i) / 26;
+      const a = i * 2.39996;
+      const out = v(Math.cos(a), r.range(0.1, 0.55), Math.sin(a)).normalize();
+      const l = 0.36 * (1.12 - t) + 0.12;
+      const at = v(0.03 * t, t, 0.03 * t).addScaledVector(out, l * 0.25);
+      spray(at, out, v(r.range(-0.4, 0.4), 1, r.range(-0.4, 0.4)).normalize(), l, l * 0.85, CELL.beech, v(out.x * 0.7, 0.8, out.z * 0.7).normalize(), (0.65 + 0.4 * t) * r.range(0.85, 1.15), 0.2 + 0.4 * t, true, 0.6, r.range(-0.08, 0.12));
+    }
+  } else if (form === 'herb') {
+    // Leaves close to the ground, in a loose patch.
+    for (let i = 0; i < 15; i++) {
+      const a = i * 2.39996;
+      const d = 0.42 * Math.sqrt(i / 15);
+      const out = v(Math.cos(a + r.range(-0.6, 0.6)), r.range(0.35, 0.95), Math.sin(a + r.range(-0.6, 0.6))).normalize();
+      spray(v(Math.cos(a) * d, -0.02, Math.sin(a) * d), out, v(-out.x, 1, -out.z).normalize(), r.range(0.26, 0.42), r.range(0.26, 0.36), i % 3 ? CELL.shrub : CELL.birch, v(out.x * 0.3, 1, out.z * 0.3).normalize(), r.range(0.7, 1.15), 0.25, true, 0.7, r.range(-0.1, 0.1));
+    }
+  } else if (form === 'litter') {
+    // Twigs with dead leaves that lie where they fell.
+    for (let i = 0; i < 11; i++) {
+      const a = r() * 6.28;
+      const d = 0.85 * Math.sqrt(r());
+      const way = v(Math.cos(a), r.range(-0.02, 0.06), Math.sin(a)).normalize();
+      spray(v(Math.cos(i * 2.4) * d, r.range(0.05, 0.11), Math.sin(i * 2.4) * d), way, v(r.range(-0.15, 0.15), 1, r.range(-0.15, 0.15)).normalize(), r.range(0.4, 0.75), r.range(0.36, 0.6), [CELL.oak, CELL.beech, CELL.maple, CELL.birch][i % 4], v(0, 1, 0), r.range(0.55, 1.1), 0.02, true, 0.8, r.range(-0.1, 0.18));
     }
   } else if (form === 'sprig') {
     for (let i = 0; i < 14; i++) {
