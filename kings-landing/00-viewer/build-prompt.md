@@ -15,7 +15,7 @@
 
 ```text
 Create `kings-landing/viewer.html` using three@0.170.0 from an import map (same setup as ../viewer.html).
-- WebGLRenderer with antialias and logarithmicDepthBuffer: true; camera fov 50, near 1, far 25000.
+- WebGLRenderer with antialias; camera fov 50, near 1 (farther out the higher the camera is), far 25000.
 - OrbitControls plus WASD/QE fly movement (Shift = faster).
 - Fetch ./layout.json, build terrain = createTerrainMath(layout) from ./shared/terrain-math.js.
 - Dynamically import ./01-terrain/model.js ... ./09-atmosphere/model.js. A missing or failing module is listed in the HUD and skipped; it must not stop the others.

@@ -8,7 +8,7 @@
 //   variants n     the texture is a row of n alternatives, one picked per instance
 //   local          the pattern moves with the object; for things that are not fixed to the ground
 // The geometry attribute `surf` tells how a metric texture wraps: 1 round, 2 conical, 3 gable roof with its
-// ridge along x, 4 no pattern at all, none for boxes. The kit's own shapes carry it.
+// ridge along x, 4 no pattern at all, 5 the ends of a hipped roof, none for boxes. The kit's own shapes carry it.
 export function shade(material, { metric = null, weather = 0, moss = null, night = false, windows = null, variants = 0, local = false } = {}) {
   const uniforms = {
     surfMetric: { value: metric ?? [1, 1] },
@@ -53,7 +53,8 @@ export function shade(material, { metric = null, weather = 0, moss = null, night
             vec3 along = vec3(dot(from, im[0].xyz / size.x), dot(from, im[1].xyz / size.y), dot(from, im[2].xyz / size.z));
             vec3 face = abs(normal / size);
             vec2 metres;
-            if (surf > 3.5) metres = surfMetric * 0.04;
+            if (surf > 4.5) metres = vec2(along.z, position.y * length(vec2(size.y, size.x * 0.3)));
+            else if (surf > 3.5) metres = surfMetric * 0.04;
             else if (surf > 2.5) metres = vec2(along.x, position.y * length(vec2(size.y, size.z * 0.5)));
             else if (surf > 1.5) metres = vec2(uv.x * 3.14159 * size.x, position.y * length(vec2(size.y, size.x * 0.5)));
             else if (face.y > max(face.x, face.z) * 1.2) metres = along.xz;

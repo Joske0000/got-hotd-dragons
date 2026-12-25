@@ -58,7 +58,7 @@
     const terrain = createTerrainMath(layout);
     const color = (name) => new THREE.Color(layout.palette[name]);
 
-    const renderer = new THREE.WebGLRenderer({ antialias: true, logarithmicDepthBuffer: true, preserveDrawingBuffer: true });
+    const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
     renderer.setSize(window.innerWidth, window.innerHeight);
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -476,6 +476,10 @@
         }
       }
       controls.update();
+      // Near plane farther out the higher the camera is, so distant streets and shores do not flicker.
+      const height = camera.position.y - Math.max(0, terrain.getHeight(camera.position.x, camera.position.z));
+      camera.near = Math.min(20, Math.max(near, height * 0.05));
+      camera.updateProjectionMatrix();
       renderer.render(scene, camera);
 
       frames++;

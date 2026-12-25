@@ -48,7 +48,11 @@ Regions must not overlap.
 
 ## Limitations
 
-- Buildings are solid as seen from above: a dragon cannot fly under arches or into halls, and ships count where they stood at loading.
+- Buildings are solid as seen from above: a dragon cannot fly under arches or into halls, and ships count where they
+  stood at loading. The Dragonpit is the exception: it is hollow, and dragons can walk or fly in through its door
+  (starting points `dragonpit_forecourt` and `dragonpit_arena`). See "Hollow buildings" in the module contract.
+- Trees, bushes, hedges and grass do not stop a dragon.
+- Resolution drops by itself where a view is too heavy for the computer, and rises again afterwards.
 - On steep roofs the feet can sink in or hover a little. The camera can still pass into buildings.
 - `rig.js` looks for exact places in the dragon models. If a model changes there, that dragon still flies but does not walk; `test-gait.mjs` reports it.
 - Smoke, dust and birds exist only over King's Landing.

@@ -30,10 +30,10 @@ export function createSurface(THREE, renderer, region) {
   const stage = new THREE.Scene();
   stage.overrideMaterial = material;
 
-  // Smoke, foam and glass are not something to stand on.
+  // Smoke, foam, glass and leaves are not something to stand on.
   const hidden = [];
   region.root.traverse((o) => {
-    if (o.visible && o.isMesh && [o.material].flat().some((m) => m.transparent)) hidden.push(o);
+    if (o.visible && o.isMesh && (o.userData.soft || [o.material].flat().some((m) => m.transparent))) hidden.push(o);
   });
   for (const o of hidden) o.visible = false;
   const parent = region.root.parent;

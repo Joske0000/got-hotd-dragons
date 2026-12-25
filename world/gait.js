@@ -228,7 +228,9 @@ export function createMotion(THREE) {
         s.foot.z = home.z + (dz * reach) / far;
       }
       const height = floor(s.foot.x, s.foot.z, state.y);
-      const level = state.y + Math.min(0.3 * leg, Math.max(-0.3 * leg, height - state.y));
+      // Something much higher than the step is a wall beside the foot, not ground under it.
+      const step = height - state.y > 0.6 * leg ? 0 : height - state.y;
+      const level = state.y + Math.min(0.3 * leg, Math.max(-0.3 * leg, step));
       s.base = s.base === undefined || !s.swinging ? level : mix(s.base, level, 1 - Math.exp(-12 * dt));
       s.foot.y = s.base + lift;
     }

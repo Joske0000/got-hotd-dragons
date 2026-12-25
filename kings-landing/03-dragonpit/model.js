@@ -351,6 +351,19 @@ export function createModule(THREE, { layout, terrain, cutaway = false, seed = 1
     if (random() < 0.4) add(flame, c * 128, 47, s * 128, 0.9, 1.7, 0.9, 0, kit.cone, { shadow: false });
   });
 
+  // The way in: walls that rise in steps with the stands, pilasters and torches.
+  for (const side of [-1, 1]) {
+    for (let i = 0; i < 17; i++) {
+      const rise = 12.5 + i * 1.9;
+      add(stone, -81.5 - i * 3.1, -1, side * 18.4, 3.1, rise + 1, 1.8);
+      add(trim, -81.5 - i * 3.1, rise, side * 18.4, 3.3, 0.7, 2.6, 0, kit.box, { shadow: false });
+      if (i % 4 !== 1) continue;
+      add(trim, -81.5 - i * 3.1, 0.3, side * 17.4, 1.8, rise - 0.3, 0.9, 0, kit.box, { shadow: false });
+      add(iron, -81.5 - i * 3.1, 6.4, side * 16.7, 0.5, 0.9, 0.9, 0, kit.box, { shadow: false });
+      add(flame, -81.5 - i * 3.1, 7.2, side * 16.6, 0.8, 1.7, 0.8, 0, kit.cone, { shadow: false });
+    }
+  }
+
   // Forty undervaults with arched mouths and iron grilles.
   around(40, 0, (a, c, s) => {
     if (westward(c)) return;
@@ -446,7 +459,14 @@ export function createModule(THREE, { layout, terrain, cutaway = false, seed = 1
 
   // ---------- Forecourt: paving, braziers and keepers' posts ----------
   const paving = carved({ color: '#9c8f79', map: ashlar(20, 20, 0) });
+  // Flat shapes carry metres as texture coordinates.
+  const flags = ashlar(6, 6, 0);
+  flags?.repeat.set(1 / 28, 1 / 28);
   add(paving, -half - 60, -3.2, 0, 122, 3.6, 208);
+  // The same stones inside, round the sand.
+  const inside = new THREE.Shape().moveTo(-half, -half + 8).lineTo(half - 8, -half + 8).lineTo(half - 8, half - 8).lineTo(-half, half - 8);
+  inside.holes.push(new THREE.Path().absarc(0, 0, 80.9, 0, Math.PI * 2, true));
+  kit.mesh(new THREE.ShapeGeometry(inside, 48).rotateX(-Math.PI / 2), carved({ color: '#8d806b', map: flags }, 1.6), cx, y + 0.32, cz).castShadow = false;
   for (const z of [-90, -45, 45, 90]) {
     for (const x of [-half - 8, -half - 112]) {
       add(trim, x, 0.3, z, 3, 3.5, 3, 0, colonnette);
@@ -459,6 +479,27 @@ export function createModule(THREE, { layout, terrain, cutaway = false, seed = 1
   let amount = 1;
   const swing = () => hinges.forEach(({ hinge, side }) => (hinge.rotation.y = -side * amount * 1.9));
   swing();
+
+  // The hollow inside, for whoever walks or flies through it: floor and ceiling (world heights) at a point,
+  // null where there is only solid building. Follows the passage, the sand, the stands and the dome above.
+  const under = (r) => {
+    if (r < 43) return 97 + 13 * Math.sqrt(1 - (r / 43) ** 2);
+    if (r < 66) return 90 + 5 * Math.sqrt(1 - Math.max(0, (r - 45) / 21) ** 2);
+    if (r < 72) return 82;
+    return 61 + 21 * Math.sqrt(Math.max(0, 1 - ((r - 72) / 55) ** 2));
+  };
+  function interior(x, z) {
+    const dx = x - cx;
+    const dz = z - cz;
+    const r = Math.hypot(dx, dz);
+    if (r < 126) {
+      const ceiling = y + under(r) - 1.5;
+      if (dx > 72 && dx < 86 && Math.abs(dz) < 16) return { floor: y + 12.4, ceiling };
+      if (r < 80 || (dx < 0 && Math.abs(dz) < 17)) return { floor: y + 0.3, ceiling };
+      return { floor: y + 11 + Math.max(0, Math.floor((r - 82) / 3.1)) * 1.9, ceiling };
+    }
+    return amount > 0.9 && dx < 0 && dx > -half - 9 && Math.abs(dz) < 17 ? { floor: y + 0.3, ceiling: y + 27.5 } : null;
+  }
 
   const floor = new THREE.Object3D();
   floor.name = 'dragonpit_floor';
@@ -475,8 +516,10 @@ export function createModule(THREE, { layout, terrain, cutaway = false, seed = 1
     anchors: {
       dragonpit_forecourt: kit.anchor(layout, 'dragonpit_forecourt'),
       dragonpit_dome: kit.anchor(layout, 'dragonpit_dome'),
+      dragonpit_arena: kit.anchor(layout, 'dragonpit_arena'),
       dragonpit_floor: floor,
     },
+    interior,
     setDoorsOpen: (value) => (open = value),
   });
 }

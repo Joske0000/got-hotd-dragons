@@ -37,6 +37,12 @@ export function createModule(THREE, options = {}) { ... }
 - A module does not import other modules.
 - `dispose()` frees all geometries, materials and textures.
 
+### Hollow buildings and soft things
+
+- The world makes every module solid as seen from above. A building that can be entered returns `interior(x, z)`:
+  `{ floor, ceiling }` in world heights where there is a room or a passage at that point, otherwise `null`.
+- Plants, cloth and other things a dragon can push through set `mesh.userData.soft = true`, so nothing lands on them.
+
 ## 3. Performance
 
 Targets for the whole city on a laptop (a yardstick, not a guarantee): 60 fps, up to 2 million visible triangles, up to 300 draw calls.
@@ -44,7 +50,9 @@ Targets for the whole city on a laptop (a yardstick, not a guarantee): 60 fps, u
 - Draw repeated objects with `InstancedMesh` or `BatchedMesh`.
 - An `InstancedMesh` is frustum-culled only as a whole, so split it into 500 m tiles and call `computeBoundingSphere()` after `setMatrixAt`.
 - Distant parts have simpler geometry (LOD per tile).
-- The viewer uses `logarithmicDepthBuffer: true`; custom shaders must support it, so use standard materials.
+- The hosts use a plain depth buffer (a logarithmic one makes a frame about three times slower) and move the
+  camera's near plane out with its height. Keep surfaces that lie on each other at least 0.25 m apart, or use
+  `polygonOffset`.
 
 ## 4. Connecting with dragons
 

@@ -3,6 +3,7 @@
 // `beat`, `power` and `glide` tell the wings what to do; gait.js turns them into motion.
 
 const G = 9.81;
+const INDOORS = 26; // m/s, the fastest flight inside a building
 const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
 const ease = (from, to, rate, dt) => from + (to - from) * (1 - Math.exp(-rate * dt));
 const towards = (from, to, step) => from + clamp(to - from, -step, step);
@@ -38,7 +39,7 @@ export function createFlight({ wingspan = 100, stand = clamp(wingspan * 0.09, 0.
     state.glide = ease(state.glide, effort ? 0 : diving ? 0.9 : throttle < 0 ? 0.35 : 0, 2, dt);
   }
 
-  function onGround(dt, { turn, climb, throttle, boost }, floor) {
+  function onGround(dt, { turn, climb, throttle, boost }, floor, ceiling) {
     const top = boost ? run : walk;
     const wanted = throttle > 0 ? top : throttle < 0 ? -0.4 * walk : 0;
     // Run-out after landing, braking and speeding up all share one honest acceleration.
@@ -52,7 +53,9 @@ export function createFlight({ wingspan = 100, stand = clamp(wingspan * 0.09, 0.
 
     const nx = state.x + Math.sin(state.yaw) * state.speed * dt;
     const nz = state.z + Math.cos(state.yaw) * state.speed * dt;
-    const next = floor(nx, nz, state.y);
+    // Inside a building keep the head out of the walls.
+    const nose = ceiling(state.x, state.z, state.y) < Infinity ? Math.sign(state.speed) * stand * 1.4 : 0;
+    const next = Math.max(floor(nx, nz, state.y), nose ? floor(nx + Math.sin(state.yaw) * nose, nz + Math.cos(state.yaw) * nose, state.y) - stand * 0.3 : -Infinity);
     const here = floor(state.x, state.z, state.y);
     state.blocked = (next - here > stand * 0.45 || (next <= 0 && here > 0)) && state.speed !== 0;
     if (state.blocked) state.speed = 0;
@@ -64,7 +67,8 @@ export function createFlight({ wingspan = 100, stand = clamp(wingspan * 0.09, 0.
     } else {
       state.x = nx;
       state.z = nz;
-      state.y = Math.abs(next - state.y) < 1e-4 ? next : ease(state.y, next, 7, dt);
+      const under = floor(nx, nz, state.y);
+      state.y = Math.abs(under - state.y) < 1e-4 ? under : ease(state.y, under, 7, dt);
     }
 
     // Legs as a damped spring: they give way under the landing and before a jump.
@@ -80,10 +84,18 @@ export function createFlight({ wingspan = 100, stand = clamp(wingspan * 0.09, 0.
     }
   }
 
-  function inAir(dt, input, floor) {
-    const { turn, climb, throttle, boost } = input;
+  function inAir(dt, input, floor, ceiling) {
     const ground = floor(state.x, state.z, state.y);
     const height = state.y - stand - ground;
+    const roof = ceiling(state.x, state.z, state.y);
+    const { climb, throttle } = input;
+    const boost = input.boost && roof === Infinity;
+    let { turn } = input;
+    if (roof < Infinity) {
+      // Keep a wing's length from the wall: a wall on one side only turns the dragon to the other.
+      const wall = [-1, 1].map((side) => floor(state.x - Math.cos(state.yaw) * side * wingspan * 0.55, state.z + Math.sin(state.yaw) * side * wingspan * 0.55, state.y) > state.y - stand * 0.5);
+      if (wall[0] !== wall[1]) turn = wall[1] ? -1 : 1;
+    }
     // Slowing down near the ground, or sinking gently, means landing.
     const landing = ground > 0 && height < flareHeight && !boost && climb <= 0 && leap < 2 && (throttle < 0 || (climb < 0 && throttle === 0 && state.speed < 45));
     state.flare = ease(state.flare, landing ? 1 : 0, 2.6, dt);
@@ -102,6 +114,8 @@ export function createFlight({ wingspan = 100, stand = clamp(wingspan * 0.09, 0.
       if (!throttle && !boost) state.speed = ease(state.speed, 55, 0.25, dt);
       if (state.speed < 20) state.speed = Math.min(20, Math.max(state.speed, touchdownSpeed * 0.8) + 30 * dt);
       state.speed = clamp(state.speed, 0, Math.max(top, ease(state.speed, top, 1.5, dt)));
+      // Under a roof there is no room to race: circle slowly.
+      if (roof < Infinity && state.speed > INDOORS) state.speed = ease(state.speed, INDOORS, 3, dt);
     }
 
     leap *= Math.exp(-1.1 * dt);
@@ -116,8 +130,22 @@ export function createFlight({ wingspan = 100, stand = clamp(wingspan * 0.09, 0.
     const ahead = Math.cos(state.pitch) * state.speed * dt;
     const nx = state.x + Math.sin(state.yaw) * ahead;
     const nz = state.z + Math.cos(state.yaw) * ahead;
+    // Room for the wings under the roof, as far as the building is high enough for it.
+    const top = roof - Math.max(stand * 0.8, Math.min(wingspan * 0.3, (roof - ground) * 0.4));
+    const indoors = top < Infinity;
     const below = floor(nx, nz, state.y);
-    state.blocked = below + stand - state.y > Math.max(stand * 1.2, 6);
+    const reach = Math.max(stand * 3, wingspan * 0.35);
+    const nose = indoors ? floor(nx + Math.sin(state.yaw) * reach, nz + Math.cos(state.yaw) * reach, state.y) : below;
+    state.blocked = Math.max(below, nose) + stand - state.y > Math.max(stand * 1.2, 6);
+    if (state.blocked && indoors) {
+      // Nowhere to climb to: slow down and swing round along the wall.
+      state.speed = ease(state.speed, touchdownSpeed, 3, dt);
+      state.turnRate = (turn > 0 ? -1 : 1) * 1.1 * agility;
+      state.yaw += state.turnRate * dt;
+      state.pitch = ease(state.pitch, 0, 4, dt);
+      state.y = Math.max(ground + stand, Math.min(top, state.y + vertical * dt));
+      return wings(dt, { throttle: 0, climb: 1, boost: false });
+    }
     if (state.blocked) {
       // A wall: brake against it and climb until the way is free.
       state.speed = ease(state.speed, touchdownSpeed, 5, dt);
@@ -128,6 +156,10 @@ export function createFlight({ wingspan = 100, stand = clamp(wingspan * 0.09, 0.
     state.x = nx;
     state.z = nz;
     state.y = Math.min(2500, state.y + vertical * dt);
+    if (state.y > top) {
+      state.y = Math.max(below + stand, top, state.y - 40 * dt);
+      state.pitch = Math.min(state.pitch, 0);
+    }
 
     if (state.y < below + stand) {
       if (landing && state.speed < 36) {
@@ -143,9 +175,9 @@ export function createFlight({ wingspan = 100, stand = clamp(wingspan * 0.09, 0.
     wings(dt, input);
   }
 
-  function update(dt, { turn = 0, climb = 0, throttle = 0, boost = false } = {}, floor) {
+  function update(dt, { turn = 0, climb = 0, throttle = 0, boost = false } = {}, floor, ceiling = () => Infinity) {
     state.touchdown = 0; // 0..1 for the one frame in which the feet hit or leave the ground
-    (state.landed ? onGround : inAir)(dt, { turn, climb, throttle, boost }, floor);
+    (state.landed ? onGround : inAir)(dt, { turn, climb, throttle, boost }, floor, ceiling);
     state.hip = state.landed ? state.y + stand - state.dip : state.y;
     return state;
   }

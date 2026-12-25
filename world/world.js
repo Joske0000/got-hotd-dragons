@@ -45,10 +45,27 @@ export async function createWorld(THREE, { scene, config, loadJson, loadModule, 
     onLoad?.(region);
   }
 
+  // Room or passage around a point, for modules that describe their inside; see WORLD_MODULE_CONTRACT.md.
+  function room(x, z, y) {
+    if (y === undefined) return null;
+    for (const region of regions) {
+      for (const module of region.modules_) {
+        const found = module.interior?.(x - region.origin[0], z - region.origin[1]);
+        if (found && y < found.ceiling && y > found.floor - 30) return found;
+      }
+    }
+    return null;
+  }
+
   return {
     regions,
+    // What is overhead at height `y`: a finite number only inside a building.
+    ceiling: (x, z, y) => room(x, z, y)?.ceiling ?? Infinity,
     // Highest solid surface (sea, ground or, once a region has its height map, a building) under a world position.
-    floor(x, z) {
+    // Give `y` to ask from inside a building; without it the roof counts.
+    floor(x, z, y) {
+      const inside = room(x, z, y);
+      if (inside) return inside.floor;
       let height = 0;
       for (const region of regions) {
         if (distanceToRegion(region, x, z) > 0) continue;

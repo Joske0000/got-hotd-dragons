@@ -12,6 +12,8 @@ The world for this repository's dragons, in the *House of the Dragon* version. S
 | [shared/kit.js](./shared/kit.js) | building parts, stone, roof tile and plank materials, instancing by tile |
 | [shared/surface.js](./shared/surface.js) | textures measured in metres, stains, moss, windows lit at night |
 | [shared/near.js](./shared/near.js) | small details drawn only around the camera |
+| [shared/plants.js](./shared/plants.js) | trees in three ranges, grass, flowers and bushes round the camera |
+| [shared/pools.js](./shared/pools.js) | swaps what surrounds the camera a little per frame, so flying does not stutter |
 
 References: [../reference-images/kings-landing/](../reference-images/kings-landing/pregled.html)
 
@@ -25,7 +27,7 @@ References: [../reference-images/kings-landing/](../reference-images/kings-landi
 | [03-dragonpit](./03-dragonpit/build-prompt.md) | the Dragonpit | done |
 | [04-red-keep](./04-red-keep/build-prompt.md) | the Red Keep | done |
 | [05-grand-sept](./05-grand-sept/build-prompt.md) | sept on Visenya's Hill | done |
-| [06-streets-and-houses](./06-streets-and-houses/build-prompt.md) | streets and houses | done, with near-camera detail (detail.js) |
+| [06-streets-and-houses](./06-streets-and-houses/build-prompt.md) | streets and houses | done: about 23,000 houses with yards, lanes and parks (layout.js, houses.js), near-camera detail (detail.js) |
 | [07-harbour](./07-harbour/build-prompt.md) | harbour and ships | done |
 | [08-squares-and-props](./08-squares-and-props/build-prompt.md) | squares, people, tourney grounds | done |
 | [09-atmosphere](./09-atmosphere/build-prompt.md) | sky, light, smoke | done |

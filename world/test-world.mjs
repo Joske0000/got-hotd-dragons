@@ -84,4 +84,29 @@ for (let i = 0; i < 900; i++) {
   step = Math.max(step, tower.state.y - before);
 }
 assert.ok(step < 3 && tower.state.z > 260, 'climbs over a tower in its way without jumping');
+
+// The Dragonpit is hollow: in through the door, round under the dome, back onto the sand and out again.
+const pit = [1340, -700];
+const arena = world.floor(...pit, 75);
+assert.ok(world.ceiling(...pit, 75) > arena + 60 && world.ceiling(...pit, 75) < arena + 130, 'sand below, dome above');
+// Without a renderer there is no height map, so the walls round the hollow are put in by hand.
+const solid = (x, z, y) => (world.ceiling(x, z, y) === Infinity && Math.abs(x - pit[0]) < 140 && Math.abs(z - pit[1]) < 140 ? arena + 55 : world.floor(x, z, y));
+assert.equal(world.ceiling(...pit, 400), Infinity, 'above the dome there is open sky');
+const guest = createFlight({ wingspan: 100, stand: 9, x: 1140, y: world.floor(1140, -700), z: -700, yaw: Math.PI / 2, landed: true });
+const visit = (seconds, input) => {
+  for (let i = 0; i < seconds * 60; i++) {
+    const { state } = guest;
+    guest.update(1 / 60, input, solid, world.ceiling);
+    if (Math.hypot(state.x - pit[0], state.z - pit[1]) < 126) assert.ok(state.hip < world.ceiling(state.x, state.z, state.y), 'stays under the dome');
+  }
+  return guest.state;
+};
+assert.ok(Math.abs(visit(35, { throttle: 1 }).y - arena) < 0.5 && Math.hypot(guest.state.x - pit[0], guest.state.z - pit[1]) < 80, 'walks through the door onto the sand');
+visit(5, { climb: 1, throttle: 1 });
+assert.ok(!guest.state.landed && guest.state.y > arena + 20, 'takes off inside');
+for (const turn of [0, 1, 0, -1]) visit(12, { throttle: 1, boost: true, turn, climb: turn ? 0 : 1 });
+assert.ok(Math.hypot(guest.state.x - pit[0], guest.state.z - pit[1]) < 126, 'walls hold it inside');
+Object.assign(guest.state, { x: 1330, y: arena, z: -700, yaw: -Math.PI / 2, speed: 0, landed: true, turnRate: 0, crouch: 0 });
+assert.ok(visit(40, { throttle: 1 }).x < 1200 && guest.state.landed, 'walks out again');
+
 console.log('world and flight: ok');
