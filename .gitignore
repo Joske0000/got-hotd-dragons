@@ -5,3 +5,4 @@ dist/
 __pycache__/
 dragons/drogon/screenshots
 dragons/vhagar/screenshots
+**/.claude/worktrees/
