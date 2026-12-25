@@ -25,9 +25,9 @@
  *      the back of her skull, over the crown and round to the jaws.
  *   3. SKULL: long and deep like a horse's, with an arched nose that hooks over
  *      the lower jaw; a dense fringe of small thorns along the lips.
- *   4. HIDE: scarlet crimson, wine-dark along the spine, copper-rose below;
- *      copper claws and belly plates; a tall crest down the neck.
- *   5. SAILS: coral-pink skin that lights up when the sun stands behind it.
+ *   4. HIDE: rust-red streaked with soot and tarnished gold, near-black along the
+ *      spine; copper claws; a tall crest and ranks of stout pale spikes on the neck.
+ *   5. SAILS: rust-red leather that lights up when the sun stands behind it.
  *   6. FIRE: a long, fast scarlet-orange torrent, the longest reach of her size.
  *   7. MANNER: a queen. She holds her head high, looks about quickly, and now
  *      and then tosses her head and shakes the crown.
@@ -43,9 +43,9 @@ const MELEYS_META = {
   skull_length_m: 5.2,
   wingbeatHz: 0.55,
   colors: {
-    primary: 0xa82020,   // Rich Scarlet Crimson
+    primary: 0x8c3a26,   // Rust-Red & Dried Blood
     accent: 0xc97a4a,    // Bright Copper-Gold & Rose-Pink Underside
-    membrane: 0xb84b4b,  // Translucent Coral-Pink & Deep Red
+    membrane: 0x8e3e2a,  // Rust-Red Leather, tarnished gold in patches
     eye: 0xf0a830,       // Fierce Bright Copper-Gold
     fire: 0xff4d12,      // Furious bright scarlet-orange
   },
@@ -373,33 +373,46 @@ export function createDragon(THREE, options = {}) {
   function drawMembrane(ctx, w) {
     const h = w;
     const grad = ctx.createLinearGradient(0, h, 0, 0); // wrist (bottom) -> hem (top)
-    grad.addColorStop(0, '#5e1a1a');
-    grad.addColorStop(0.45, '#c25650');
-    grad.addColorStop(0.85, '#b04643');
-    grad.addColorStop(1, '#541616');
+    grad.addColorStop(0, '#3e1a12');
+    grad.addColorStop(0.45, '#86442f');
+    grad.addColorStop(0.85, '#743828');
+    grad.addColorStop(1, '#341510');
     ctx.fillStyle = grad;
     ctx.fillRect(0, 0, w, h);
-    leatherGrain(ctx, w, h, 'rgba(66,10,12,0.12)', 'rgba(255,176,150,0.065)', 5200);
+    leatherGrain(ctx, w, h, 'rgba(57,10,10,0.12)', 'rgba(219,176,120,0.065)', 5200);
+    // tarnished gold and soot worked into the leather
+    const rs = seededRandom(0x3e1e);
+    for (let i = 0; i < 90; i++) {
+      const x = rs() * w;
+      const y = rs() * h;
+      const r = w * (0.02 + 0.08 * rs() * rs());
+      const tone = i % 3 ? '206,142,70' : '30,10,8';
+      const g = ctx.createRadialGradient(x, y, 0, x, y, r);
+      g.addColorStop(0, `rgba(${tone},${0.12 + 0.20 * rs()})`);
+      g.addColorStop(1, `rgba(${tone},0)`);
+      ctx.fillStyle = g;
+      ctx.fillRect(x - r, y - r, 2 * r, 2 * r);
+    }
     membraneVessels(w, h, {
       fold: (pts, s) => {
-        strokePath(ctx, pts, `rgba(64,8,12,${0.16 * s})`, 20, 26);
-        strokePath(ctx, pts, `rgba(54,6,10,${0.40 * s})`, 4, 6);
-        strokePath(ctx, pts, `rgba(255,172,146,${0.22 * s})`, 3, 4, 6, 0);
+        strokePath(ctx, pts, `rgba(55,8,10,${0.16 * s})`, 20, 26);
+        strokePath(ctx, pts, `rgba(46,6,8,${0.40 * s})`, 4, 6);
+        strokePath(ctx, pts, `rgba(219,172,117,${0.22 * s})`, 3, 4, 6, 0);
       },
       vessel: (pts, width, depth) => {
-        if (depth > 0) strokePath(ctx, pts, 'rgba(84,10,14,0.26)', width * 2.3, width * 0.9);
-        strokePath(ctx, pts, depth > 1 ? 'rgba(98,12,18,0.60)' : 'rgba(112,18,22,0.42)', width, width * 0.28);
-        if (depth > 1) strokePath(ctx, pts, 'rgba(236,120,96,0.34)', width * 0.34, 0.8, -width * 0.14, 0);
+        if (depth > 0) strokePath(ctx, pts, 'rgba(72,10,11,0.26)', width * 2.3, width * 0.9);
+        strokePath(ctx, pts, depth > 1 ? 'rgba(84,12,14,0.60)' : 'rgba(96,18,18,0.42)', width, width * 0.28);
+        if (depth > 1) strokePath(ctx, pts, 'rgba(203,120,77,0.34)', width * 0.34, 0.8, -width * 0.14, 0);
       },
     });
     // tough wine-dark skin where the membrane grips the finger bones
     const edge = ctx.createLinearGradient(0, 0, w, 0);
-    edge.addColorStop(0, 'rgba(48,10,10,0.85)');
-    edge.addColorStop(0.035, 'rgba(48,10,10,0.42)');
-    edge.addColorStop(0.13, 'rgba(48,10,10,0)');
-    edge.addColorStop(0.87, 'rgba(48,10,10,0)');
-    edge.addColorStop(0.965, 'rgba(48,10,10,0.42)');
-    edge.addColorStop(1, 'rgba(48,10,10,0.85)');
+    edge.addColorStop(0, 'rgba(41,10,8,0.85)');
+    edge.addColorStop(0.035, 'rgba(41,10,8,0.42)');
+    edge.addColorStop(0.13, 'rgba(41,10,8,0)');
+    edge.addColorStop(0.87, 'rgba(41,10,8,0)');
+    edge.addColorStop(0.965, 'rgba(41,10,8,0.42)');
+    edge.addColorStop(1, 'rgba(41,10,8,0.85)');
     ctx.fillStyle = edge;
     ctx.fillRect(0, 0, w, h);
   }
@@ -501,8 +514,8 @@ export function createDragon(THREE, options = {}) {
     ctx.restore();
   }
 
-  const bodyPlates = makePlateMaps(2048, 0x3e1e75, 18, 0.80, { a: [0x7e, 0x2a, 0x24], b: [0xb8, 0x46, 0x38], crev: [0x24, 0x0a, 0x09], hi: [1.25, 0.72, 0.46], rough: 0.06, wrinkle: 0.32, contrast: 0.48 });
-  const headPlates = makePlateMaps(2048, 0x3e1ea5, 26, 0.88, { a: [0x7c, 0x28, 0x22], b: [0xb6, 0x44, 0x36], crev: [0x26, 0x0b, 0x0a], hi: [1.25, 0.74, 0.48], rough: 0.06, wrinkle: 0.42, contrast: 0.52 });
+  const bodyPlates = makePlateMaps(2048, 0x3e1e75, 18, 0.80, { a: [0x56, 0x28, 0x1d], b: [0x8a, 0x48, 0x36], crev: [0x19, 0x0a, 0x08], hi: [1.25, 0.72, 0.46], rough: 0.06, wrinkle: 0.32, contrast: 0.48 });
+  const headPlates = makePlateMaps(2048, 0x3e1ea5, 26, 0.88, { a: [0x58, 0x2a, 0x1e], b: [0x8c, 0x4a, 0x38], crev: [0x1c, 0x0b, 0x09], hi: [1.25, 0.74, 0.48], rough: 0.06, wrinkle: 0.42, contrast: 0.52 });
   const membraneMap = makeCanvasTexture(2048, drawMembrane, 1, 1);
   const membraneBump = makeCanvasTexture(2048, drawMembraneBump, 1, 1);
   const damageMap = makeCanvasTexture(1536, drawDamage, 1, 1);
@@ -525,7 +538,7 @@ export function createDragon(THREE, options = {}) {
     return mat;
   }
   const matScale = burnished(new THREE.MeshPhysicalMaterial({
-    color: new THREE.Color(0.86, 0.34, 0.46),
+    color: new THREE.Color(0.90, 0.78, 0.74),
     map: bodyPlates.map,
     bumpMap: bodyPlates.bump,
     bumpScale: 0.26,
@@ -535,7 +548,7 @@ export function createDragon(THREE, options = {}) {
   }));
   // ventral / minor armor: copper, a lighter cut of the SAME plates
   const matScaleCopper = new THREE.MeshStandardMaterial({
-    color: new THREE.Color(1.55, 4.3, 2.8),
+    color: new THREE.Color(1.70, 2.7, 2.3),
     map: bodyPlates.map,
     bumpMap: bodyPlates.bump,
     bumpScale: 0.22,
@@ -554,7 +567,7 @@ export function createDragon(THREE, options = {}) {
     metalness: 0.35,
   });
   const matScaleHead = burnished(new THREE.MeshPhysicalMaterial({
-    color: new THREE.Color(0.86, 0.36, 0.48),
+    color: new THREE.Color(0.90, 0.80, 0.76),
     map: headPlates.map,
     bumpMap: headPlates.bump,
     bumpScale: 0.20,
@@ -592,7 +605,7 @@ export function createDragon(THREE, options = {}) {
     alphaMap: damageMap || null,
     alphaTest: damageMap ? 0.5 : 0,
     sheen: 0.45,
-    sheenColor: new THREE.Color(0xffa890),
+    sheenColor: new THREE.Color(0xd88a5c),
     sheenRoughness: 0.42,
     // thin skin never goes black in its own shadow
     emissive: 0xffffff,
@@ -700,7 +713,7 @@ export function createDragon(THREE, options = {}) {
     side: THREE.BackSide,
   });
   // the propatagial tendon: skin drawn tight over a cord
-  const matTendon = new THREE.MeshStandardMaterial({ color: 0x7c2420, roughness: 0.66, metalness: 0.04 });
+  const matTendon = new THREE.MeshStandardMaterial({ color: 0x5e261a, roughness: 0.66, metalness: 0.04 });
   // V4 — keratin claw-sheath collars (glossy dark keratin)
   const matKeratin = new THREE.MeshPhysicalMaterial({
     color: 0x3c140e,
@@ -736,7 +749,7 @@ export function createDragon(THREE, options = {}) {
   });
   // thickened hem along the scalloped wing borders (torn with the membrane)
   const matWingEdge = new THREE.MeshStandardMaterial({
-    color: 0x5a1a18,
+    color: 0x421710,
     roughness: 0.62,
     metalness: 0.05,
     side: THREE.DoubleSide,
@@ -1635,15 +1648,15 @@ export function createDragon(THREE, options = {}) {
     const geo = sculptedLoft(denseRings(bodyRings, 0.185), 76, true, false, 1, 3); // open inside the skull: the gullet runs through
     applyStamps(geo, bodyStamps);
     craggyDisplace(geo, 0.046, 1.30, 0.8);
-    // countershading: wine-dark along the spine, scarlet flanks, copper-rose belly.
+    // countershading: near-black along the spine, rust-red flanks, copper belly.
     // MARKINGS: broken dark streaks slanting down the flanks, and copper flecks
     // where the scarlet has worn
     const pos = geo.attributes.position;
     const col = new Float32Array(pos.count * 3);
     const back = new THREE.Color(0.40, 0.42, 0.46);
     const flank = new THREE.Color(1.0, 1.0, 1.0);
-    const belly = new THREE.Color(1.75, 8.6, 4.9);
-    const fleck = new THREE.Color(1.8, 7.5, 3.6);
+    const belly = new THREE.Color(1.60, 3.4, 2.7);
+    const fleck = new THREE.Color(2.3, 5.4, 3.0);
     const tmp = new THREE.Color();
     for (let v = 0; v < pos.count; v++) {
       const x = pos.getX(v);
@@ -1661,7 +1674,7 @@ export function createDragon(THREE, options = {}) {
       const streak = 1 - THREE.MathUtils.smoothstep(f1, 0.04, 0.16);
       const worn = 1 - THREE.MathUtils.smoothstep(f2, 0.02, 0.10);
       const zone = THREE.MathUtils.smoothstep(h, -0.55, 0.0) * (1 - THREE.MathUtils.smoothstep(h, 0.60, 1.10));
-      tmp.multiplyScalar(1 - 0.48 * streak * zone).lerp(fleck, 0.26 * worn * zone * (1 - streak));
+      tmp.multiplyScalar(1 - 0.62 * streak * zone).lerp(fleck, 0.46 * worn * zone * (1 - streak));
       col[v * 3] = tmp.r;
       col[v * 3 + 1] = tmp.g;
       col[v * 3 + 2] = tmp.b;
@@ -1954,9 +1967,9 @@ export function createDragon(THREE, options = {}) {
   }
 
   // crown bone: wine-dark at the root, copper, then pale worn bone at the tip: growth rings + carved longitudinal flutes
-  const _hornA = new THREE.Color(0x35100c);
-  const _hornB = new THREE.Color(0x8c4a2a);
-  const _hornC = new THREE.Color(0xf0dcb8);
+  const _hornA = new THREE.Color(0x21130f);
+  const _hornB = new THREE.Color(0x664837);
+  const _hornC = new THREE.Color(0xcfc3ae);
   function hornColor(t, col) {
     col.copy(_hornA).lerp(_hornB, THREE.MathUtils.smoothstep(t, 0.02, 0.45));
     col.lerp(_hornC, THREE.MathUtils.smoothstep(t, 0.40, 1.0) * 0.85);
@@ -2056,7 +2069,8 @@ export function createDragon(THREE, options = {}) {
     jaw.name = 'jaw';
     jawPivot.add(jaw);
   }
-  // The crown closes under the head: two long spikes at each jaw hinge. A fringe of
+  // The crown closes under the head: one long spike out of each jaw hinge and one
+  // great tusk-like horn that hangs below it. A fringe of
   // small thorns follows the lower lip and one barb hangs from each side of the chin
   {
     const spikeAt = (L, r, back, down, s) => {
@@ -2066,8 +2080,8 @@ export function createDragon(THREE, options = {}) {
     for (const s of [-1, 1]) {
       stampedSurface(jawRings, jawStamps, 0.10, HALF_PI - s * 1.66, _hp, _hn);
       spikeAt(1.75, 0.200, 0.42, 0.12, s);
-      stampedSurface(jawRings, jawStamps, 0.34, HALF_PI - s * 2.10, _hp, _hn);
-      spikeAt(1.15, 0.150, 0.55, 0.05, s);
+      stampedSurface(jawRings, jawStamps, 0.34, HALF_PI - s * 2.16, _hp, _hn);
+      spikeAt(1.65, 0.230, 0.70, 0.36, s);
       for (let k = 0; k < 15; k++) {
         stampedSurface(jawRings, jawStamps, 0.72 + k * 0.195, HALF_PI - s * (1.62 + 0.10 * (k % 2)), _hp, _hn);
         const L = (0.24 - 0.006 * k) * (0.75 + 0.50 * hash01(k * 3.7 + s));
@@ -2084,7 +2098,7 @@ export function createDragon(THREE, options = {}) {
   // SCALES OF THE HEAD: a coat of small swept-back scales over skull, brow and jaw. On the muzzle
   // they are low grains; toward the cheek, the horns and the edge of the jaw they grow into spikes.
   // ------------------------------------------------------------------
-  const SCALE_TIP = [0.66, 0.17, 0.08];
+  const SCALE_TIP = [0.42, 0.17, 0.09];
   const BACKWARD = new THREE.Vector3(0, 0.10, -1).normalize();
   function spikeScales(parent, list, name) {
     const positions = [];
@@ -3371,9 +3385,9 @@ export function createDragon(THREE, options = {}) {
     const positions = [];
     const colors = [];
     const indices = [];
-    const cEdge = new THREE.Color(0x2a0a09);
-    const cBody = new THREE.Color(0x741a1a);
-    const cKeel = new THREE.Color(0xd0804e);
+    const cEdge = new THREE.Color(0x1e0a07);
+    const cBody = new THREE.Color(0x5e2418);
+    const cKeel = new THREE.Color(0xa8683e);
     for (let i = 0; i < rings.length; i++) {
       const rg = rings[i];
       for (let j = 0; j < RAD; j++) {
@@ -3539,9 +3553,9 @@ export function createDragon(THREE, options = {}) {
     const RAD = 5;
     const BASE_R = 0.19;            // base radius as a fraction of height
     const ts = [0, 0.30, 0.60, 0.85];
-    const cBase = new THREE.Color(0x360f0c);
-    const cMid = new THREE.Color(0x7e2a20);
-    const cTip = new THREE.Color(0xe8b88a);
+    const cBase = new THREE.Color(0x24100c);
+    const cMid = new THREE.Color(0x6e3a28);
+    const cTip = new THREE.Color(0xcdb592);
     const tmp = new THREE.Color();
     const positions = [];
     const colors = [];
@@ -3633,12 +3647,24 @@ export function createDragon(THREE, options = {}) {
     tintTo(0.78, 0.81, 0.86);
     // 3. neck: a single row of fine spines on the crest of each tendon cord
     for (const s of [-1, 1]) {
-      for (let k = 0; k < 24; k++) {
-        const z = 5.6 + ((k + rnd() * 0.5) / 24) * (HEAD_Z - 6.8);
+      for (let k = 0; k < 14; k++) {
+        const z = 5.6 + ((k + rnd() * 0.5) / 14) * (HEAD_Z - 6.8);
         bodySurface(z, angAt(s, 1.18 + (rnd() - 0.5) * 0.08), P, N);
         addThorn(SPINE, P, N, 0.17 + 0.09 * rnd(), 0.98);
       }
     }
+    tintTo(1, 1, 1);
+    // THE NECK SPIKES: stout pale cones in two ranks per side, from the crown to the withers
+    for (const s of [-1, 1]) {
+      for (const [delta, n, h0] of [[0.52, 12, 1.05], [1.00, 13, 0.92]]) {
+        for (let k = 0; k < n; k++) {
+          const z = HEAD_Z - 0.7 - (k + (delta > 0.8 ? 0.5 : 0)) * 0.78;
+          bodySurface(z, angAt(s, delta + (rnd() - 0.5) * 0.08), P, N);
+          addThorn(SPINE, P, N, h0 * (1 - 0.035 * k) * (0.82 + 0.36 * rnd()), 0.55, null, 1.25, 1.35);
+        }
+      }
+    }
+    tintTo(1.12, 1.16, 1.20);
     // 4. shoulders: short scutes swept back and down over the muscle
     for (const s of [-1, 1]) {
       for (let k = 0; k < 10; k++) {

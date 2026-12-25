@@ -374,23 +374,23 @@ export function createDragon(THREE, options = {}) {
   function drawMembrane(ctx, w) {
     const h = w;
     const grad = ctx.createLinearGradient(0, h, 0, 0); // wrist (bottom) -> hem (top)
-    grad.addColorStop(0, '#2c2018');
-    grad.addColorStop(0.45, '#614b39');
-    grad.addColorStop(0.85, '#503d2e');
-    grad.addColorStop(1, '#261b14');
+    grad.addColorStop(0, '#201914');
+    grad.addColorStop(0.45, '#4b3d32');
+    grad.addColorStop(0.85, '#40332a');
+    grad.addColorStop(1, '#1c1511');
     ctx.fillStyle = grad;
     ctx.fillRect(0, 0, w, h);
-    leatherGrain(ctx, w, h, 'rgba(20,13,8,0.16)', 'rgba(176,148,112,0.10)', 5200);
+    leatherGrain(ctx, w, h, 'rgba(17,11,7,0.16)', 'rgba(150,126,97,0.10)', 5200);
     membraneVessels(w, h, {
       fold: (pts, s) => {
-        strokePath(ctx, pts, `rgba(18,11,7,${0.20 * s})`, 20, 26);
-        strokePath(ctx, pts, `rgba(14,8,5,${0.46 * s})`, 4, 6);
-        strokePath(ctx, pts, `rgba(168,140,106,${0.22 * s})`, 3, 4, 6, 0);
+        strokePath(ctx, pts, `rgba(15,9,6,${0.20 * s})`, 20, 26);
+        strokePath(ctx, pts, `rgba(12,7,4,${0.46 * s})`, 4, 6);
+        strokePath(ctx, pts, `rgba(143,119,92,${0.22 * s})`, 3, 4, 6, 0);
       },
       vessel: (pts, width, depth) => {
-        if (depth > 0) strokePath(ctx, pts, 'rgba(26,14,9,0.28)', width * 2.3, width * 0.9);
-        strokePath(ctx, pts, depth > 1 ? 'rgba(34,17,11,0.60)' : 'rgba(42,22,14,0.42)', width, width * 0.28);
-        if (depth > 1) strokePath(ctx, pts, 'rgba(150,104,74,0.30)', width * 0.34, 0.8, -width * 0.14, 0);
+        if (depth > 0) strokePath(ctx, pts, 'rgba(22,12,8,0.28)', width * 2.3, width * 0.9);
+        strokePath(ctx, pts, depth > 1 ? 'rgba(29,14,10,0.60)' : 'rgba(36,19,12,0.42)', width, width * 0.28);
+        if (depth > 1) strokePath(ctx, pts, 'rgba(128,88,64,0.30)', width * 0.34, 0.8, -width * 0.14, 0);
       },
     });
     // dirt: clouds of dried clay and soot, splashes along the hem
@@ -411,12 +411,12 @@ export function createDragon(THREE, options = {}) {
     }
     // tough sooty skin where the membrane grips the finger bones
     const edge = ctx.createLinearGradient(0, 0, w, 0);
-    edge.addColorStop(0, 'rgba(20,14,10,0.85)');
-    edge.addColorStop(0.035, 'rgba(20,14,10,0.42)');
-    edge.addColorStop(0.13, 'rgba(20,14,10,0)');
-    edge.addColorStop(0.87, 'rgba(20,14,10,0)');
-    edge.addColorStop(0.965, 'rgba(20,14,10,0.42)');
-    edge.addColorStop(1, 'rgba(20,14,10,0.85)');
+    edge.addColorStop(0, 'rgba(17,12,9,0.85)');
+    edge.addColorStop(0.035, 'rgba(17,12,9,0.42)');
+    edge.addColorStop(0.13, 'rgba(17,12,9,0)');
+    edge.addColorStop(0.87, 'rgba(17,12,9,0)');
+    edge.addColorStop(0.965, 'rgba(17,12,9,0.42)');
+    edge.addColorStop(1, 'rgba(17,12,9,0.85)');
     ctx.fillStyle = edge;
     ctx.fillRect(0, 0, w, h);
   }
@@ -1615,9 +1615,9 @@ export function createDragon(THREE, options = {}) {
   // THE CRUST. Charcoal and dried mud; where it has flaked off, pale raw skin shows.
   // Multiplies the neutral plate texture. `mudden` 0..1 = how brown the crust is.
   // ------------------------------------------------------------------
-  const CHAR = new THREE.Color(0.33, 0.335, 0.36);
-  const MUD = new THREE.Color(1.12, 0.86, 0.64);
-  const RAW = new THREE.Color(3.5, 2.65, 2.30);
+  const CHAR = new THREE.Color(0.27, 0.275, 0.295);
+  const MUD = new THREE.Color(0.68, 0.57, 0.48);
+  const RAW = new THREE.Color(2.55, 2.00, 1.76);
   function crust(x, y, z, scale, mudden, raw, out) {
     const a = x * scale;
     const b = y * scale;
@@ -2666,12 +2666,12 @@ export function createDragon(THREE, options = {}) {
       }
       { // the bone runs on past the sail: a bare, crooked tip, bent from an old break
         const out = link[2].clone().normalize();
-        const L = [2.0, 2.3, 2.5, 2.1][f] * (0.85 + 0.3 * hash01(f * 3.1 + side * 5));
+        const L = [2.3, 3.5, 3.8, 3.2][f] * (0.85 + 0.3 * hash01(f * 3.1 + side * 5));
         const back = new THREE.Vector3(0, 0.35, -1).addScaledVector(out, out.z).normalize();
-        const bend = back.multiplyScalar(f ? 0.10 : 0.62).add(new THREE.Vector3(0, 0.42 * (0.6 + 0.8 * hash01(f * 7.7 + side)), 0));
+        const bend = back.multiplyScalar(f ? 0.14 : 0.74).add(new THREE.Vector3(0, 0.62 * (0.6 + 0.8 * hash01(f * 7.7 + side)), 0));
         const at = (k, q) => link[2].clone().addScaledVector(out, L * k).addScaledVector(bend, L * q);
-        hinges[2].add(alignToBone(new THREE.Mesh(tubeAlongCurve([at(-0.25, 0), at(0.02, 0), at(0.40, 0.10), at(0.70, 0.42), at(0.86, 0.92)],
-          (t) => 0.085 * Math.pow(1 - t, 0.6) * (1 + 0.5 * bump(t, 0.45, 0.10)) + 0.014, 22, 8, null, true, true), matFinger), link[2]));
+        hinges[2].add(alignToBone(new THREE.Mesh(tubeAlongCurve([at(-0.25, 0), at(0.02, 0), at(0.36, 0.12), at(0.62, 0.44), at(0.74, 0.98)],
+          (t) => 0.110 * Math.pow(1 - t, 0.6) * (1 + 0.5 * bump(t, 0.45, 0.10)) + 0.014, 22, 8, null, true, true), matFinger), link[2]));
       }
       const d = J[3].clone().normalize();
       const flat = Math.hypot(d.x, d.z);
@@ -3298,9 +3298,9 @@ export function createDragon(THREE, options = {}) {
     const positions = [];
     const colors = [];
     const indices = [];
-    const cEdge = new THREE.Color(0x100f0e);
-    const cBody = new THREE.Color(0x3b3631);
-    const cKeel = new THREE.Color(0x7d7162);
+    const cEdge = new THREE.Color(0x0c0b0b);
+    const cBody = new THREE.Color(0x2b2826);
+    const cKeel = new THREE.Color(0x5e564d);
     for (let i = 0; i < rings.length; i++) {
       const rg = rings[i];
       for (let j = 0; j < RAD; j++) {
@@ -3456,9 +3456,9 @@ export function createDragon(THREE, options = {}) {
     const RAD = 5;
     const BASE_R = 0.19;            // base radius as a fraction of height
     const ts = [0, 0.30, 0.60, 0.85];
-    const cBase = new THREE.Color(0x1a1410);
-    const cMid = new THREE.Color(0x4d3e31);
-    const cTip = new THREE.Color(0x9c8769);
+    const cBase = new THREE.Color(0x14100d);
+    const cMid = new THREE.Color(0x3a3029);
+    const cTip = new THREE.Color(0x887660);
     const tmp = new THREE.Color();
     const positions = [];
     const colors = [];

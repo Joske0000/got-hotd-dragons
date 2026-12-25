@@ -27,7 +27,8 @@
  *      that plants the wing-knuckles on the ground.
  *   3. SKULL after the Dragonmont scene: long, low, blunt-nosed jaws, creased
  *      weathered skin, sweeping brow ridges, a crest of nodules down the snout,
- *      amber teeth, jagged jaw spikes and a bony beard.
+ *      amber teeth, jagged jaw spikes and a long bony beard that runs on down
+ *      the throat; loose folds along the neck, a brush of bristles at the tail tip.
  *   4. FURNACE: before he breathes fire, light climbs his throat — through the
  *      cracks between the scales, the gular skin and the stretched cheeks.
  *   5. HIDE: burnished bronze plates, dark umber back, tarnished-gold belly;
@@ -524,8 +525,8 @@ export function createDragon(THREE, options = {}) {
     ctx.restore();
   }
 
-  const bodyPlates = makePlateMaps(2048, 0x0b7a52, 16, 0.88, { a: [0x5c, 0x3e, 0x25], b: [0x8c, 0x64, 0x39], crev: [0x20, 0x14, 0x0c], hi: [1.35, 1.0, 0.58], rough: 0.04, wrinkle: 0.60, contrast: 0.62 });
-  const headPlates = makePlateMaps(2048, 0x0be59f, 30, 0.98, { a: [0x5e, 0x41, 0x28], b: [0x86, 0x60, 0x3a], crev: [0x26, 0x18, 0x0f], hi: [0.80, 0.60, 0.36], rough: 0.08, wrinkle: 1.0, contrast: 0.40 });
+  const bodyPlates = makePlateMaps(2048, 0x0b7a52, 16, 0.88, { a: [0x54, 0x40, 0x2e], b: [0x80, 0x64, 0x4a], crev: [0x1d, 0x14, 0x0e], hi: [1.35, 1.0, 0.58], rough: 0.04, wrinkle: 0.60, contrast: 0.62 });
+  const headPlates = makePlateMaps(2048, 0x0be59f, 30, 0.98, { a: [0x56, 0x43, 0x2f], b: [0x7e, 0x62, 0x49], crev: [0x23, 0x18, 0x10], hi: [0.80, 0.60, 0.36], rough: 0.08, wrinkle: 1.0, contrast: 0.40 });
   const membraneMap = makeCanvasTexture(2048, drawMembrane, 1, 1);
   const membraneBump = makeCanvasTexture(2048, drawMembraneBump, 1, 1);
   const damageMap = makeCanvasTexture(1536, drawDamage, 1, 1);
@@ -1629,6 +1630,14 @@ export function createDragon(THREE, options = {}) {
     { a: [1.82, 7.15, -1.3], r: 1.38, amp: -0.20 },                       // tucked flank hollow
     { a: [1.48, 10.05, 4.9], b: [1.15, 10.10, 7.6], r: 1.00, amp: 0.20 }, // trapezius into the neck
   ];
+  // loose old hide: heavy folds that hang along the neck and sag toward the chest
+  for (const [y0, y1, r, amp] of [[0.62, 0.40, 0.30, -0.15], [0.30, 0.02, 0.24, 0.12], [0.02, -0.34, 0.28, -0.16], [-0.34, -0.72, 0.26, 0.15], [-0.64, -1.00, 0.24, -0.14]]) {
+    const at = (z, y) => {
+      const q = ringAtZ(bodyRings, z);
+      return [q.rx * Math.sqrt(Math.max(0.08, 1 - y * y)), q.cy + q.ry * y, z];
+    };
+    bodyStamps.push({ a: at(14.6, y0), b: at(10.0, 0.5 * (y0 + y1)), r, amp }, { a: at(10.0, 0.5 * (y0 + y1)), b: at(5.6, y1), r: 1.3 * r, amp: 1.2 * amp });
+  }
   for (let i = 0; i < 8; i++) { // ribcage relief
     const z = 2.3 - i * 0.56;
     bodyStamps.push({ a: [2.48, 8.95, z + 0.15], b: [1.85, 6.80, z - 0.35], r: 0.27, amp: 0.090 });
@@ -2169,13 +2178,13 @@ export function createDragon(THREE, options = {}) {
         const L = 0.52 * (0.75 + 0.5 * rnd());
         spikeAt(cranium, L, 0.050 + 0.11 * L, 0.95, 0.12, s);
       }
-      for (let row = 0; row < 3; row++) {        // beard: ranks of blades below the chin
+      for (let row = 0; row < 3; row++) {        // beard: ranks of long blades hang from chin to throat
         const n = [7, 6, 5][row];
         for (let k = 0; k < n; k++) {
-          const z = 3.40 - (k + (row % 2) * 0.5) * 0.29;
+          const z = 3.30 - (k + (row % 2) * 0.5) * 0.42;
           stampedSurface(jawRings, jawStamps, z, -HALF_PI + s * (0.16 + 0.34 * row + 0.08 * rnd()), _hp, _hn);
-          const L = [0.66, 0.60, 0.44][row] * (1 - 0.085 * k) * (0.72 + 0.5 * rnd());
-          spikeAt(jawPivot, L, 0.045 + 0.13 * L, 0.72, 0.42, s);
+          const L = [0.92, 1.05, 0.95][row] * (1 - 0.060 * k) * (0.72 + 0.5 * rnd());
+          spikeAt(jawPivot, L, 0.045 + 0.105 * L, 0.55, 0.72, s);
         }
       }
     }
@@ -2185,7 +2194,7 @@ export function createDragon(THREE, options = {}) {
   // SCALES OF THE HEAD: a coat of small swept-back scales over skull, brow and jaw. On the muzzle
   // they are low grains; toward the cheek, the horns and the edge of the jaw they grow into spikes.
   // ------------------------------------------------------------------
-  const SCALE_TIP = [0.60, 0.33, 0.14];
+  const SCALE_TIP = [0.46, 0.29, 0.15];
   const BACKWARD = new THREE.Vector3(0, 0.10, -1).normalize();
   function spikeScales(parent, list, name) {
     const positions = [];
@@ -3714,11 +3723,22 @@ export function createDragon(THREE, options = {}) {
     // 3. neck: lateral spines riding the crests of both tendon cords
     for (const s of [-1, 1]) {
       for (const delta of [1.12, 1.46, 1.74]) {
-        for (let k = 0; k < 30; k++) {
-          const z = 5.0 + ((k + rnd() * 0.8) / 30) * (HEAD_Z - 6.2);
+        for (let k = 0; k < 20; k++) {
+          const z = 5.0 + ((k + rnd() * 0.8) / 20) * (HEAD_Z - 6.2);
           bodySurface(z, angAt(s, delta + (rnd() - 0.5) * 0.10), P, N);
           addThorn(SPINE, P, N, (0.17 + 0.20 * rnd()) * (delta > 1.3 && delta < 1.6 ? 0.75 : 1.1), 0.95);
         }
+      }
+    }
+    // the beard runs on down the throat, and the tail ends in a brush of bristles
+    for (const s of [-1, 1]) {
+      for (let k = 0; k < 16; k++) {
+        bodySurface(HEAD_Z - 0.5 - k * 0.30, angAt(s, 2.44 + 0.34 * (k % 3) / 2), P, N);
+        addThorn(SPINE, P, N, (0.98 - 0.040 * k) * (0.75 + 0.5 * rnd()), 0.58, DOWNBACK, 0.75, 0.75);
+      }
+      for (let k = 0; k < 13; k++) {
+        bodySurface(-21.4 - k * 0.19, angAt(s, 0.25 + 2.5 * rnd()), P, N);
+        addThorn(SPINE, P, N, (0.55 + 0.50 * Math.sin(Math.PI * Math.min(1, k / 9))) * (0.7 + 0.4 * rnd()), 0.74, null, 0.55, 0.55);
       }
     }
     tintTo(0.86, 0.84, 0.80);

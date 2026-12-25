@@ -23,10 +23,10 @@
  *   1. BUILD: the graceful one of the pair. Shallower chest, drawn-up waist, a
  *      longer swan neck of seven joints, slimmer legs.
  *   2. SKULL: sleek and plated. A tapering snout with a smooth shield down the
- *      nose, no beard, one short even row of scutes along the jaw, two great
- *      horns that sweep back and hook downward at the tips.
- *   3. HIDE: iridescent silver plates over slate skin, a slate back, a pearl
- *      belly, twin ridges of dark scutes from the nape to the tail.
+ *      nose, two great horns that open in a wide V, a rank of spikes hanging
+ *      from the jawbone and on down the throat.
+ *   3. HIDE: dark steel and tarnished silver, near-black along the spine, a warm
+ *      gray belly, twin ridges of dark scutes from the nape to the tail.
  *   4. SAILS: broad, unscarred and paler than the bones that carry them. Sun
  *      behind them shines through (see TRANSLUCENCY); dark serrated fingers.
  *   5. MANNER: docile and curious. At rest she tilts her head and looks around.
@@ -43,9 +43,9 @@ const SILVERWING_META = {
   skull_length_m: 6.0,
   wingbeatHz: 0.46,
   colors: {
-    primary: 0xb4bcc4,   // Iridescent Pale Silver-Gray
-    accent: 0xd8dfe6,    // Cool Pewter & Frosted Pearl
-    membrane: 0x9ea7b0,  // Translucent Pale Silver-White
+    primary: 0x676e76,   // Dark Steel & Tarnished Silver
+    accent: 0xaab2ba,    // Cool Pewter
+    membrane: 0x82878c,  // Weathered Silver-Gray Leather
     eye: 0xd4c68e,       // Bright Pale Silver-Amber
     fire: 0xffb347,      // White-gold core, bright orange edges
     tooth: 0xd9d2bd,     // clean ivory
@@ -374,33 +374,33 @@ export function createDragon(THREE, options = {}) {
   function drawMembrane(ctx, w) {
     const h = w;
     const grad = ctx.createLinearGradient(0, h, 0, 0); // wrist (bottom) -> hem (top)
-    grad.addColorStop(0, '#6d7883');
-    grad.addColorStop(0.45, '#b3bdc6');
-    grad.addColorStop(0.85, '#a9b3bd');
-    grad.addColorStop(1, '#6a747f');
+    grad.addColorStop(0, '#454a50');
+    grad.addColorStop(0.45, '#888d91');
+    grad.addColorStop(0.85, '#7a7f84');
+    grad.addColorStop(1, '#3d4147');
     ctx.fillStyle = grad;
     ctx.fillRect(0, 0, w, h);
-    leatherGrain(ctx, w, h, 'rgba(74,86,98,0.10)', 'rgba(238,244,250,0.085)', 5200);
+    leatherGrain(ctx, w, h, 'rgba(60,69,76,0.10)', 'rgba(194,195,194,0.085)', 5200);
     membraneVessels(w, h, {
       fold: (pts, s) => {
-        strokePath(ctx, pts, `rgba(70,82,96,${0.13 * s})`, 20, 26);
-        strokePath(ctx, pts, `rgba(66,78,92,${0.34 * s})`, 4, 6);
-        strokePath(ctx, pts, `rgba(244,248,252,${0.30 * s})`, 3, 4, 6, 0);
+        strokePath(ctx, pts, `rgba(57,66,74,${0.13 * s})`, 20, 26);
+        strokePath(ctx, pts, `rgba(54,62,71,${0.34 * s})`, 4, 6);
+        strokePath(ctx, pts, `rgba(199,198,196,${0.30 * s})`, 3, 4, 6, 0);
       },
       vessel: (pts, width, depth) => {
-        if (depth > 0) strokePath(ctx, pts, 'rgba(96,100,116,0.15)', width * 2.3, width * 0.9);
-        strokePath(ctx, pts, depth > 1 ? 'rgba(108,104,120,0.30)' : 'rgba(112,112,126,0.22)', width, width * 0.28);
-        if (depth > 1) strokePath(ctx, pts, 'rgba(222,214,220,0.24)', width * 0.34, 0.8, -width * 0.14, 0);
+        if (depth > 0) strokePath(ctx, pts, 'rgba(78,80,90,0.15)', width * 2.3, width * 0.9);
+        strokePath(ctx, pts, depth > 1 ? 'rgba(88,83,93,0.30)' : 'rgba(91,90,98,0.22)', width, width * 0.28);
+        if (depth > 1) strokePath(ctx, pts, 'rgba(181,171,171,0.24)', width * 0.34, 0.8, -width * 0.14, 0);
       },
     });
     // tough slate skin where the membrane grips the finger bones
     const edge = ctx.createLinearGradient(0, 0, w, 0);
-    edge.addColorStop(0, 'rgba(52,60,70,0.85)');
-    edge.addColorStop(0.035, 'rgba(52,60,70,0.42)');
-    edge.addColorStop(0.13, 'rgba(52,60,70,0)');
-    edge.addColorStop(0.87, 'rgba(52,60,70,0)');
-    edge.addColorStop(0.965, 'rgba(52,60,70,0.42)');
-    edge.addColorStop(1, 'rgba(52,60,70,0.85)');
+    edge.addColorStop(0, 'rgba(42,48,54,0.85)');
+    edge.addColorStop(0.035, 'rgba(42,48,54,0.42)');
+    edge.addColorStop(0.13, 'rgba(42,48,54,0)');
+    edge.addColorStop(0.87, 'rgba(42,48,54,0)');
+    edge.addColorStop(0.965, 'rgba(42,48,54,0.42)');
+    edge.addColorStop(1, 'rgba(42,48,54,0.85)');
     ctx.fillStyle = edge;
     ctx.fillRect(0, 0, w, h);
   }
@@ -502,8 +502,8 @@ export function createDragon(THREE, options = {}) {
     ctx.restore();
   }
 
-  const bodyPlates = makePlateMaps(2048, 0x51f3a7, 17, 0.80, { a: [0x8c, 0x95, 0x9f], b: [0xb6, 0xbf, 0xc8], crev: [0x33, 0x39, 0x41], hi: [0.95, 1.02, 1.10], rough: 0.02, wrinkle: 0.30, contrast: 0.50 });
-  const headPlates = makePlateMaps(2048, 0x51e9d1, 28, 0.86, { a: [0x86, 0x90, 0x9a], b: [0xb8, 0xc1, 0xca], crev: [0x3a, 0x41, 0x49], hi: [0.80, 0.88, 0.96], rough: 0.02, wrinkle: 0.30, contrast: 0.45 });
+  const bodyPlates = makePlateMaps(2048, 0x51f3a7, 17, 0.80, { a: [0x52, 0x56, 0x5b], b: [0x78, 0x7d, 0x82], crev: [0x19, 0x1b, 0x1e], hi: [0.95, 1.02, 1.10], rough: 0.02, wrinkle: 0.30, contrast: 0.50 });
+  const headPlates = makePlateMaps(2048, 0x51e9d1, 28, 0.86, { a: [0x58, 0x5d, 0x62], b: [0x84, 0x8a, 0x8f], crev: [0x1e, 0x20, 0x23], hi: [0.80, 0.88, 0.96], rough: 0.02, wrinkle: 0.30, contrast: 0.45 });
   const membraneMap = makeCanvasTexture(2048, drawMembrane, 1, 1);
   const membraneBump = makeCanvasTexture(2048, drawMembraneBump, 1, 1);
   const damageMap = makeCanvasTexture(1536, drawDamage, 1, 1);
@@ -541,7 +541,7 @@ export function createDragon(THREE, options = {}) {
   }));
   // ventral / minor armor: frosted pearl, a paler cut of the SAME plates
   const matScalePearl = new THREE.MeshStandardMaterial({
-    color: new THREE.Color(1.92, 1.93, 1.95),
+    color: new THREE.Color(1.86, 1.72, 1.56),
     map: bodyPlates.map,
     bumpMap: bodyPlates.bump,
     bumpScale: 0.22,
@@ -572,7 +572,7 @@ export function createDragon(THREE, options = {}) {
     // no-canvas fallback (tests / workers): keep the silver identity
     matScale.color.setHex(SILVERWING_META.colors.primary);
     matScalePearl.color.setHex(SILVERWING_META.colors.accent);
-    matFinger.color.setHex(0x59626c);
+    matFinger.color.setHex(0x363c43);
     matScaleHead.color.setHex(SILVERWING_META.colors.primary);
   }
   // skin is never pitch black in its own shadow: a trace of bounced light keeps
@@ -622,7 +622,7 @@ export function createDragon(THREE, options = {}) {
   matMembrane.customProgramCacheKey = () => 'silverwing-membrane';
   // the nose shield: polished plate, almost bare metal
   const matShield = silverSheen(new THREE.MeshPhysicalMaterial({
-    color: 0x9fa9b3,
+    color: 0x868e96,
     vertexColors: true,
     bumpMap: headPlates.bump,
     bumpScale: 0.05,
@@ -647,7 +647,7 @@ export function createDragon(THREE, options = {}) {
     clearcoatRoughness: 0.28,
   });
   const matClaw = new THREE.MeshPhysicalMaterial({
-    color: 0x2a2f35,
+    color: 0x1c1f23,
     roughness: 0.42,
     metalness: 0.10,
     clearcoat: 0.35,
@@ -715,7 +715,7 @@ export function createDragon(THREE, options = {}) {
     side: THREE.BackSide,
   });
   // the propatagial tendon: skin drawn tight over a cord
-  const matTendon = new THREE.MeshStandardMaterial({ color: 0x7d8791, roughness: 0.62, metalness: 0.04 });
+  const matTendon = new THREE.MeshStandardMaterial({ color: 0x4c5259, roughness: 0.62, metalness: 0.04 });
   // V4 — keratin claw-sheath collars (glossy dark keratin)
   const matKeratin = new THREE.MeshPhysicalMaterial({
     color: 0x363c43,
@@ -751,7 +751,7 @@ export function createDragon(THREE, options = {}) {
   });
   // thickened hem along the scalloped wing borders (torn with the membrane)
   const matWingEdge = new THREE.MeshStandardMaterial({
-    color: 0x6a747e,
+    color: 0x3c4249,
     roughness: 0.62,
     metalness: 0.05,
     side: THREE.DoubleSide,
@@ -1650,13 +1650,13 @@ export function createDragon(THREE, options = {}) {
     const geo = sculptedLoft(denseRings(bodyRings, 0.185), 76, true, false, 1, 3); // open inside the skull: the gullet runs through
     applyStamps(geo, bodyStamps);
     craggyDisplace(geo, 0.046, 1.30, 0.8);
-    // countershading: slate along the spine, silver flanks, pearl belly, broken
+    // countershading: near-black along the spine, steel flanks, warm gray belly, broken
     // up by faint dapples
     const pos = geo.attributes.position;
     const col = new Float32Array(pos.count * 3);
     const back = new THREE.Color(0.42, 0.45, 0.50);
     const flank = new THREE.Color(1.0, 1.0, 1.0);
-    const belly = new THREE.Color(1.24, 1.25, 1.26);
+    const belly = new THREE.Color(1.42, 1.32, 1.20);
     const tmp = new THREE.Color();
     for (let v = 0; v < pos.count; v++) {
       const x = pos.getX(v);
@@ -1961,9 +1961,9 @@ export function createDragon(THREE, options = {}) {
   }
 
   // slate horns with pewter tips: growth rings + carved longitudinal flutes
-  const _hornA = new THREE.Color(0x2b3138);
-  const _hornB = new THREE.Color(0x5b656f);
-  const _hornC = new THREE.Color(0xb9c3cc);
+  const _hornA = new THREE.Color(0x1c2024);
+  const _hornB = new THREE.Color(0x3f464d);
+  const _hornC = new THREE.Color(0x858e96);
   function hornColor(t, col) {
     col.copy(_hornA).lerp(_hornB, THREE.MathUtils.smoothstep(t, 0.02, 0.45));
     col.lerp(_hornC, THREE.MathUtils.smoothstep(t, 0.40, 1.0) * 0.85);
@@ -2002,8 +2002,9 @@ export function createDragon(THREE, options = {}) {
   const _hn = new THREE.Vector3();
   for (const s of [-1, 1]) {
     const V = (x, y, z) => new THREE.Vector3(s * x, y, z);
-    // the great pair: up, back over the neck, hooking downward at the tips
-    H([V(0.52, 0.60, 0.42), V(0.80, 1.22, -0.28), V(1.08, 1.70, -1.24), V(1.30, 1.82, -2.34), V(1.42, 1.48, -3.34), V(1.42, 0.86, -3.94)], 0.40, 76, 20, 20);
+    // the great pair: a wide V seen from the front, rising out of the brow line
+    // and hooking back at the tips
+    H([V(0.56, 0.58, 0.46), V(1.00, 1.00, -0.24), V(1.50, 1.44, -1.02), V(1.98, 1.92, -1.76), V(2.30, 2.20, -2.44), V(2.42, 2.14, -3.02)], 0.42, 76, 20, 20);
     // a slim second pair below it runs parallel, then two short cheek horns
     H([V(0.88, 0.40, 0.26), V(1.28, 0.62, -0.44), V(1.56, 0.66, -1.22), V(1.68, 0.44, -1.96), V(1.66, 0.12, -2.44)], 0.23, 46, 14, 12);
     H([V(0.94, 0.04, 0.16), V(1.28, 0.02, -0.38), V(1.46, -0.10, -0.92), V(1.50, -0.30, -1.32)], 0.16, 30, 12, 9);
@@ -2014,6 +2015,12 @@ export function createDragon(THREE, options = {}) {
       const at = (o, b) => p.clone().add(new THREE.Vector3(s * 0.30 * o * L, 0.80 * o * L, -b * L));
       H([at(-0.30, 0), at(0.55, 0.35), at(0.90, 1.15)], 0.040 + 0.20 * L, 14, 10, 5);
     }
+  }
+  // a low knot of horn between the great pair
+  for (let k = 0; k < 4; k++) {
+    skullSurface(0.62 - k * 0.30, HALF_PI, _hp, _hn);
+    const L = 0.22 + 0.13 * k;
+    H([_hp.clone().add(new THREE.Vector3(0, -0.08, 0.05)), _hp.clone().add(new THREE.Vector3(0, 0.62 * L, -0.25 * L)), _hp.clone().add(new THREE.Vector3(0, 1.0 * L, -1.0 * L))], 0.060 + 0.22 * L, 12, 9, 4);
   }
   // the nose shield: smooth overlapping scutes from the forehead to the nostrils
   {
@@ -2098,8 +2105,8 @@ export function createDragon(THREE, options = {}) {
     jaw.name = 'jaw';
     jawPivot.add(jaw);
   }
-  // A clean jaw line: one even row of short swept-back scutes, a small fan of
-  // spines behind the corner of the mouth, and nothing under the chin
+  // The jaw line: one even row of short swept-back scutes, a small fan of spines
+  // behind the corner of the mouth, and a rank of spikes that hangs from the jawbone
   {
     const spikeAt = (parent, L, r, back, down, s) => {
       const at = (o, b) => _hp.clone().addScaledVector(_hn, o * L).add(new THREE.Vector3(s * 0.05 * b * L, -down * b * L, -back * b * L));
@@ -2110,6 +2117,11 @@ export function createDragon(THREE, options = {}) {
         stampedSurface(jawRings, jawStamps, 0.04 + k * 0.33, HALF_PI - s * 1.92, _hp, _hn);
         const L = 0.44 * (1 - 0.095 * k);
         spikeAt(jawPivot, L, 0.040 + 0.12 * L, 0.95, 0.14, s);
+      }
+      for (let k = 0; k < 9; k++) {
+        stampedSurface(jawRings, jawStamps, 0.02 + k * 0.34, HALF_PI - s * (2.40 + 0.14 * (k % 2)), _hp, _hn);
+        const L = (k % 2 ? 0.52 : 0.84) * (1 - 0.070 * k);
+        spikeAt(jawPivot, L, 0.050 + 0.11 * L, 0.62, 0.62, s);
       }
       for (let k = 0; k < 4; k++) {
         skullSurface(-0.40 + (k % 2) * 0.30, HALF_PI - s * (1.36 + 0.30 * Math.floor(k / 2)), _hp, _hn);
@@ -2123,7 +2135,7 @@ export function createDragon(THREE, options = {}) {
   // SCALES OF THE HEAD: a coat of small swept-back scales over skull, brow and jaw. On the muzzle
   // they are low grains; toward the cheek, the horns and the edge of the jaw they grow into spikes.
   // ------------------------------------------------------------------
-  const SCALE_TIP = [0.52, 0.57, 0.63];
+  const SCALE_TIP = [0.34, 0.37, 0.41];
   const BACKWARD = new THREE.Vector3(0, 0.10, -1).normalize();
   function spikeScales(parent, list, name) {
     const positions = [];
@@ -3410,9 +3422,9 @@ export function createDragon(THREE, options = {}) {
     const positions = [];
     const colors = [];
     const indices = [];
-    const cEdge = new THREE.Color(0x23292f);
-    const cBody = new THREE.Color(0x77828c);
-    const cKeel = new THREE.Color(0xc6d0d9);
+    const cEdge = new THREE.Color(0x14171b);
+    const cBody = new THREE.Color(0x4b5259);
+    const cKeel = new THREE.Color(0x969fa7);
     for (let i = 0; i < rings.length; i++) {
       const rg = rings[i];
       for (let j = 0; j < RAD; j++) {
@@ -3579,9 +3591,9 @@ export function createDragon(THREE, options = {}) {
     const RAD = 5;
     const BASE_R = 0.19;            // base radius as a fraction of height
     const ts = [0, 0.30, 0.60, 0.85];
-    const cBase = new THREE.Color(0x272d34);
-    const cMid = new THREE.Color(0x66717b);
-    const cTip = new THREE.Color(0xc3cdd6);
+    const cBase = new THREE.Color(0x1a1e22);
+    const cMid = new THREE.Color(0x464d54);
+    const cTip = new THREE.Color(0x9aa3ab);
     const tmp = new THREE.Color();
     const positions = [];
     const colors = [];
@@ -3651,7 +3663,7 @@ export function createDragon(THREE, options = {}) {
         const nape = bump(z, 11.0, 5.0);
         const wither = bump(z, 2.4, 3.6);
         const tail = Math.max(0, Math.min(1, (z + 24.4) / 16));
-        const h = (0.22 + 0.46 * tail + 0.22 * nape + 0.26 * wither) * (k % 2 ? 0.84 : 1.0) * (0.95 + 0.10 * rnd());
+        const h = (0.22 + 0.46 * tail + 0.52 * nape + 0.26 * wither) * (k % 2 ? 0.84 : 1.0) * (0.95 + 0.10 * rnd());
         bodySurface(z, HALF_PI, P, N);
         addThorn(SPINE, P, N, h, 0.56, null, 0.46, 2.0);
         tintTo(0.70, 0.73, 0.78); // spinal fins: slate at the root, pewter at the tip
@@ -3679,6 +3691,14 @@ export function createDragon(THREE, options = {}) {
         addThorn(SPINE, P, N, 0.17 + 0.09 * rnd(), 0.98);
       }
     }
+    // the spikes of the jaw run on, ever shorter, down the throat
+    for (const s of [-1, 1]) {
+      for (let k = 0; k < 14; k++) {
+        bodySurface(HEAD_Z - 0.9 - k * 0.40, angAt(s, 2.42 + 0.12 * (k % 2)), P, N);
+        addThorn(SPINE, P, N, (0.62 - 0.030 * k) * (0.8 + 0.4 * rnd()), 0.66, DOWNBACK);
+      }
+    }
+    tintTo(0.78, 0.81, 0.86);
     // 4. shoulders: short scutes swept back and down over the muscle
     for (const s of [-1, 1]) {
       for (let k = 0; k < 10; k++) {

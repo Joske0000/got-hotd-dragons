@@ -509,8 +509,8 @@ export function createDragon(THREE, options = {}) {
     ctx.restore();
   }
 
-  const bodyPlates = makePlateMaps(2048, 0x0b1acd, 34, 0.90, { a: [0x54, 0x56, 0x46], b: [0x68, 0x61, 0x4e], crev: [0x2a, 0x2b, 0x22], hi: [0.40, 0.38, 0.30], rough: 0.02, even: 0.50, crease: 0.90, mossK: 0.42, moss: [0x44, 0x4e, 0x30] });
-  const headPlates = makePlateMaps(2048, 0x0a11d2, 36, 0.95, { a: [0x58, 0x59, 0x49], b: [0x70, 0x67, 0x53], crev: [0x2a, 0x2a, 0x22], hi: [0.40, 0.38, 0.30], rough: 0.04, even: 0.50, crease: 0.85, mossK: 0.32, moss: [0x44, 0x4e, 0x30] });
+  const bodyPlates = makePlateMaps(2048, 0x0b1acd, 34, 0.90, { a: [0x57, 0x57, 0x4d], b: [0x6b, 0x67, 0x59], crev: [0x2a, 0x2b, 0x25], hi: [0.40, 0.38, 0.30], rough: 0.02, even: 0.50, crease: 0.90, mossK: 0.30, moss: [0x48, 0x4e, 0x3a] });
+  const headPlates = makePlateMaps(2048, 0x0a11d2, 36, 0.95, { a: [0x5b, 0x5a, 0x50], b: [0x72, 0x6c, 0x5e], crev: [0x2a, 0x2a, 0x25], hi: [0.40, 0.38, 0.30], rough: 0.04, even: 0.50, crease: 0.85, mossK: 0.22, moss: [0x48, 0x4e, 0x3a] });
   const membraneMap = makeCanvasTexture(2048, drawMembrane, 1, 1);
   const membraneBump = makeCanvasTexture(2048, drawMembraneBump, 1, 1);
   const damageMap = makeCanvasTexture(1536, drawDamage, 1, 1);
@@ -526,7 +526,7 @@ export function createDragon(THREE, options = {}) {
   // Materials (PBR: metalness 0.16; roughness carried by roughnessMap)
   // ------------------------------------------------------------------
   const matScale = new THREE.MeshStandardMaterial({
-    color: new THREE.Color(1.30, 1.32, 1.26),
+    color: new THREE.Color(1.24, 1.24, 1.23),
     map: bodyPlates.map,
     bumpMap: bodyPlates.bump,
     bumpScale: 0.28,
@@ -546,7 +546,7 @@ export function createDragon(THREE, options = {}) {
     metalness: VHAGAR_META.metalness,
   });
   const matScaleHead = new THREE.MeshStandardMaterial({
-    color: new THREE.Color(1.18, 1.25, 1.18),
+    color: new THREE.Color(1.18, 1.21, 1.19),
     map: headPlates.map,
     bumpMap: headPlates.bump,
     bumpScale: 0.28,
