@@ -44,6 +44,8 @@
     import { createMotion } from './gait.js';
     import { createSurface } from './surface.js';
     import { createEffects } from './effects.js';
+    import { createFire } from './fire.js';
+    import { createWoodland } from './woodland.js';
     import { createGround } from './ground.js';
     import { windOf } from '../kings-landing/shared/wind.js';
     import { createAtlas } from './atlas.js';
@@ -81,6 +83,8 @@
     atmosphere.setRenderer?.(renderer);
     const effects = createEffects(THREE, scene);
     const breeze = windOf(THREE);
+    const woodland = createWoodland(THREE, scene, { effects });
+    const fire = createFire(THREE, scene, { woodland });
 
     // low, medium, high or extreme: how much detail there is. The resolution follows by itself, see adapt().
     const world = await createWorld(THREE, { scene, config, loadJson, loadModule, quality, onLoad: (region) => (region.surface = createSurface(THREE, renderer, region)) });
@@ -127,6 +131,7 @@
     let wingspan = 100;
     let stand = 10; // hips above the feet, metres
     let gait = null;
+    let mouth = null;
     const slope = { pitch: 0, roll: 0 };
     let flying = false;
 
@@ -199,7 +204,12 @@
       pivot.add(dragon.group);
       for (let i = 0; i < 90; i++) dragon.update(1 / 45, { pose: landed ? 'idle' : 'fly', motion: gait.motion });
       wingspan = meta.dimensions.wingspan_m;
+      mouth = dragon.group.getObjectByName('fireBreath') ?? null;
+      // The lamp of the dragon's own plume comes and goes with it, which would rebuild all materials each time.
+      mouth?.traverse((o) => o.isLight && (o.visible = false));
       await place(spot);
+      // Also what is hidden now, such as the plume of the dragon: otherwise the first fire would stop the picture.
+      renderer.compile(scene, camera);
 
       $('go').textContent = 'Fly';
       $('go').disabled = false;
@@ -353,6 +363,10 @@
         camera.fov += (fov - camera.fov) * (1 - Math.exp(-2.5 * dt));
       }
       camera.updateProjectionMatrix();
+      camera.updateMatrixWorld();
+      const low = state.landed || state.y - world.floor(state.x, state.z) < 60;
+      way.copy(look).applyMatrix4(camera.matrixWorldInverse);
+      breeze.windView.value.set(way.x, way.y, way.z, low && !indoors ? stand * 2.1 + 2 : 0);
     }
 
     // On the ground the body lies along the slope its hands and feet stand on.
@@ -424,6 +438,35 @@
       }
     }
 
+    // Fire goes where it does the most: at the ground ahead while that is within reach, else straight on.
+    const jaws = new THREE.Vector3();
+    const aim = new THREE.Vector3();
+    const facing = new THREE.Quaternion();
+    function breathe(dt, state, on) {
+      const { motion } = gait;
+      if (!mouth || !on) {
+        motion.nod *= Math.exp(-3 * dt);
+        return null;
+      }
+      mouth.updateWorldMatrix(true, false);
+      mouth.getWorldPosition(jaws);
+      aim.set(0, 0, 1).applyQuaternion(mouth.getWorldQuaternion(facing)).normalize();
+      const range = fire.range(wingspan);
+      const down = -Math.asin(aim.y);
+      const spot = range * 0.62;
+      const drop = jaws.y - world.floor(jaws.x + Math.sin(state.yaw) * spot, jaws.z + Math.cos(state.yaw) * spot, jaws.y);
+      const wanted = drop < range * 0.8 ? THREE.MathUtils.clamp(Math.atan2(drop, spot), -0.4, 0.9) : Math.max(-0.2, -state.pitch + 0.12);
+      motion.nod = THREE.MathUtils.clamp(motion.nod + (wanted - down) * Math.min(1, dt * 5), -0.6, 0.8);
+      // What the neck cannot do the jet does by itself.
+      const pitch = down + THREE.MathUtils.clamp(wanted - down, -0.45, 0.45);
+      const flat = Math.hypot(aim.x, aim.z) || 1;
+      const [cos, climb] = [Math.cos(pitch), Math.sin(state.pitch) * state.speed];
+      return {
+        x: jaws.x, y: jaws.y, z: jaws.z, dx: (aim.x / flat) * cos, dy: -Math.sin(pitch), dz: (aim.z / flat) * cos,
+        vx: Math.sin(state.yaw) * state.speed, vy: state.landed ? 0 : climb, vz: Math.cos(state.yaw) * state.speed, range, stand,
+      };
+    }
+
     const clock = new THREE.Clock();
     let tick = 0;
     let frames = 0;
@@ -434,6 +477,7 @@
         const input = readInput();
         const { state } = flight;
         flight.update(dt, input, world.floor, world.ceiling);
+        woodland.update(dt, state, { stand, wingspan }, world.floor);
         lean(dt, state);
         holder.position.set(state.x, state.hip, state.z);
         holder.rotation.set(-state.pitch - slope.pitch, state.yaw, state.roll + slope.roll);
@@ -441,6 +485,8 @@
         // Poses made for standing would fold the wings in mid-air, so in flight fire is only breathed.
         const pose = !state.landed ? 'fly' : input.roar ? 'roar' : input.fire && Math.abs(state.speed) < 1 ? 'attack' : 'idle';
         dragon.update(dt, { pose, fire: input.fire, motion: gait.motion });
+
+        fire.update(dt, { breath: breathe(dt, state, input.fire), floor: world.floor, focus: state, light: atmosphere.light?.() ?? 1 });
 
         const under = world.floor(state.x, state.z, state.y);
         if (state.touchdown) effects.burst({ x: state.x, y: under, z: state.z }, stand, state.touchdown, under <= 0);

@@ -1,7 +1,10 @@
 // The world map: a picture of the whole land with its names, the dragon's position, and travel by a click.
 // The same picture stays in a corner of the screen during the flight, with the dragon moving over it.
 
-const SIDE = 0.62; // width of the small map for its height
+const SIDE = 0.63; // width of the small map for its height
+// The small map shows the continent without the empty sea south of it: where its middle is and how far it reaches.
+const MIDDLE = -25200;
+const TALL = 76000;
 // Yaw 0 looks south (+z), the arrow is drawn pointing up.
 const turn = (state) => `translate(-50%, -50%) rotate(${Math.PI - state.yaw}rad)`;
 
@@ -83,8 +86,8 @@ export function createAtlas({ map, land, regions, workers, onTravel, onOpen }) {
     onOpen();
   };
   const pin = (element, x, z) => {
-    element.style.left = `${(50 + (x / land.half / SIDE) * 50).toFixed(2)}%`;
-    element.style.top = `${(50 + (z / land.half) * 50).toFixed(2)}%`;
+    element.style.left = `${(50 + (x / TALL / SIDE) * 50).toFixed(2)}%`;
+    element.style.top = `${(50 + ((z - MIDDLE) / TALL) * 50).toFixed(2)}%`;
   };
   const dot = (x, z, built) => {
     const i = document.createElement('i');
@@ -108,9 +111,10 @@ export function createAtlas({ map, land, regions, workers, onTravel, onOpen }) {
     canvas.width = canvas.height = count;
     canvas.getContext('2d').putImageData(new ImageData(pixels, count, count), 0, 0);
     const small = mini.querySelector('canvas');
-    small.width = Math.round(count * SIDE);
-    small.height = count;
-    small.getContext('2d').drawImage(canvas, (small.width - count) / 2, 0);
+    const perMetre = count / 2 / land.half;
+    small.height = Math.round(2 * TALL * perMetre);
+    small.width = Math.round(small.height * SIDE);
+    small.getContext('2d').drawImage(canvas, (small.width - count) / 2, (TALL - MIDDLE - land.half) * perMetre);
   }
 
   return {
@@ -134,7 +138,7 @@ export function createAtlas({ map, land, regions, workers, onTravel, onOpen }) {
       draw();
       // Beyond the edge of the map the arrow waits at its border.
       const edge = (v, most) => Math.max(-most, Math.min(most, v));
-      pin(here, edge(state.x, land.half * SIDE * 0.96), edge(state.z, land.half * 0.98));
+      pin(here, edge(state.x, TALL * SIDE * 0.96), MIDDLE + edge(state.z - MIDDLE, TALL * 0.98));
       here.style.transform = turn(state);
     },
   };

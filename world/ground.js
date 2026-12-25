@@ -1,10 +1,11 @@
 // Draws the shared land round the camera: ground in squares that get finer the closer they are, trees, grass, and
 // a ring of standing stones at every place that is still to be built. All numbers come from land.js by way of
-// three workers, so nothing here holds up a frame.
+// four workers, so nothing here holds up a frame.
 import { createKit, createRandom } from '../kings-landing/shared/kit.js';
 import { createTrees, createMeadow } from '../kings-landing/shared/plants.js';
 import { WIND, windOf } from '../kings-landing/shared/wind.js';
 import { createWilds } from './wilds.js';
+import { detailData, FIELDS, SIZE } from './fields.js';
 
 const RES = 48; // cells along the side of a square
 const ROOT = 28800; // metres, the largest squares
@@ -18,8 +19,8 @@ const REACH = 260; // metres from the shore up to which the sea knows its distan
 
 function createWorkers(url, start) {
   let next = 0;
-  // The first worker keeps the ground coming, the second does the long jobs, the third the grass.
-  const slots = [0, 1, 2].map(() => {
+  // The first worker keeps the ground coming, the second does the long jobs, the third the grass close by, the fourth that further away.
+  const slots = [0, 1, 2, 3].map(() => {
     const slot = { worker: null, open: new Map(), tries: 0, timer: 0 };
     const run = () => {
       const worker = (slot.worker = new Worker(url, { type: 'module' }));
@@ -67,34 +68,8 @@ function createWorkers(url, start) {
   };
 }
 
-/** Soft, seamless clouds of grey: slope in red and green, value in blue. */
-function detailMap(THREE, size = 256) {
-  const random = createRandom(97);
-  const data = new Uint8Array(size * size * 4);
-  const fields = [0, 1, 2].map(() => new Float32Array(size * size));
-  for (let w = 0; w < 110; w++) {
-    const count = 3 + 26 * random() ** 1.5;
-    const angle = random() * Math.PI * 2;
-    const [kx, kz] = [Math.round(Math.cos(angle) * count), Math.round(Math.sin(angle) * count)];
-    const k = Math.hypot(kx, kz);
-    if (!k) continue;
-    const a = k ** -1.25;
-    const phase = random() * 6.28;
-    for (let j = 0, n = 0; j < size; j++) {
-      for (let i = 0; i < size; i++, n++) {
-        const t = ((kx * i + kz * j) / size) * Math.PI * 2 + phase;
-        const c = Math.cos(t) * a;
-        fields[0][n] += c * kx;
-        fields[1][n] += c * kz;
-        fields[2][n] += Math.sin(t) * a;
-      }
-    }
-  }
-  fields.forEach((f, c) => {
-    const spread = 2.6 * Math.sqrt(f.reduce((sum, v) => sum + v * v, 0) / f.length);
-    for (let n = 0; n < f.length; n++) data[n * 4 + c] = Math.max(0, Math.min(255, 127.5 + (127.5 * f[n]) / spread));
-  });
-  const map = new THREE.DataTexture(data, size, size, THREE.RGBAFormat);
+function detailMap(THREE) {
+  const map = new THREE.DataTexture(detailData(), SIZE, SIZE, THREE.RGBAFormat);
   map.wrapS = map.wrapT = THREE.RepeatWrapping;
   map.magFilter = THREE.LinearFilter;
   map.minFilter = THREE.LinearMipmapLinearFilter;
@@ -133,6 +108,7 @@ function groundMaterial(THREE, kit, { eye, holes }) {
         varying vec3 vUp;
         varying vec4 vGrow; // snow, wood, fields, sand
         ${WIND}
+        ${FIELDS}
         vec4 landMix(vec2 p, float size, float which) {
           vec4 a = texture2D(landDetail, mat2(0.8, 0.6, -0.6, 0.8) * p / size);
           vec4 b = texture2D(landDetail, mat2(0.29, -0.957, 0.957, 0.29) * p / (size * 1.37));
@@ -152,8 +128,8 @@ function groundMaterial(THREE, kit, { eye, holes }) {
         // line up into a pattern in the distance.
         vec4 d4 = texture2D(landDetail, p / 5300.0);
         vec4 d3 = landMix(p, 730.0, d4.b);
-        vec4 d2 = mix(vec4(0.5), landMix(p + 40.0, 97.0, d3.b), 1.0 - smoothstep(700.0, 2600.0, landRange));
-        vec4 d1 = mix(vec4(0.5), landMix(p, 13.0, d3.r), 1.0 - smoothstep(90.0, 420.0, landRange));
+        vec4 d2 = mix(vec4(0.5), landMix(p + 40.0, 97.0, d3.b), 1.0 - smoothstep(1800.0, 7000.0, landRange));
+        vec4 d1 = mix(vec4(0.5), landMix(p, 13.0, d3.r), 1.0 - smoothstep(350.0, 1900.0, landRange));
         // Up close: clods, tufts and grains.
         float close = 1.0 - smoothstep(25.0, 170.0, landRange);
         vec4 d0 = close > 0.0 ? mix(vec4(0.5), landMix(p + 7.0, 2.7, d2.b), close) : vec4(0.5);
@@ -162,31 +138,29 @@ function groundMaterial(THREE, kit, { eye, holes }) {
         float mottle = d1.b * 0.22 + d2.b * 0.3 + d3.b * 0.28 + d4.b * 0.2;
         float steep = 1.0 - normalize(vUp).y;
 
-        // Fields: patches with straight edges, each with its own crop.
+        // Fields: patches with straight edges, each with its own crop; see fields.js.
+        float farmed = 0.0;
         float near = 1.0 - smoothstep(4000.0, 9000.0, landRange);
         if (vGrow.b > 0.03 && near > 0.0) {
-          vec2 q = p / 150.0 + (d4.rg - 0.5) * 1.5;
-          vec2 base = floor(q);
-          vec2 owner = base;
-          float first = 9.0, second = 9.0;
-          for (int a = -1; a <= 1; a++) for (int b = -1; b <= 1; b++) {
-            vec2 c = base + vec2(float(a), float(b));
-            vec2 o = c + 0.15 + 0.7 * landHash(c) - q;
-            float far = max(abs(o.x * 0.9 + o.y * 0.25), abs(o.y * 0.9 - o.x * 0.25));
-            if (far < first) { second = first; first = far; owner = c; } else second = min(second, far);
-          }
-          float crop = landHash(owner + 17.0).x;
+          vec3 field = fieldAt(p, texture2D(landDetail, p / 5300.0).rg);
+          float crop = fieldDice(field.yz, 2).x;
           // Rows of plants or furrows, and the lanes the carts use.
-          float turnTo = landHash(owner + 31.0).y * 3.14159;
+          float turnTo = fieldDice(field.yz, 2).y * 3.14159;
           float row = dot(p, vec2(cos(turnTo), sin(turnTo)));
-          float inside = smoothstep(0.05, 0.09, second - first);
+          float inside = smoothstep(3.6, 6.5, field.x);
           float rows = (0.5 + 0.5 * cos(row * 5.2 + (d1.b - 0.5) * 2.0)) * (1.0 - smoothstep(40.0, 190.0, landRange));
           float beds = (0.5 + 0.5 * cos(row * 0.52)) * (1.0 - smoothstep(500.0, 1700.0, landRange));
           float lane = smoothstep(0.93, 0.99, abs(fract(row / 21.0) - 0.5) * 2.0) * (1.0 - smoothstep(300.0, 1000.0, landRange));
-          vec3 tone = crop < 0.25 ? vec3(0.17, 0.21, 0.045) : crop < 0.45 ? vec3(0.25, 0.23, 0.07) : crop < 0.6 ? vec3(0.32, 0.27, 0.09) : crop < 0.72 ? vec3(0.17, 0.12, 0.065) : crop < 0.88 ? vec3(0.12, 0.19, 0.045) : vec3(0.2, 0.24, 0.08);
+          vec3 tone = cropTone(crop);
           tone *= mix(1.0, (1.0 - 0.42 * rows) * (0.9 + 0.2 * beds) * mix(1.0, 0.62, lane), inside);
-          tone *= mix(0.55, 1.0, smoothstep(0.02, 0.075, second - first));
+          // A hedge along the edge: bushes in a row, light on top, with their shadow to the north-east.
+          float bushes = 0.55 * d1.b + 0.45 * (landRange < 1400.0 ? landMix(p + 19.0, 7.3, d2.b).b : 0.5);
+          float hedge = smoothstep(3.2, 1.5, field.x + (bushes - 0.5) * 3.4);
+          float shaded = smoothstep(7.5, 3.0, fieldAt(p + vec2(-2.4, 2.4), texture2D(landDetail, p / 5300.0).rg).x) * step(landRange, 2500.0);
+          tone *= 1.0 - 0.45 * shaded * (1.0 - hedge);
+          tone = mix(tone, vec3(0.045, 0.07, 0.018) * (0.45 + 1.5 * bushes), hedge);
           diffuseColor.rgb = mix(diffuseColor.rgb, tone, vGrow.b * near * 0.8 * (1.0 - smoothstep(0.03, 0.1, steep)));
+          farmed = vGrow.b * near;
         }
         diffuseColor.rgb *= mix(vec3(0.62, 0.66, 0.6), vec3(1.4, 1.34, 1.28), mottle);
         // Growth on open land: tufts, bare spots, gusts that run over the grass, and shade between the blades.
@@ -194,6 +168,37 @@ function groundMaterial(THREE, kit, { eye, holes }) {
         diffuseColor.rgb *= mix(1.0, 0.5 + 0.55 * d0.b + 0.45 * dd.b, green * max(close, 0.001));
         diffuseColor.rgb *= 1.0 + green * (1.0 - vGrow.g) * 0.42 * (windAt(p) - 0.38) * (1.0 - smoothstep(500.0, 2500.0, landRange));
         diffuseColor.rgb *= mix(1.0, 0.7, green * (1.0 - smoothstep(30.0, 170.0, landRange)));
+        // Seen from the air open land is not a carpet: tussocks, patches of taller and drier grass, bushes.
+        float open = green * (1.0 - vGrow.g) * (1.0 - smoothstep(0.12, 0.25, steep));
+        float aloft = smoothstep(90.0, 260.0, landRange);
+        if (open > 0.02 && aloft > 0.0) {
+          float seen = 1.0 - smoothstep(1500.0, 4200.0, landRange);
+          vec4 tuft = landMix(p + 63.0, 34.0, d3.g);
+          float dryer = smoothstep(0.5, 0.78, d2.b * 0.55 + d3.b * 0.25 + tuft.b * 0.2);
+          vec3 grassy = diffuseColor.rgb * mix(vec3(0.78, 0.84, 0.72), vec3(1.42, 1.22, 0.92), dryer);
+          grassy *= 0.62 + 0.76 * mix(0.5, tuft.b, seen) * (0.55 + 0.9 * d1.b);
+          diffuseColor.rgb = mix(diffuseColor.rgb, grassy, open * aloft * (1.0 - 0.75 * farmed));
+          // Single bushes with a lit side and a shadow, until they are smaller than a point of the picture.
+          float dots = open * aloft * (1.0 - smoothstep(900.0, 2300.0, landRange)) * (1.0 - farmed);
+          if (dots > 0.02) {
+            float crowd = smoothstep(0.42, 0.75, d3.b * 0.5 + d2.r * 0.5);
+            for (int k = 0; k < 2; k++) {
+              float grid = k == 0 ? 11.0 : 19.0;
+              vec2 q = p / grid + float(k) * 0.37;
+              vec2 cell = floor(q);
+              vec2 roll = fieldDice(mod(cell, 4000.0), 5 + k);
+              if (roll.x > 0.16 + 0.5 * crowd) continue;
+              vec2 more = fieldDice(mod(cell, 4000.0), 9 + k);
+              float r = (0.09 + 0.13 * more.y) * (0.85 + 0.5 * d1.b);
+              vec2 off = q - cell - 0.28 - 0.44 * vec2(more.x, roll.y);
+              float shadow = smoothstep(r * 1.25, r * 0.6, length(off - vec2(0.8, -0.8) * r));
+              float crown = smoothstep(r, r * 0.8, length(off));
+              float lit = 0.75 + 0.55 * dot(off / r, vec2(-0.7, 0.7)) + (d1.r - 0.5) * 0.8;
+              diffuseColor.rgb *= 1.0 - 0.42 * shadow * dots;
+              diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(0.05, 0.075, 0.02), vec3(0.1, 0.1, 0.03), more.x) * lit, crown * dots);
+            }
+          }
+        }
         // Tree tops from afar: light and shade.
         diffuseColor.rgb *= mix(1.0, 0.45 + 1.1 * d2.b, vGrow.g * 0.8);
 
@@ -249,6 +254,13 @@ function groundMaterial(THREE, kit, { eye, holes }) {
         float fold = (d3.b - 0.5) * 60.0;
         vec4 strata = mix(vec4(0.5), texture2D(landDetail, vec2((p.x - p.y) / 1900.0, (vLand.y + 0.16 * p.x + fold) / 310.0)), 1.0 - 0.6 * smoothstep(3000.0, 9000.0, landRange));
         vec3 stone = mix(vec3(0.085, 0.076, 0.066), vec3(0.25, 0.225, 0.195), strata.b * 0.6 + d1.b * 0.15 + d2.b * 0.25);
+        // Dark, not green: the rock of a volcano, in thin level layers of its own colours.
+        float lava = smoothstep(0.1, 0.07, vColor.g) * smoothstep(-0.001, 0.0015, vColor.r - vColor.g);
+        if (lava > 0.0) {
+          float thin = landMix(vec2(vLand.y * 1.3 + fold * 0.12, (p.x + p.y) * 0.06), 23.0, 0.5).b;
+          vec3 burnt = vColor.rgb * (0.45 + 1.0 * d1.b + 0.7 * thin) + vec3(0.028, 0.008, 0.002) * smoothstep(0.55, 0.8, thin);
+          stone = mix(stone, burnt, lava);
+        }
         diffuseColor.rgb = mix(diffuseColor.rgb, stone, bare);
         // Snow lies on everything that is not a cliff.
         float snow = smoothstep(0.32, 0.6, vGrow.r + (d2.b - 0.5) * 0.35 + (d3.b - 0.5) * 0.3) * (1.0 - smoothstep(0.17, 0.33, steep + (d2.b - 0.5) * 0.12)) * (1.0 - 0.35 * vGrow.g);
@@ -281,8 +293,14 @@ function groundMaterial(THREE, kit, { eye, holes }) {
           diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(0.7, 0.53, 0.32), vec3(0.95, 0.97, 1.0), snow), wisp * 0.5);
           landSlope *= 1.0 - wisp * 0.7;
         }
+        // Where a fire has been: ash and charcoal, and a glow that dies away.
+        vec2 landBurn = landRange < 1400.0 ? burnAt(p + (d1.rg - 0.5) * 3.5) : vec2(0.0);
+        landBurn.x = smoothstep(0.15, 0.7, landBurn.x + (d1.b - 0.5) * 0.35);
+        diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(0.014, 0.012, 0.011), vec3(0.085, 0.08, 0.075), smoothstep(0.55, 0.85, d0.b * 0.5 + d1.b * 0.5)), landBurn.x * 0.94);
+        vec3 landGlow = vec3(2.6, 0.48, 0.05) * landBurn.y * smoothstep(0.45, 0.75, d0.b * 0.6 + d1.b * 0.4 + 0.16 * sin(windTime * 3.0 + d1.r * 40.0));
         // Wet sand at the water's edge.
         diffuseColor.rgb *= mix(0.55, 1.0, smoothstep(0.1, 1.7, vLand.y + d1.b));`)
+      .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += landGlow;')
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, 0.16, landGloss);')
       .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
         #if NUM_DIR_LIGHTS > 0
@@ -318,7 +336,7 @@ export function createGround(THREE, { scene, map, land, regions, quality = 'medi
   scene.add(kit.group);
   const workers = createWorkers(new URL('./land-worker.js', import.meta.url), {
     map,
-    regions: regions.map(({ origin, half_size, place, layout, base, terrain_path }) => ({ origin, half_size, place, layout, terrain: base + terrain_path })),
+    regions: regions.map(({ origin, half_size, outworks, place, layout, base, terrain_path }) => ({ origin, half_size, outworks, place, layout, terrain: base + terrain_path })),
   });
 
   // ---------- Ground ----------
@@ -328,7 +346,7 @@ export function createGround(THREE, { scene, map, land, regions, quality = 'medi
   // One material per size of square: the shader needs to know the size.
   const materials = new Map();
   const guests = regions.filter((r) => r.ground === 'shared');
-  const careful = (x, z, size) => guests.some(({ origin: [ox, oz], half_size: [w, d] }) => x < ox + w && x + size > ox - w && z < oz + d && z + size > oz - d);
+  const careful = (x, z, size) => guests.some(({ origin: [ox, oz], half_size: [w, d], outworks }) => [[-w, -d, w, d], outworks].some((r) => r && x < ox + r[2] && x + size > ox + r[0] && z < oz + r[3] && z + size > oz + r[1]));
   const materialFor = (size) => {
     if (!materials.has(size)) {
       const material = kit.own(template.clone());
@@ -476,7 +494,7 @@ export function createGround(THREE, { scene, map, land, regions, quality = 'medi
 
   // ---------- Trees and grass ----------
   const forest = createTrees(THREE, kit, [], { terrain: land, quality, streaming: true });
-  const VIEW = { low: 2200, medium: 3600, high: 4600, extreme: 5200 }[quality] ?? 3600;
+  const VIEW = { low: 2200, medium: 3600, high: 5200, extreme: 6600 }[quality] ?? 3600;
   const blocks = new Map();
   let planting = 0;
   async function plant(key, x, z) {
@@ -500,7 +518,7 @@ export function createGround(THREE, { scene, map, land, regions, quality = 'medi
   }
   function layForest() {
     const { x, y, z } = eye.value;
-    const view = y > 2300 ? 0 : VIEW;
+    const view = y > 3600 ? 0 : VIEW;
     const away = (b) => Math.hypot(b.x + BLOCK / 2 - x, b.z + BLOCK / 2 - z);
     for (const [key, block] of blocks) {
       if (away(block) > VIEW + BLOCK * 1.3) {
@@ -510,7 +528,7 @@ export function createGround(THREE, { scene, map, land, regions, quality = 'medi
       } else if (block.trees) {
         const d = away(block);
         block.trees.mesh.visible = d < view + BLOCK * 0.8;
-        block.trees.mesh.count = Math.ceil(block.count * (d < 2100 ? 1 : d < 3100 ? 0.7 : 0.45));
+        block.trees.mesh.count = Math.ceil(block.count * (d < 2600 ? 1 : d < 4200 ? 0.75 : 0.5));
       }
     }
     if (!view) return;
@@ -530,7 +548,7 @@ export function createGround(THREE, { scene, map, land, regions, quality = 'medi
     trees: forest,
     quality,
     texel: 1,
-    fetch: (x, z, count, step) => workers.ask('turf', { x, z, count, step }, 2),
+    fetch: (x, z, count, step) => workers.ask('turf', { x, z, count, step }, step > 1 ? 3 : 2),
     sample: land.growth,
   });
   const wilds = createWilds(THREE, kit, { land, quality });

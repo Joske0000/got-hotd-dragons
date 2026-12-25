@@ -22,7 +22,8 @@ export const SKINS = {
   barn: ['small', 'small'],
 };
 
-export function createHouses(THREE, kit, terrain, random, { tile }) {
+/** `colours` replaces any of the lists under "Colours" below, for towns built of other stone, wood and clay. */
+export function createHouses(THREE, kit, terrain, random, { tile, colours = {} }) {
   const W = 384; // canvas pixels per facade
   const FLOOR = 192; // canvas pixels per storey
 
@@ -452,20 +453,21 @@ export function createHouses(THREE, kit, terrain, random, { tile }) {
   const leanRoof = shape([[[-0.54, -0.12, 0.62], [0.54, -0.12, 0.62], [0.54, 1, -0.5], [-0.54, 1, -0.5]], [[-0.54, -0.2, 0.62], [0.54, -0.2, 0.62], [0.54, -0.12, 0.62], [-0.54, -0.12, 0.62]]], [], 3);
 
   // ---------- Colours ----------
-  const limewash = ['#e8dcc0', '#dfcda6', '#f0e8d6', '#d9bf95', '#e3c6a4', '#cdbd9c', '#e6d3bb', '#d8d3c0', '#e2b999', '#cfd0bd'];
-  const groundTone = ['#d9ceb8', '#cbbfa8', '#e2d8c4', '#c2b7a4', '#d6c4a8'];
+  const limewash = colours.limewash ?? ['#e8dcc0', '#dfcda6', '#f0e8d6', '#d9bf95', '#e3c6a4', '#cdbd9c', '#e6d3bb', '#d8d3c0', '#e2b999', '#cfd0bd'];
+  const groundTone = colours.groundTone ?? ['#d9ceb8', '#cbbfa8', '#e2d8c4', '#c2b7a4', '#d6c4a8'];
   // Roofs of a quarter come from the same few kilns and quarries.
   const roofs = {
     red: ['#c0815a', '#ad6c48', '#cb9468', '#9a5d42', '#b8744c', '#a4735a', '#c98a5c'],
     old: ['#94705a', '#806656', '#9c7c62', '#8a7462', '#a5825f', '#77604f'],
     ochre: ['#cda673', '#bc9361', '#d3b282', '#ad8c60', '#c08a5a'],
     slate: ['#8d959c', '#7d868d', '#9a9f9f', '#717c85', '#8c8883'],
+    ...colours.roofs,
   };
   const terracotta = roofs.red;
-  const poorWall = ['#a18d70', '#8d7b62', '#ab9674', '#7f7058'];
-  const poorRoof = ['#8a6248', '#75594a', '#94704e', '#6b5342'];
-  const boardTone = ['#a08a6c', '#8a7358', '#b09a7a', '#776450', '#93806a'];
-  const strawTone = ['#c3a868', '#b1985e', '#a08a5a', '#cdb67a', '#8f7f58'];
+  const poorWall = colours.poorWall ?? ['#a18d70', '#8d7b62', '#ab9674', '#7f7058'];
+  const poorRoof = colours.poorRoof ?? ['#8a6248', '#75594a', '#94704e', '#6b5342'];
+  const boardTone = colours.boardTone ?? ['#a08a6c', '#8a7358', '#b09a7a', '#776450', '#93806a'];
+  const strawTone = colours.strawTone ?? ['#c3a868', '#b1985e', '#a08a5a', '#cdb67a', '#8f7f58'];
 
   const records = [];
   // Small parts go into their own batches in smaller tiles, which model.js hides far from the camera.

@@ -1,5 +1,5 @@
 // Small helpers shared by the world modules. THREE is always passed in.
-import { shade } from './surface.js';
+import { shade as surface } from './surface.js';
 
 export function createRandom(seed) {
   let a = seed >>> 0;
@@ -41,7 +41,9 @@ export function walk(points, step, visit) {
   }
 }
 
-export function createKit(THREE, id) {
+/** `snow` 0..1 lays snow on everything this kit makes a surface for. */
+export function createKit(THREE, id, { snow = 0 } = {}) {
+  const shade = (material, effects = {}) => surface(material, { snow: effects.local ? 0 : snow, ...effects });
   const group = new THREE.Group();
   group.name = id;
   const owned = new Set();

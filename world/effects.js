@@ -33,6 +33,8 @@ export function createEffects(THREE, scene) {
   const puffs = Array.from({ length: COUNT }, () => ({ age: 1, life: 1, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, size: 1, spin: 0, strength: 0 }));
   const DUST = new THREE.Color('#b39a78');
   const SPRAY = new THREE.Color('#dfe8ea');
+  const CHIPS = new THREE.Color('#8a7350');
+  const LEAVES = new THREE.Color('#6d7440');
   const tint = new THREE.Color();
   const dummy = new THREE.Object3D();
   const turn = new THREE.Quaternion();
@@ -44,10 +46,10 @@ export function createEffects(THREE, scene) {
   let clock = 0;
   let washed = 0;
 
-  function puff(x, y, z, { size, speed, up = 0.3, life = 1.6, strength = 0.5, water = false, angle = random() * Math.PI * 2 }) {
+  function puff(x, y, z, { size, speed, up = 0.3, life = 1.6, strength = 0.5, water = false, angle = random() * Math.PI * 2, tone = water ? SPRAY : DUST }) {
     const p = puffs[next];
     Object.assign(p, { age: 0, life: life * (0.7 + 0.6 * random()), x, y: y + size * 0.25, z, vx: Math.cos(angle) * speed, vz: Math.sin(angle) * speed, vy: up * speed * (0.5 + random()), size: size * (0.7 + 0.6 * random()), spin: random() * 6.28, strength });
-    mesh.setColorAt(next, tint.copy(water ? SPRAY : DUST));
+    mesh.setColorAt(next, tint.copy(tone));
     mesh.instanceColor.needsUpdate = true;
     next = (next + 1) % COUNT;
   }
@@ -66,6 +68,21 @@ export function createEffects(THREE, scene) {
     footfall({ x, y, z }, stand, running) {
       for (let i = 0; i < 3 + running * 3; i++) puff(x, y, z, { size: stand * 0.24, speed: stand * 0.22, life: 1.1, strength: 0.3 + 0.2 * running });
       shake = Math.max(shake, 0.05 * Math.min(1, stand / 12) * (1 + running));
+    },
+    /** A trunk breaks: splinters fly the way it was hit. */
+    splinter({ x, y, z }, trunk, dx, dz) {
+      const way = Math.atan2(dz, dx);
+      for (let i = 0; i < 7; i++) puff(x, y, z, { size: 0.5 + trunk * 1.6, speed: 4 + 5 * random(), up: 0.35, life: 0.8, strength: 0.55, angle: way + (random() - 0.5) * 1.6, tone: CHIPS });
+      shake = Math.max(shake, Math.min(0.25, trunk * 0.4));
+    },
+    /** A tree comes down along (dx, dz): dust and leaves all along it. */
+    crash({ x, z, dx, dz }, height, speed, floor) {
+      for (let i = 0; i < 20; i++) {
+        const t = (0.25 + 0.75 * random()) * height;
+        const [px, pz] = [x + dx * t + (random() - 0.5) * height * 0.3, z + dz * t + (random() - 0.5) * height * 0.3];
+        puff(px, floor(px, pz), pz, { size: height * 0.12, speed: 2 + 2.5 * speed * random(), up: 0.4, life: 1.6, strength: 0.4, tone: i % 3 ? DUST : LEAVES });
+      }
+      shake = Math.max(shake, Math.min(0.35, height * speed * 0.012));
     },
     /** Wings beating close to the ground or the water. */
     downwash(dt, { x, z }, ground, height, wingspan, beat) {

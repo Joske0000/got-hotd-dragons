@@ -1,12 +1,11 @@
 // A field of single blades of grass. The graphics card places every blade itself: it knows the ground from two
 // small maps that travel with the camera (height, length, density, plumes, flowers and colour), and it bends each
 // blade by the wind of wind.js. The processor only fills in the maps and says which squares are in view.
-import { createRandom } from './kit.js';
+import { plantlifeOf } from './plantlife.js';
 import { THROUGH, WIND, windOf } from './wind.js';
 
-const TILE = 4; // metres, the squares that are drawn
 const SPAN = 4; // tiles along the side of a chunk, the pieces in which the maps are filled
-const BLADES = 1900; // in a full square
+const THICKNESS = 1900 / 16; // blades per square metre where it is densest
 
 // Blades of a square that are drawn from this distance on, and how many pieces each has.
 const STEPS = [
@@ -14,6 +13,12 @@ const STEPS = [
   { from: 24, share: 0.46, rows: 3 },
   { from: 44, share: 0.2, rows: 2 },
   { from: 84, share: 0.075, rows: 2 },
+];
+// The same for the wide ring further out, where one blade stands for a tuft.
+const FAR_STEPS = [
+  { from: 0, share: 0.018, rows: 1 },
+  { from: 290, share: 0.0076, rows: 1 },
+  { from: 450, share: 0.004, rows: 1 },
 ];
 
 const SOIL = (texel, count) => `
@@ -42,9 +47,13 @@ const SOIL = (texel, count) => `
 /**
  * @param options.sample (x, z, out) puts { y, color, height, dense?, plume?, flowers } of the ground into `out`,
  *   or returns false where nothing grows; or
+ * @param options.inner with it, the grass begins at that distance: the wide ring outside another field
  * @param options.fetch (x, z, count, step) => Promise<{ soil, tone }> does the same for a whole square elsewhere
  */
-export function createGrass(THREE, kit, { terrain, sample, fetch, quality = 'medium', radius, texel = 1 }) {
+export function createGrass(THREE, kit, { terrain, sample, fetch, quality = 'medium', radius, texel = 1, inner = 0 }) {
+  const TILE = inner ? 16 : 4; // metres, the squares that are drawn
+  const BLADES = THICKNESS * TILE * TILE;
+  const LEVELS = inner ? FAR_STEPS : STEPS;
   const RADIUS = radius ?? { low: 60, medium: 110, high: 150, extreme: 190 }[quality] ?? 110;
   const THICK = { low: 0.4, medium: 0.7, high: 0.9, extreme: 1 }[quality] ?? 0.7;
   const CHUNK = TILE * SPAN;
@@ -61,6 +70,12 @@ export function createGrass(THREE, kit, { terrain, sample, fetch, quality = 'med
   };
   const soilMap = map(new Float32Array(COUNT * COUNT * 4), THREE.FloatType);
   const soilTone = map(new Uint8Array(COUNT * COUNT * 4), THREE.UnsignedByteType);
+  if (sample && !inner) {
+    const life = plantlifeOf(THREE);
+    const meadow = { group: kit.group, sample };
+    life.meadows.add(meadow);
+    kit.own({ dispose: () => life.meadows.delete(meadow) });
+  }
   const uniforms = { soilMap: { value: soilMap }, soilTone: { value: soilTone }, ...windOf(THREE) };
 
   // ---------- Blades ----------
@@ -110,7 +125,7 @@ export function createGrass(THREE, kit, { terrain, sample, fetch, quality = 'med
         .replace('#include <color_fragment>', `#include <color_fragment>\n${fragment}`)
         .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>\n${THROUGH(1.5)}`);
     };
-    material.customProgramCacheKey = () => `${key}|${texel}|${COUNT}|${RADIUS}`;
+    material.customProgramCacheKey = () => `${key}|${texel}|${COUNT}|${RADIUS}|${inner}`;
     return material;
   };
 
@@ -132,14 +147,17 @@ export function createGrass(THREE, kit, { terrain, sample, fetch, quality = 'med
 
     // Fewer but wider blades with distance. A blade that is no longer wanted shrinks away.
     float want = min(1.0, pow(17.0 / max(range, 17.0), 1.55));
-    float rank = blade / ${BLADES}.0;
-    float keep = smoothstep(want, want * 0.72, rank) * step(h.z, soil.z) * smoothstep(${RADIUS.toFixed(1)}, ${(RADIUS * 0.72).toFixed(1)}, range);
+    float rank = blade / ${BLADES.toFixed(1)};
+    float keep = smoothstep(want, want * 0.72, rank) * step(h.z, soil.z) * smoothstep(${RADIUS.toFixed(1)}, ${(RADIUS * 0.72).toFixed(1)}, range)${inner ? ` * smoothstep(${(inner * 0.72).toFixed(1)}, ${inner.toFixed(1)}, range)` : ''};
+
+    vec2 burn = burnAt(root + origin.xz);
+    keep *= 1.0 - smoothstep(0.35 + 0.5 * h2.z, 0.6 + 0.5 * h2.z, burn.x);
 
     // Blades grow in clumps that share a direction, a length and a tint.
     vec2 clump = floor(root / 1.7 + (textureLod(windMap, root / 23.0, 0.0).rg - 0.5) * 2.6 + h2.xy * 0.45);
     vec3 c = dice(clump, 3.0);
     float plume = step(h2.x, soil.w - floor(soil.w)) * step(0.04, fract(soil.w));
-    float len = soil.y * (0.3 + 0.36 * h2.y + 0.24 * c.x) * (1.0 + plume * 0.75) * keep;
+    float len = soil.y * (0.3 + 0.36 * h2.y + 0.24 * c.x) * (1.0 + plume * 0.75) * keep${inner ? ' * (1.0 + range / 700.0)' : ''};
     float angle = 6.2831853 * mix(h2.z, c.y + 0.12 * h2.y, 0.55);
     vec2 facing = vec2(cos(angle), sin(angle));
 
@@ -179,9 +197,11 @@ export function createGrass(THREE, kit, { terrain, sample, fetch, quality = 'med
     fresh = mix(fresh, straw, step(0.9, h2.z) * 0.6);
     vColor = fresh * mix(0.34 + 0.4 * smoothstep(20.0, 90.0, range), 1.4, t);
     vColor += fresh * vec3(0.75, 0.8, 0.7) * w * w * t * 0.9;
-    vColor = mix(vColor, vec3(0.44, 0.36, 0.24) * (0.7 + 0.5 * c.x + 0.4 * w * w), plume * smoothstep(0.4, 0.62, t));`
+    vColor = mix(vColor, mix(vec3(0.44, 0.36, 0.24), fresh * vec3(1.55, 1.45, 1.5), smoothstep(0.015, 0.06, tone.r * tone.r - tone.g * tone.g)) * (0.7 + 0.5 * c.x + 0.4 * w * w), plume * smoothstep(0.4, 0.62, t));
+    vColor = mix(vColor, vec3(0.02, 0.015, 0.01), smoothstep(0.05, 0.4, burn.x));
+    vColor += vec3(4.5, 0.95, 0.1) * burn.y * t * t * (0.6 + 0.4 * sin(windTime * 17.0 + h.x * 40.0));`
   );
-  const layers = STEPS.map(({ share, rows }) => layer(blades(rows, Math.round(BLADES * THICK * share)), blade));
+  const layers = LEVELS.map(({ share, rows }) => layer(blades(rows, Math.round(BLADES * THICK * share)), blade));
 
   // ---------- Flowers ----------
   // Each has a stem, eight petals and a heart; a patch of meadow decides which of six flowers they become.
@@ -201,7 +221,7 @@ export function createGrass(THREE, kit, { terrain, sample, fetch, quality = 'med
     vec3 patchDice = dice(floor(root / 7.0 + (textureLod(windMap, root / 40.0, 0.0).rg - 0.5) * 3.0), 9.0);
     float sort = floor(mix(patchDice.x, h2.x, step(0.75, h2.y)) * 6.0);
     float share = floor(soil.w) / 100.0;
-    float keep = step(h.z, share * (0.6 + 2.2 * patchDice.y)) * step(0.01, soil.z) * smoothstep(62.0, 40.0, range);
+    float keep = step(h.z, share * (0.6 + 2.2 * patchDice.y)) * step(0.01, soil.z) * smoothstep(62.0, 40.0, range) * step(burnAt(root + origin.xz).x, 0.12);
     float tall = soil.y * (0.42 + 0.3 * h2.z) * (sort == 4.0 ? 1.45 : 1.0);
     float w = windAt(root + origin.xz);
     vec2 lean = windWay * (0.05 + 0.4 * w * w) + (h2.xy - 0.5) * 0.25 + vec2(-windWay.y, windWay.x) * sin(windTime * 3.0 + h.x * 30.0) * 0.05;
@@ -378,15 +398,15 @@ export function createGrass(THREE, kit, { terrain, sample, fetch, quality = 'med
             const [ti, tj] = [i * SPAN + u, j * SPAN + v];
             const [px, pz] = [ti * TILE, tj * TILE];
             const range = Math.hypot(Math.max(px - x, 0, x - px - TILE), Math.max(slot.low - y, 0, y - slot.high), Math.max(pz - z, 0, z - pz - TILE));
-            if (range > RADIUS) continue;
+            if (range > RADIUS || range + TILE * 1.5 < inner * 0.72) continue;
             if (inside) {
               box.min.set(px, slot.low - 0.5, pz);
               box.max.set(px + TILE, slot.high + 2.5, pz + TILE);
               if (!frustum.intersectsBox(box)) continue;
             }
-            let k = STEPS.length - 1;
-            while (range < STEPS[k].from) k--;
-            for (const l of range < 60 ? [layers[k], bloom] : [layers[k]]) {
+            let k = LEVELS.length - 1;
+            while (range < LEVELS[k].from) k--;
+            for (const l of range < 60 && !inner ? [layers[k], bloom] : [layers[k]]) {
               if (l.count >= l.most) continue;
               l.tiles.array[l.count * 2] = ti;
               l.tiles.array[l.count++ * 2 + 1] = tj;

@@ -1,0 +1,481 @@
+// Dragon fire and what it leaves behind: a jet that reaches far beyond the plume of the dragon model, grass that
+// catches fire and passes it on with the wind, trees that burn down, smoke, and black ground that glows for a while.
+// Which plants there are comes from plantlife.js; how the ground, grass and leaves look when burnt is in their shaders.
+import { plantlifeOf } from '../kings-landing/shared/plantlife.js';
+import { windOf } from '../kings-landing/shared/wind.js';
+
+const JET = 760; // puffs of the jet
+const FLAMES = 2400;
+const PUFFS = 420; // of smoke
+const TICK = 0.1; // seconds between two steps of the fire
+const CELLS = 850; // squares of grass on fire at once
+const TREES = 110; // trees on fire at once
+const WIND = [0.93, -0.37];
+
+const NOISE = `
+  float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+  float noise(vec2 p) {
+    vec2 i = floor(p), f = fract(p);
+    f = f * f * (3.0 - 2.0 * f);
+    return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + 1.0), f.x), f.y);
+  }`;
+
+function sprites(THREE, count, attributes, low, material) {
+  const g = new THREE.InstancedBufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute([-0.5, low, 0, 0.5, low, 0, 0.5, low + 1, 0, -0.5, low + 1, 0], 3));
+  g.setIndex([0, 1, 2, 0, 2, 3]);
+  const data = {};
+  for (const name of attributes) {
+    data[name] = new THREE.InstancedBufferAttribute(new Float32Array(count * 4), 4).setUsage(THREE.DynamicDrawUsage);
+    g.setAttribute(name, data[name]);
+  }
+  g.instanceCount = 0;
+  const mesh = new THREE.Mesh(g, material);
+  mesh.frustumCulled = false;
+  mesh.visible = false;
+  return { mesh, data, g };
+}
+
+export function createFire(THREE, scene, { woodland = null } = {}) {
+  const life = plantlifeOf(THREE);
+  const { burn } = windOf(THREE);
+  const group = new THREE.Group();
+  group.name = 'fire';
+  scene.add(group);
+  const time = { value: 0 };
+  let seed = 11;
+  const random = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  const glowing = { transparent: true, depthWrite: false, toneMapped: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor };
+
+  // ---------- The jet ----------
+  const jet = sprites(THREE, JET, ['at', 'look'], -0.5, new THREE.ShaderMaterial({
+    ...glowing,
+    uniforms: { time },
+    vertexShader: `
+      attribute vec4 at; // place, size
+      attribute vec4 look; // age 0..1, seed, spread on the ground, soot
+      varying vec2 vAt;
+      varying vec4 vLook;
+      varying float vNear;
+      void main() {
+        vAt = position.xy * 2.0;
+        vLook = look;
+        vec4 mv = viewMatrix * vec4(at.xyz, 1.0);
+        vNear = smoothstep(at.w * 0.4, at.w * 1.6, -mv.z);
+        float a = look.y * 6.2831 + look.x * (look.y - 0.5) * 3.5;
+        mv.xy += mat2(cos(a), sin(a), -sin(a), cos(a)) * position.xy * at.w;
+        gl_Position = projectionMatrix * mv;
+      }`,
+    fragmentShader: `
+      uniform float time;
+      varying vec2 vAt;
+      varying vec4 vLook;
+      varying float vNear;
+      ${NOISE}
+      void main() {
+        float age = vLook.x;
+        float r = length(vAt);
+        if (r > 1.0) discard;
+        vec2 q = vAt * 1.6 + vLook.y * 41.0;
+        q += (vec2(noise(q * 1.4 + time * 0.9), noise(q * 1.4 + 9.0 - time * 0.8)) - 0.5) * 0.9;
+        float n = 0.5 * noise(q + time * 1.2) + 0.3 * noise(q * 2.4 - time * 1.8) + 0.2 * noise(q * 5.3 + time * 2.5);
+        float body = 1.0 - r - (n - 0.42) * 1.05;
+        float mask = smoothstep(0.02, 0.4, body) * smoothstep(1.0, 0.78, r);
+        float fade = smoothstep(0.0, 0.06, age) * (1.0 - smoothstep(0.62, 1.0, age)) * vNear;
+        float soot = vLook.w * smoothstep(0.35, 0.7, age);
+        float heat = clamp((1.08 - age * 1.05) * (0.42 + 0.95 * body) + (n - 0.5) * 0.75, 0.0, 1.0) * (1.0 - 0.9 * soot);
+        vec3 color = vec3(0.95, 0.16, 0.012) * smoothstep(0.04, 0.45, heat);
+        color += vec3(0.55, 0.36, 0.05) * smoothstep(0.36, 0.75, heat);
+        color += vec3(0.35, 0.38, 0.22) * smoothstep(0.7, 1.0, heat);
+        color += vec3(0.05, 0.022, 0.012) * soot;
+        float a = mask * fade;
+        if (a < 0.004) discard;
+        gl_FragColor = vec4(color * a * 0.8, a * mix(0.5, 0.7, soot));
+        #include <colorspace_fragment>
+      }`,
+  }));
+  jet.mesh.renderOrder = 7;
+  const puffs = Array.from({ length: JET }, () => ({ age: 1, life: 1, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, size: 1, grow: 1, seed: 0, soot: 0, hit: false }));
+
+  // ---------- Flames that stand on the ground and in trees ----------
+  const flames = sprites(THREE, FLAMES, ['at', 'look'], 0, new THREE.ShaderMaterial({
+    ...glowing,
+    uniforms: { time },
+    vertexShader: `
+      attribute vec4 at; // foot, height
+      attribute vec4 look; // seed, strength, width, -
+      uniform float time;
+      varying vec2 vAt;
+      varying vec3 vLook;
+      void main() {
+        vec3 foot = at.xyz;
+        vec3 toEye = cameraPosition - foot;
+        vec3 side = normalize(vec3(toEye.z, 0.0, -toEye.x) + 0.0001);
+        // Seen from above a flame leans back, so it never becomes a line.
+        vec3 up = normalize(vec3(0.0, 1.0, 0.0) + vec3(${WIND[0]}, 0.0, ${WIND[1]}) * 0.32 - normalize(toEye) * 0.35 * smoothstep(0.4, 1.0, normalize(toEye).y));
+        float flick = 0.85 + 0.15 * sin(time * 9.0 + look.x * 60.0) + 0.1 * sin(time * 17.0 + look.x * 90.0);
+        vAt = vec2(position.x * 2.0, position.y);
+        vLook = vec3(look.x, look.y, at.w);
+        foot += side * position.x * look.z + up * (position.y - 0.08) * at.w * (0.45 + 0.55 * look.y) * flick;
+        gl_Position = projectionMatrix * viewMatrix * vec4(foot + normalize(toEye) * look.z * 0.3, 1.0);
+      }`,
+    fragmentShader: `
+      uniform float time;
+      varying vec2 vAt;
+      varying vec3 vLook;
+      ${NOISE}
+      void main() {
+        float speed = 1.5 + 1.4 / (1.0 + vLook.z * 0.3);
+        vec2 q = vec2(vAt.x * 1.5, vAt.y * 2.1 - time * speed) + vLook.x * 57.0;
+        q.x += (noise(q * 0.8 + 3.0) - 0.5) * 1.1 * vAt.y;
+        float n = 0.55 * noise(q * 1.3) + 0.3 * noise(q * 2.9) + 0.15 * noise(q * 6.1);
+        float wide = mix(0.95, 0.12, pow(vAt.y, 0.75));
+        float body = 1.0 - abs(vAt.x) / wide;
+        float lick = body * 0.9 + (n - 0.62) * 1.7 * (0.35 + vAt.y) - vAt.y * 0.35;
+        float mask = smoothstep(0.0, 0.28, lick) * smoothstep(0.0, 0.1, vAt.y) * smoothstep(1.0, 0.8, vAt.y) * smoothstep(1.0, 0.75, abs(vAt.x));
+        float a = mask * vLook.y;
+        if (a < 0.006) discard;
+        float heat = clamp(lick * 1.25 + 0.18 - vAt.y * 0.35, 0.0, 1.0);
+        vec3 color = mix(vec3(0.8, 0.09, 0.008), vec3(1.0, 0.42, 0.045), smoothstep(0.05, 0.55, heat)) + vec3(0.3, 0.38, 0.16) * smoothstep(0.55, 1.0, heat);
+        gl_FragColor = vec4(color * a, a * 0.45);
+        #include <colorspace_fragment>
+      }`,
+  }));
+  flames.mesh.renderOrder = 5;
+
+  // ---------- Smoke ----------
+  const bright = { value: 1 };
+  const smoke = sprites(THREE, PUFFS, ['at', 'look'], -0.5, new THREE.ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    uniforms: { time, bright },
+    vertexShader: `
+      attribute vec4 at; // where it rose, when
+      attribute vec4 look; // life, size, seed, thickness
+      uniform float time;
+      varying vec2 vAt;
+      varying vec4 vLook;
+      void main() {
+        float age = (time - at.w) / look.x;
+        vAt = position.xy * 2.0;
+        vLook = vec4(age, look.z, look.w, 0.0);
+        vec3 p = at.xyz;
+        float rise = 1.0 - pow(1.0 - clamp(age, 0.0, 1.0), 1.6);
+        p.y += rise * look.y * 5.5;
+        p.xz += vec2(${WIND[0]}, ${WIND[1]}) * age * (0.6 + age) * look.y * 4.5 + vec2(sin(look.z * 40.0 + age * 5.0), cos(look.z * 70.0 + age * 4.0)) * look.y * 0.5 * age;
+        vec4 mv = viewMatrix * vec4(p, 1.0);
+        vLook.w = smoothstep(4.0, 40.0, -mv.z);
+        float size = age < 0.0 || age > 1.0 ? 0.0 : look.y * (0.6 + 2.6 * pow(age, 0.7));
+        mv.xy += position.xy * size;
+        gl_Position = projectionMatrix * mv;
+      }`,
+    fragmentShader: `
+      uniform float bright;
+      varying vec2 vAt;
+      varying vec4 vLook;
+      ${NOISE}
+      void main() {
+        float r = length(vAt);
+        if (r > 1.0) discard;
+        float a = vLook.y * 6.28 + vLook.x * 1.4;
+        vec2 p = mat2(cos(a), sin(a), -sin(a), cos(a)) * vAt * 1.6 + vLook.y * 23.0;
+        float n = 0.5 * noise(p) + 0.3 * noise(p * 2.1) + 0.2 * noise(p * 4.7);
+        float alpha = smoothstep(1.0, 0.2, r + (0.5 - n) * 1.1) * smoothstep(0.0, 0.08, vLook.x) * pow(1.0 - vLook.x, 1.4) * vLook.z * vLook.w;
+        if (alpha < 0.004) discard;
+        vec3 color = mix(vec3(0.055, 0.05, 0.048), vec3(0.36, 0.35, 0.34), smoothstep(0.05, 0.75, vLook.x)) * (0.7 + 0.6 * n) * bright;
+        color += vec3(0.9, 0.22, 0.03) * pow(1.0 - vLook.x, 12.0) * 0.6;
+        gl_FragColor = vec4(color, alpha);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }`,
+  }));
+  smoke.mesh.renderOrder = 4;
+  group.add(smoke.mesh, flames.mesh, jet.mesh);
+  let nextSmoke = 0;
+  let smokeUntil = 0;
+  function puffSmoke(x, y, z, size, thick, lasts) {
+    const n = nextSmoke++ % PUFFS;
+    smoke.data.at.setXYZW(n, x, y, z, time.value);
+    smoke.data.look.setXYZW(n, lasts, size, random(), thick);
+    smoke.data.at.needsUpdate = smoke.data.look.needsUpdate = true;
+    smoke.g.instanceCount = Math.min(PUFFS, nextSmoke);
+    smokeUntil = Math.max(smokeUntil, time.value + lasts);
+  }
+
+  // Shown for the first frames with nothing in them, so that their shaders are ready before the first fire.
+  let warming = 5;
+  // Two lamps that are always there: adding one later would rebuild every material and stop the game for a moment.
+  const breathLight = new THREE.PointLight('#ff8a30', 0, 1, 1.6);
+  const fieldLight = new THREE.PointLight('#ff6a1c', 0, 1, 1.6);
+  group.add(breathLight, fieldLight);
+
+  // ---------- Grass on fire ----------
+  const cells = new Map();
+  const keyOf = (i, j) => (i + 60000) * 120000 + j + 60000;
+  const spot = { color: new THREE.Color() };
+  let fresh = 0;
+  /** What there is to burn on a square: { fuel, height, y } or null. */
+  function growthAt(x, z) {
+    for (const { group: space, sample } of life.meadows) {
+      const { elements } = space.matrixWorld;
+      Object.assign(spot, { y: 0, height: 1, dense: 1, snow: 0, sand: 0, wood: 0 });
+      if (!sample(x - elements[12], z - elements[14], spot)) continue;
+      const fuel = Math.min(1, (spot.dense ?? 1) * (0.55 + 0.45 * spot.height)) * (1 - 0.92 * (spot.snow ?? 0)) * (1 - 0.6 * (spot.sand ?? 0));
+      return fuel > 0.12 ? { fuel, height: spot.height, y: spot.y } : null;
+    }
+    return null;
+  }
+  /** Sets the square at a point alight; `vigour` is how many squares further it may run. */
+  function ignite(x, z, vigour) {
+    const [i, j] = [Math.floor(x / burn.CELL), Math.floor(z / burn.CELL)];
+    const key = keyOf(i, j);
+    const burning = cells.get(key);
+    if (burning) {
+      burning.vigour = Math.max(burning.vigour, vigour);
+      return;
+    }
+    if (cells.size >= CELLS || fresh > 60 || !burn.inside(i, j) || burn.burnt(i, j) > 0.05) return;
+    fresh++;
+    const [cx, cz] = [(i + 0.5) * burn.CELL, (j + 0.5) * burn.CELL];
+    const found = growthAt(cx, cz);
+    if (!found) return;
+    cells.set(key, { i, j, x: cx + (random() - 0.5) * 2, z: cz + (random() - 0.5) * 2, y: found.y, t: 0, fuel: found.fuel, lasts: 3.5 + 5 * found.fuel * (0.6 + 0.8 * random()), height: found.height, vigour, seed: random() });
+  }
+
+  // ---------- Trees on fire ----------
+  const torches = new Map(); // block -> Map(i -> torch)
+  let alight = 0;
+  function igniteTree(forest, block, i, vigour) {
+    if (alight >= TREES || torches.get(block)?.has(i)) return;
+    const about = forest.about(block, i);
+    if (about.char > 0.9) return;
+    const { elements } = forest.group.matrixWorld;
+    if (!torches.has(block)) torches.set(block, new Map());
+    const crown = Array.from({ length: about.lies ? 3 : 7 }, () => [random() * 6.28, Math.sqrt(random()), random(), random()]);
+    torches.get(block).set(i, { forest, block, i, about, x: about.x + elements[12], y: about.y, z: about.z + elements[14], t: about.char * 18, lasts: 15 + 9 * random(), char: about.char, vigour, crown });
+    alight++;
+  }
+  function treesNear(x, z, reach, visit) {
+    for (const forest of life.forests) {
+      const { elements } = forest.group.matrixWorld;
+      forest.find(x - elements[12], z - elements[14], reach, (block, i, d) => visit(forest, block, i, d));
+    }
+  }
+
+  // Fire that clings for a moment to where the jet hits stone, water or sand.
+  const licks = [];
+
+  function step() {
+    fresh = 0;
+    for (const [key, cell] of cells) {
+      const before = cell.t;
+      cell.t += TICK;
+      const { t, lasts, i, j, fuel } = cell;
+      if (!burn.inside(i, j) || t > lasts + 9) {
+        if (burn.inside(i, j)) burn.set(i, j, 1, 0);
+        cells.delete(key);
+        continue;
+      }
+      const glow = t < lasts ? Math.min(1, t * 1.2) : 0.42 * (1 - (t - lasts) / 9) * (0.7 + 0.3 * random());
+      burn.set(i, j, Math.min(1, t / (lasts * 0.55)), glow);
+      if (t >= lasts) continue;
+      if (before < 0.7 && t >= 0.7) treesNear(cell.x, cell.z, 4, (forest, block, n) => random() < 0.75 && igniteTree(forest, block, n, cell.vigour));
+      if (t < 0.5 || cell.vigour < 1) continue;
+      for (let k = 0; k < 8; k++) {
+        const [a, b] = [[1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0], [-1, -1], [0, -1], [1, -1]][k];
+        const down = (a * WIND[0] + b * WIND[1]) / (k % 2 ? 1.414 : 1);
+        if (random() < TICK * 0.62 * fuel * (1 + 1.1 * down) * (k % 2 ? 0.65 : 1)) ignite((i + a + 0.5) * burn.CELL, (j + b + 0.5) * burn.CELL, cell.vigour - 1.25 + 0.6 * down);
+      }
+    }
+    for (const [block, list] of torches) {
+      for (const [i, torch] of list) {
+        torch.t += TICK;
+        const share = torch.t / torch.lasts;
+        if (block.gone || share >= 1) {
+          if (!block.gone) {
+            torch.forest.char(block, i, 1);
+            // Some burnt trunks cannot stand any longer.
+            if (!torch.about.lies && random() < 0.35) woodland?.fell(torch.forest, block, i, WIND[0] + random() - 0.5, WIND[1] + random() - 0.5);
+          }
+          list.delete(i);
+          alight--;
+          continue;
+        }
+        const char = Math.min(0.99, share ** 1.25);
+        if (char - torch.char > 0.02) torch.forest.char(block, i, (torch.char = char));
+        if (share < 0.12 || share > 0.8) continue;
+        if (random() < 0.12) ignite(torch.x + (random() - 0.5) * 7, torch.z + (random() - 0.5) * 7, Math.max(5, torch.vigour - 1));
+        if (torch.vigour > 1 && random() < 0.09) treesNear(torch.x + WIND[0] * 4, torch.z + WIND[1] * 4, 15, (forest, other, n, d) => d > 0.5 && random() < 0.22 && igniteTree(forest, other, n, torch.vigour - 1.3));
+      }
+      if (!list.size) torches.delete(block);
+    }
+    for (let n = licks.length - 1; n >= 0; n--) if ((licks[n].t += TICK) > licks[n].lasts) licks.splice(n, 1);
+    layFlames();
+    // Smoke rises from a few places at a time, chosen by chance.
+    const sources = cells.size + alight * 6;
+    let budget = Math.min(3.2, 0.25 + sources * 0.03);
+    if (sources) {
+      for (const cell of cells.values()) if (cell.t < cell.lasts + 3 && random() < (budget * cell.fuel) / sources) puffSmoke(cell.x, cell.y + 1.5, cell.z, 4 + 3 * random(), 0.4, 9 + 4 * random());
+      for (const list of torches.values()) for (const torch of list.values()) if (random() < (budget * 6) / sources) puffSmoke(torch.x, torch.y + torch.about.height * 0.8, torch.z, 6 + 5 * random(), 0.62, 12 + 6 * random());
+    }
+  }
+
+  const centre = new THREE.Vector4();
+  function layFlames() {
+    const { at, look } = flames.data;
+    let n = 0;
+    const put = (x, y, z, tall, wide, strength, s) => {
+      if (n >= FLAMES || strength < 0.02) return;
+      at.setXYZW(n, x, y, z, tall);
+      look.setXYZW(n++, s, Math.min(1, strength), wide, 0);
+    };
+    centre.set(0, 0, 0, 0);
+    for (const list of torches.values()) {
+      for (const { x, y, z, about, t, lasts, crown } of list.values()) {
+        const share = t / lasts;
+        const power = Math.min(1, share * 7) * Math.min(1, (1 - share) * 2.6);
+        const { height, size } = about;
+        crown.forEach(([a, r, h, s], k) => {
+          const up = about.lies ? 0.5 : height * (0.16 + 0.6 * h);
+          const out = r * size * (about.lies ? 3 : 2.4) * (1 - 0.5 * h);
+          put(x + Math.cos(a) * out, y + up, z + Math.sin(a) * out, height * (0.3 + 0.24 * s) * (k % 2 ? 1 : 0.75), height * 0.26, power, s);
+        });
+        centre.x += x * 6 * power;
+        centre.y += (y + height * 0.5) * 6 * power;
+        centre.z += z * 6 * power;
+        centre.w += 6 * power;
+      }
+    }
+    for (const { x, y, z, t, lasts, height, seed: s, fuel } of cells.values()) {
+      const power = Math.min(1, t * 1.6) * Math.min(1, Math.max(0, (lasts - t) * 0.8));
+      put(x, y - 0.1, z, (1.3 + 1.7 * height * fuel) * (0.8 + 0.5 * s), 2.6 + s, power, s);
+      centre.x += x * power;
+      centre.y += (y + 1.5) * power;
+      centre.z += z * power;
+      centre.w += power;
+    }
+    for (const { x, y, z, t, lasts, size, seed: s } of licks) put(x, y - 0.1, z, size * 1.1, size, Math.min(1, t * 6) * Math.min(1, (lasts - t) * 1.4), s);
+    flames.g.instanceCount = n;
+    flames.mesh.visible = n > 0 || warming > 0;
+    for (const data of [at, look]) {
+      data.clearUpdateRanges();
+      data.addUpdateRange(0, n * 4);
+      data.needsUpdate = n > 0;
+    }
+    if (centre.w > 0) fieldLight.position.set(centre.x / centre.w, centre.y / centre.w + 5, centre.z / centre.w);
+  }
+
+  let owed = 0;
+  let next = 0;
+  let wait = 0;
+  let turn = 0;
+  let blowing = 0;
+  return {
+    /** How far the fire of a dragon reaches, in metres. */
+    range: (wingspan) => Math.min(290, 75 + wingspan * 1.35),
+    get burning() {
+      return { cells: cells.size, trees: alight, puffs: jet.g.instanceCount };
+    },
+    ignite,
+    /**
+     * Call every frame. `breath` is null or { x, y, z, dx, dy, dz, vx, vy, vz, range, stand }: the mouth, the way it
+     * points and the speed of the dragon. `floor` as in world.js.
+     */
+    update(dt, { breath, floor, focus, light = 1 }) {
+      time.value += dt;
+      bright.value = light;
+      turn++;
+      burn.follow(focus.x, focus.z);
+      blowing += ((breath ? 1 : 0) - blowing) * Math.min(1, dt * 7);
+      if (breath) {
+        const { range, stand } = breath;
+        const lasts = 1.15 + range / 210;
+        const DRAG = 1.15;
+        const speed = (range * DRAG) / (1 - Math.exp(-DRAG * lasts));
+        owed = Math.min(30, owed + dt * (JET * 0.92) / lasts);
+        for (; owed >= 1; owed--) {
+          const p = puffs[next++ % JET];
+          const back = random() * dt;
+          const v = speed * (0.86 + 0.24 * random());
+          const [a, r] = [random() * 6.28, Math.sqrt(random()) * 0.085];
+          // Any two directions across the jet.
+          const flat = Math.hypot(breath.dx, breath.dz) || 1;
+          const [sx, sz] = [breath.dz / flat, -breath.dx / flat];
+          const [ux, uy, uz] = [-sz * breath.dy, flat, sx * breath.dy];
+          const [c, s] = [Math.cos(a) * r, Math.sin(a) * r];
+          const [wx, wy, wz] = [breath.dx + sx * c + ux * s, breath.dy + uy * s, breath.dz + sz * c + uz * s];
+          Object.assign(p, {
+            age: 0, life: lasts * (0.85 + 0.3 * random()), hit: false, seed: random(), soot: random() < 0.16 ? 1 : 0,
+            x: breath.x + wx * v * back, y: breath.y + wy * v * back, z: breath.z + wz * v * back,
+            vx: wx * v + breath.vx * 0.85, vy: wy * v + breath.vy * 0.85, vz: wz * v + breath.vz * 0.85,
+            size: stand * 0.16, grow: range * (0.1 + 0.05 * random()),
+          });
+        }
+      }
+      let count = 0;
+      const drag = Math.exp(-1.15 * dt);
+      const { at, look } = jet.data;
+      for (let n = 0; n < JET; n++) {
+        const p = puffs[n];
+        if (p.age >= 1) continue;
+        p.age += dt / p.life;
+        if (p.age >= 1) continue;
+        p.vx *= drag;
+        p.vz *= drag;
+        p.vy = p.vy * drag + 7 * p.age * dt;
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+        p.z += p.vz * dt;
+        const size = p.size + p.grow * p.age ** 0.9 * (p.hit ? 1.15 : 1);
+        if ((n + turn) % 7 === 0 && p.age > 0.08) {
+          const ground = floor(p.x, p.z, p.y);
+          if (p.y - size * 0.3 < ground) {
+            // It splashes and runs on along the ground.
+            p.y = ground + size * 0.32;
+            p.vx *= 0.72;
+            p.vz *= 0.72;
+            p.vy = Math.abs(p.vy) * 0.08;
+            if (!p.hit || random() < 0.3) {
+              if (ground > 0 && p.age < 0.8) for (let k = 0; k < 3; k++) ignite(p.x + (random() - 0.5) * size * 0.8, p.z + (random() - 0.5) * size * 0.8, 13);
+              if (licks.length < 160 && random() < 0.35) licks.push({ x: p.x + (random() - 0.5) * size * 0.6, y: ground, z: p.z + (random() - 0.5) * size * 0.6, t: 0, lasts: ground > 0 ? 1.2 + 1.6 * random() : 0.5, size: size * (0.3 + 0.3 * random()), seed: random() });
+            }
+            p.hit = true;
+          }
+          if (p.age < 0.85) treesNear(p.x, p.z, size * 0.4 + 2, (forest, block, i) => {
+            if (random() < 0.5 && p.y - size * 0.4 < forest.about(block, i).y + forest.about(block, i).height) igniteTree(forest, block, i, 8);
+          });
+        }
+        at.setXYZW(count, p.x, p.y, p.z, size);
+        look.setXYZW(count++, p.age, p.seed, p.hit ? 1 : 0, p.soot);
+      }
+      jet.g.instanceCount = count;
+      if (warming > 0) flames.mesh.visible = --warming > 0;
+      jet.mesh.visible = count > 0 || warming > 0;
+      if (count) {
+        for (const data of [at, look]) {
+          data.clearUpdateRanges();
+          data.addUpdateRange(0, count * 4);
+          data.needsUpdate = true;
+        }
+      }
+      if ((wait += dt) >= TICK) {
+        wait = Math.min(TICK, wait - TICK);
+        if (cells.size || alight || licks.length || flames.mesh.visible) step();
+        burn.upload();
+      }
+      smoke.mesh.visible = time.value < smokeUntil || warming > 0;
+
+      // Fire lights up what is round it, most of all at night.
+      const flicker = 0.85 + 0.1 * Math.sin(time.value * 23) + 0.05 * Math.sin(time.value * 41);
+      const dark = 1.4 - light;
+      if (breath) {
+        breathLight.position.set(breath.x + breath.dx * breath.range * 0.35, breath.y + breath.dy * breath.range * 0.35 + 3, breath.z + breath.dz * breath.range * 0.35);
+        breathLight.distance = breath.range * 1.5;
+        breathLight.userData.power = breath.range ** 1.6 * 9;
+      }
+      breathLight.intensity = blowing > 0.01 ? blowing * flicker * dark * (breathLight.userData.power ?? 0) : 0;
+      fieldLight.distance = 60 + Math.min(200, centre.w * 2.2);
+      fieldLight.intensity = cells.size || alight ? Math.min(1, centre.w / 60) * flicker * dark * 5200 : 0;
+    },
+  };
+}

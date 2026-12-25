@@ -4,6 +4,7 @@ import { createGrass } from './grass.js';
 import { createPools } from './pools.js';
 import { growShrub } from './species.js';
 import { withSnow } from './trees.js';
+import { windOf } from './wind.js';
 
 export { TREE } from './species.js';
 export { createTrees } from './trees.js';
@@ -55,6 +56,9 @@ export function hedgeMaterial(kit) {
  */
 export function createMeadow(THREE, kit, { terrain, trees, sample, fetch, quality = 'medium', radius, texel }) {
   const grass = createGrass(THREE, kit, { terrain, sample, fetch, quality, radius, texel });
+  // Beyond it the meadow goes on in tufts, so it has no visible end.
+  const wide = { high: 420, extreme: 640 }[quality];
+  const field = wide && createGrass(THREE, kit, { terrain, sample, fetch, quality, radius: wide, texel: 4, inner: grass.radius });
   const RADIUS = { low: 50, medium: 85, high: 120, extreme: 150 }[quality] ?? 85;
   const SPACING = 2.6;
   const { pool, ...pools } = createPools(THREE, kit);
@@ -70,6 +74,7 @@ export function createMeadow(THREE, kit, { terrain, trees, sample, fetch, qualit
     return v - Math.floor(v);
   };
   const spot = { y: 0, color: new THREE.Color(), height: 1 };
+  const { burn } = windOf(THREE);
   function put({ pool: to, tones, size: [least, most] }, x, y, z, a, b, c, snow, fade) {
     if (to.count >= to.capacity) return;
     const n = to.count++;
@@ -78,7 +83,9 @@ export function createMeadow(THREE, kit, { terrain, trees, sample, fetch, qualit
     to.matrix.set([cos, 0, -sin, 0, 0, size * (0.8 + 0.4 * c), 0, 0, sin, 0, cos, 0, x, y - 0.06, z, 1], n * 16);
     const t = tones[Math.floor(c * tones.length)];
     const shade = 0.75 + 0.45 * a;
-    to.color.set([withSnow(t.r * shade, snow), t.g * shade, t.b * shade], n * 3);
+    const [i, j] = [x + kit.group.matrixWorld.elements[12], z + kit.group.matrixWorld.elements[14]].map((v) => Math.floor(v / burn.CELL));
+    const char = burn.inside(i, j) ? Math.round(burn.burnt(i, j) * 100) * 1000 : 0;
+    to.color.set([withSnow(t.r * shade, snow) + char, t.g * shade, t.b * shade], n * 3);
   }
   function* sow(cx, cz) {
     const n = Math.ceil(RADIUS / SPACING);
@@ -100,12 +107,13 @@ export function createMeadow(THREE, kit, { terrain, trees, sample, fetch, qualit
     }
   }
 
-  const last = { x: Infinity, z: Infinity, on: false };
+  const last = { x: Infinity, z: Infinity, on: false, marks: 0, wait: 0 };
   const forward = new THREE.Vector3();
   return {
     update(camera) {
       if (!camera) return;
       grass.update(camera);
+      field?.update(camera);
       const { x, y, z } = camera.position;
       const on = y - Math.max(0, terrain.getHeight(x, z)) < 90;
       if (!on) {
@@ -118,7 +126,10 @@ export function createMeadow(THREE, kit, { terrain, trees, sample, fetch, qualit
       const cz = z + forward.z * RADIUS * 0.6;
       const moved = Math.hypot(cx - last.x, cz - last.z);
       if (pools.busy() && moved < RADIUS) return pools.step(1);
-      if (last.on && moved < 13) return;
+      // Where it burns the bushes have to be looked at again now and then.
+      const burning = burn.marks !== last.marks && ++last.wait > 45;
+      if (last.on && moved < 13 && !burning) return;
+      Object.assign(last, { marks: burn.marks, wait: 0 });
       const now = moved > RADIUS;
       Object.assign(last, { x: cx, z: cz, on });
       pools.start(sow(cx, cz), { now });

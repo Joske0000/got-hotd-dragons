@@ -1,17 +1,37 @@
 # Build plan
 
-One piece at a time; each is usable as soon as it is added to `world.json`. Names and looks of new regions are original designs.
+One piece at a time; each is usable as soon as it is added to `world.json`. The continent, the names and the arrangement of the places follow the maps the project owner supplied; coast, buildings and streets are drawn anew.
 
 | Step | Content | Status |
 |---|---|---|
 | 1 | Framework: region loading, dragon choice, free flight | done |
-| 2 | King's Landing as the first region | done |
+| 2 | King's Landing | done |
 | 3 | Shared map: coasts, rivers and mountains between regions | done |
 | 4 | Building collision, landing physics and walking | done |
-| 5 | Island dragon fortress (volcanic island): Cinderhold | done |
-| 6 | Northern stone stronghold in the snow: site Hrimgard | planned |
-| 7 | Harbour city island and fleet: site Pearlhaven | planned |
-| 8 | World map and fast travel to a region | done |
-| 9 | The nine other sites in `map.json`, in any order | planned |
+| 5 | Dragonstone (folder `cinderhold`) | done |
+| 6 | World map and fast travel to a region | done |
+| 7 | The continent redrawn after the new map, with all eighteen places | done |
+| 8 | Ground, grass and trees seen from above; fire that spreads; trees that break; a better volcano | done |
+
+## Places still to be built
+
+| Place | Part of the continent | What makes it recognisable |
+|---|---|---|
+| Castle Black and the Wall | the far north | a wall of ice from coast to coast, a small dark castle at its foot, a lift |
+| Winterfell | the North | double granite walls, hot springs, glass gardens, a broken tower, a wood of the old gods, a winter town |
+| White Harbor | the North | pale houses on straight streets, a castle on a hill, a fortified seal rock |
+| Pyke | Iron Islands | keeps on sea stacks joined by swaying bridges |
+| Riverrun | the Riverlands | a three-sided castle between two rivers and a moat |
+| Harrenhal | the Riverlands | five gigantic melted towers on a lake |
+| The Eyrie | the Vale | seven slim white towers on a peak, three waycastles, a gate in the pass |
+| Gulltown | the Vale | a walled port on a bay under the mountains |
+| Casterly Rock | the Westerlands | a castle inside and on top of a huge rock by the sea |
+| Lannisport | the Westerlands | a rich walled port with golden roofs |
+| Driftmark | Blackwater Bay | a castle of pale stone on a tidal islet, a great fleet |
+| Storm's End | the Stormlands | one colossal drum tower behind a smooth curved wall on a cliff |
+| Highgarden | the Reach | three rings of white walls, terraces, a briar maze, a river |
+| Oldtown | the Reach | a stepped tower of light on an island, stone bridges, a citadel |
+| Sunspear | Dorne | winding walls, a tower with a golden dome, a mud-brick town |
+| The Stepstones | the Narrow Sea | bare islands, caves, wrecks and a war camp |
 
 `regions/test-island` is a temporary template and is not part of the world any more; `test-world.mjs` uses it as a second region.

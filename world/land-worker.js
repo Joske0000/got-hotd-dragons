@@ -169,7 +169,7 @@ let ready = null;
 self.onmessage = async ({ data: { id, job, options } }) => {
   if (job === 'start') {
     ready = Promise.all(
-      options.regions.map(async ({ origin, half_size, place, layout, terrain }) => ({ origin, half_size, place, terrain: (await import(new URL(terrain, self.location.href).href)).createTerrainMath(layout) }))
+      options.regions.map(async ({ origin, half_size, outworks, place, layout, terrain }) => ({ origin, half_size, outworks, place, terrain: (await import(new URL(terrain, self.location.href).href)).createTerrainMath(layout) }))
     ).then(
       (seats) => {
         land = createLand(options.map, seats);

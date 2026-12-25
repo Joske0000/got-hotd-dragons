@@ -74,32 +74,79 @@ export function createFlames(THREE, kit, fires) {
   return { update: (time) => (material.uniforms.time.value = time) };
 }
 
-/** Molten rock: `flow` is a geometry with uv in metres, u across and v along the stream. */
-export function createLava(THREE, kit, flow, width) {
-  const material = shader(THREE, kit, { polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 }, { width: { value: width } },
-    `varying vec2 vAt;
+const PLATES = `
+  // Plates of crust: x = distance to the nearest seam (0 on it), y = a number for each plate.
+  vec2 plates(vec2 p) {
+    vec2 i = floor(p), f = p - i;
+    float a = 9.0, b = 9.0, id = 0.0;
+    for (int v = -1; v <= 1; v++) for (int u = -1; u <= 1; u++) {
+      vec2 g = vec2(float(u), float(v));
+      vec2 o = g + 0.5 + 0.42 * sin(vec2(hash(i + g), hash(i + g + 17.0)) * 6.283) - f;
+      float d = dot(o, o);
+      if (d < a) { b = a; a = d; id = hash(i + g + 5.0); } else b = min(b, d);
+    }
+    return vec2(sqrt(b) - sqrt(a), id);
+  }
+  vec3 molten(float hot) {
+    return mix(vec3(0.75, 0.025, 0.001), vec3(1.9, 0.27, 0.012), hot) * hot * 1.5 + vec3(0.8, 0.5, 0.09) * smoothstep(0.8, 1.0, hot);
+  }`;
+
+/**
+ * Molten rock. `flow` is a geometry with uv in metres, u across and v along the stream, and an attribute `drop`:
+ * how steeply it falls there. With `lake` uv are places on a lake that turns slowly round its middle.
+ */
+export function createLava(THREE, kit, flow, width, { lake = false } = {}) {
+  const material = shader(THREE, kit, { polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4, side: THREE.DoubleSide }, { width: { value: width } },
+    `attribute float drop;
+    varying vec2 vAt;
+    varying float vDrop;
     void main() {
       vAt = uv;
-      vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);
+      vDrop = drop;
+      vec3 p = position;
+      ${lake ? 'p.y += 0.5 * sin(p.x * 0.05 + time * 0.5) * cos(p.z * 0.04 - time * 0.4);' : ''}
+      vec4 mvPosition = modelViewMatrix * vec4(p, 1.0);
       // The ground gets coarser with distance, so the stream floats a little higher there.
-      mvPosition.xyz += (viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz * clamp((-mvPosition.z - 250.0) * 0.004, 0.0, 9.0);
+      mvPosition.xyz += (viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz * clamp((-mvPosition.z - 250.0) * 0.004, 0.0, ${lake ? '2.0' : '9.0'});
       gl_Position = projectionMatrix * mvPosition;
       #include <fog_vertex>
     }`,
     `uniform float width;
     varying vec2 vAt;
+    varying float vDrop;
+    ${PLATES}
     void main() {
+      float far = smoothstep(500.0, 2600.0, vFogDepth);
+      ${lake ? `
+      // Cells of rising lava push the crust apart; the seams between them stay bright.
+      vec2 p = vAt + 9.0 * vec2(sin(vAt.y * 0.021 + time * 0.05), cos(vAt.x * 0.024 - time * 0.04)) + time * vec2(0.55, -0.35);
+      vec2 big = plates(p / 46.0 + 0.35 * (noise(p * 0.05) - 0.5));
+      vec2 small = plates(p / 11.0 + 0.5 * (noise(p * 0.21 + 9.0) - 0.5));
+      float seam = 1.0 - smoothstep(0.0, 0.13 + 0.1 * far, big.x + (noise(p * 0.3) - 0.5) * 0.1);
+      float crack = 1.0 - smoothstep(0.0, 0.14, small.x);
+      float fresh = smoothstep(0.62, 0.95, noise(p * 0.012 + time * 0.012) + 0.25 * big.y);
+      float hot = max(seam * (0.75 + 0.25 * noise(p * 0.5 - time)), crack * (0.28 + 0.5 * fresh));
+      hot = max(hot, fresh * (0.45 + 0.5 * noise(p * 0.16 + time * 0.2)));
+      float side = 0.0;
+      vec2 q = p;` : `
       float side = abs(vAt.x) / (width * 0.5);
-      float speed = 1.0 - 0.75 * side * side;
-      vec2 p = vec2(vAt.x, vAt.y - time * 2.2 * speed);
-      p += (vec2(noise(p * 0.07), noise(p * 0.07 + 5.0)) - 0.5) * 14.0;
-      // Plates of dark crust with bright seams between them, thicker towards the banks and the sea.
-      float plates = cloud(p * vec2(0.13, 0.055));
-      float seam = 1.0 - smoothstep(0.0, 0.11, abs(plates - 0.5));
-      float hot = clamp(seam * 0.9 + smoothstep(0.47, 0.3, plates) * 0.9 - smoothstep(0.55, 1.0, side) * 0.8, 0.0, 1.0);
-      hot *= 0.86 + 0.14 * sin(time * 0.7 + vAt.y * 0.02);
-      vec3 crust = vec3(0.022, 0.018, 0.019) + 0.03 * noise(p * 0.7);
-      vec3 color = crust + mix(vec3(0.7, 0.035, 0.002), vec3(2.1, 0.42, 0.035), hot) * hot * 1.6;
+      float speed = (1.0 - 0.7 * side * side) * 3.0;
+      vec2 q = vec2(vAt.x, vAt.y - time * speed);
+      q += (vec2(noise(q * 0.07), noise(q * 0.07 + 5.0)) - 0.5) * 12.0;
+      // The open middle glows, plates of crust drift on it and grow together towards the banks and the sea.
+      vec2 big = plates(q * vec2(0.16, 0.075));
+      vec2 small = plates(q * vec2(0.42, 0.24) + 3.0);
+      float closed = clamp(0.35 + 0.75 * smoothstep(0.35, 1.0, side) + 0.5 * (big.y - 0.5) + 0.35 * (noise(vec2(vAt.y * 0.011, 2.0)) - 0.5) - 1.6 * vDrop, 0.0, 1.0);
+      float seam = 1.0 - smoothstep(0.03, 0.05 + 0.42 * (1.0 - closed), big.x);
+      float crack = (1.0 - smoothstep(0.0, 0.16, small.x)) * 0.55;
+      float hot = max(max(seam, crack * (1.0 - 0.6 * closed)), (1.0 - closed) * (0.55 + 0.5 * noise(q * 0.35)));
+      // Over a fall it tears open into bright threads.
+      hot = mix(hot, 0.62 + 0.5 * noise(vec2(vAt.x * 0.9, vAt.y * 0.11 - time * 1.6)), smoothstep(0.12, 0.6, vDrop));
+      hot *= 1.0 - smoothstep(0.82, 1.0, side + 0.25 * (noise(q * 0.4) - 0.5));`}
+      hot = clamp(hot * (0.9 + 0.1 * sin(time * 0.7 + vAt.y * 0.02)), 0.0, 1.0);
+      float rope = noise(vec2(q.x * 0.9, q.y * 2.4)) * 0.5 + noise(q * 3.1) * 0.5;
+      vec3 crust = vec3(0.02, 0.017, 0.018) * (0.5 + 1.6 * rope) + vec3(0.09, 0.008, 0.0) * smoothstep(0.2, 0.75, hot + 0.35 * rope);
+      vec3 color = crust + molten(hot);
       gl_FragColor = vec4(color, 1.0);
       #include <tonemapping_fragment>
       #include <colorspace_fragment>
@@ -112,6 +159,66 @@ export function createLava(THREE, kit, flow, width) {
   mesh.userData.soft = true;
   kit.group.add(mesh);
   return { mesh, update: (time) => (material.uniforms.time.value = time) };
+}
+
+/** Lava thrown into the air: { at: [x, y, z], up: metres per second, spread, count, size, pulse: seconds }. */
+export function createFountains(THREE, kit, fountains) {
+  const [origin, throwing] = [[], []];
+  let n = 0;
+  for (const { at, up, spread, count, size, pulse } of fountains) {
+    for (let i = 0; i < count; i++, n++) {
+      origin.push(at[0], at[1], at[2], i / count);
+      throwing.push(up, spread, size, pulse);
+    }
+  }
+  const material = shader(THREE, kit, { transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor }, {},
+    `attribute vec4 origin;
+    attribute vec4 throwing;
+    varying vec2 vAt;
+    varying float vAge;
+    void main() {
+      float dice = hash(origin.xz + origin.w * 91.0), other = hash(origin.zx + origin.w * 37.0);
+      float lasts = throwing.x * 0.23;
+      float turn = time / lasts + origin.w;
+      vAge = fract(turn);
+      float round = floor(turn);
+      dice = fract(dice + round * 0.618);
+      other = fract(other + round * 0.382);
+      // It comes in bursts.
+      float burst = 0.55 + 0.45 * sin((time - vAge * lasts) * 6.283 / throwing.w + origin.x);
+      float up = throwing.x * (0.45 + 0.55 * other) * burst;
+      float t = vAge * lasts;
+      float a = dice * 6.283;
+      vec3 v = vec3(cos(a) * throwing.y * other, up, sin(a) * throwing.y * other);
+      vec3 p = origin.xyz + v * t - vec3(0.0, 4.9 * t * t, 0.0);
+      vec4 mvPosition = modelViewMatrix * vec4(p, 1.0);
+      vec3 way = mat3(modelViewMatrix) * (v - vec3(0.0, 9.8 * t, 0.0));
+      vec2 along = normalize(way.xy + 0.0001);
+      float size = throwing.z * (0.35 + 0.9 * dice) * step(origin.y - 2.0, p.y) * (1.0 + smoothstep(400.0, 2600.0, -mvPosition.z));
+      vAt = vec2(position.x, position.y - 0.5) * 2.0;
+      // Drawn out along its path.
+      mvPosition.xy += (vec2(along.y, -along.x) * vAt.x + along * vAt.y * (1.0 + 0.05 * length(way))) * size;
+      gl_Position = projectionMatrix * mvPosition;
+      #include <fog_vertex>
+    }`,
+    `varying vec2 vAt;
+    varying float vAge;
+    void main() {
+      float r = length(vAt);
+      float a = smoothstep(1.0, 0.35, r);
+      if (a < 0.01) discard;
+      vec3 color = mix(vec3(2.4, 0.75, 0.08), vec3(1.0, 0.1, 0.005), smoothstep(0.1, 0.95, vAge + r * 0.3));
+      #ifdef USE_FOG
+        a *= exp(-fogDensity * fogDensity * vFogDepth * vFogDepth * 0.5);
+      #endif
+      gl_FragColor = vec4(color, 1.0);
+      #include <tonemapping_fragment>
+      #include <colorspace_fragment>
+      gl_FragColor = vec4(gl_FragColor.rgb * a, a * 0.7);
+    }`);
+  const mesh = billboards(THREE, kit, n, { origin: [origin, 4], throwing: [throwing, 4] }, material);
+  mesh.renderOrder = 4;
+  return { update: (time) => (material.uniforms.time.value = time) };
 }
 
 /**

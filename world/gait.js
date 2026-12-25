@@ -27,6 +27,7 @@ export function createMotion(THREE) {
     beat: 1,
     effort: (natural) => mix(mix(natural, 1, flow.power), 0, flow.glide),
     hand: null,
+    nod: 0, // radians the head bends down beyond its pose
     pose,
   };
 

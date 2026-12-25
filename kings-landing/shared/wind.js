@@ -1,10 +1,11 @@
 // The wind: one field of gusts for grass, leaves and ground, so a wave that rolls over a meadow goes on through
 // the trees behind it. Hosts may also set `presence`, the body of a dragon, which presses the grass down.
 import { createRandom } from './kit.js';
+import { createBurnMap } from './plantlife.js';
 
 const fields = new WeakMap();
 
-/** Uniforms to assign to a shader that uses WIND: { windTime, windMap, windBody }. */
+/** Uniforms to assign to a shader that uses WIND: { windTime, windMap, windBody, burnMap, windView }. */
 export function windOf(THREE) {
   if (fields.has(THREE)) return fields.get(THREE);
   // Seamless noise from whole waves; red is broad, green fine.
@@ -35,7 +36,13 @@ export function windOf(THREE) {
     windMap: { value: map },
     // x, z, reach in metres and strength (0..1) of a big body close to the ground.
     windBody: { value: new THREE.Vector4(0, 0, 1, 0) },
+    burnMap: { value: null },
+    // What the camera looks at, seen from the camera (x, y, z) and how wide the view on it is kept free; 0 = off.
+    windView: { value: new THREE.Vector4(0, 0, -1, 0) },
   };
+  // Not a uniform: assigning the field to a shader leaves it out.
+  Object.defineProperty(field, 'burn', { value: createBurnMap(THREE) });
+  field.burnMap.value = field.burn.map;
   fields.set(THREE, field);
   return field;
 }
@@ -44,6 +51,9 @@ export const WIND = `
   uniform float windTime;
   uniform sampler2D windMap;
   uniform vec4 windBody;
+  uniform sampler2D burnMap;
+  // Burnt ground in x, glowing ground in y; see plantlife.js.
+  vec2 burnAt(vec2 p) { return textureLod(burnMap, p / 1536.0, 0.0).rg; }
   const vec2 windWay = vec2(0.93, -0.37);
   // Strength of the wind at a point of the world, 0..1: long fronts that run with the wind, with ripples in them.
   float windAt(vec2 p) {

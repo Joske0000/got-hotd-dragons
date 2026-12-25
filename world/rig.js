@@ -4,7 +4,7 @@
 
 const HOOKS = [
   // Shared state, declared before the first update() call inside createDragon.
-  [/^  function update\(dt, state\) \{$/m, () => `  let motion = { beat: 1, effort: (natural) => natural, hand: null, pose: null };
+  [/^  function update\(dt, state\) \{$/m, () => `  let motion = { beat: 1, effort: (natural) => natural, hand: null, pose: null, nod: 0 };
   function update(dt, state) {
     if (state && state.motion) motion = state.motion;`],
   [/^(    flapPhase \+= step \* \w+\.wingbeatHz);/m, (_, a) => `${a} * motion.beat;`],
@@ -15,6 +15,8 @@ const HOOKS = [
       armor: [osteoAnchors, thornAnchors], fins: ${/^  const fins = \[\];$/m.test(source) ? 'fins' : '[]'},
     });
 ${a}`],
+  // The head follows what the dragon aims its fire at.
+  [/^(    headGroup\.rotation\.x = -\(cur\.headPitch [^;]*\));/m, (_, a) => `${a} + (motion.nod ?? 0);`],
   [/^        _ikT\.copy\(STANCE\.knuckle\);$/m, (a) => `${a}
         if (motion.hand) _ikT.add(motion.hand(s));`],
 ];

@@ -72,13 +72,16 @@ function sheep(THREE) {
   return s.build();
 }
 
+const LIVERY = { coat: '#2f2b30', cape: '#8a2418', helm: '#4c494f' };
+const CLOTHS = ['#5d3a34', '#4c4a52', '#6a5a48', '#3f4a44', '#7a4a32', '#57505c', '#80705a', '#7d2e24'];
+const AWNINGS = ['#8a2f24', '#c2a15a', '#4d6b62', '#b9ad95'];
+
 /**
  * People and their things. `routes` are lines [[x, z], ...] that people walk up and down, `standing` is a list of
  * { x, z, yaw, guard, y }, `stalls` and `carts` of { x, z, ry }, `flock` of [x, z]. `ground(x, z)` is where feet go.
  */
-export function createLife(THREE, kit, { ground, routes = [], perRoute = 12, standing = [], stalls = [], carts = [], flock = [], quality = 'medium', seed = 5 }) {
+export function createLife(THREE, kit, { ground, routes = [], perRoute = 12, standing = [], stalls = [], carts = [], flock = [], quality = 'medium', seed = 5, livery = LIVERY, cloths = CLOTHS, awnings = AWNINGS }) {
   const random = createRandom(seed);
-  const cloths = ['#5d3a34', '#4c4a52', '#6a5a48', '#3f4a44', '#7a4a32', '#57505c', '#80705a', '#7d2e24'];
   const skins = ['#d9a780', '#c68f68', '#e3b896', '#a9744f'];
   const people = [];
   const person = (x, y, z, yaw, extra = {}) => {
@@ -129,7 +132,7 @@ export function createLife(THREE, kit, { ground, routes = [], perRoute = 12, sta
   const tint = new THREE.Color();
   for (const p of people) {
     place(p, p.scale);
-    far.setColorAt(p.id, tint.set(p.guard ? '#5a2420' : p.color));
+    far.setColorAt(p.id, tint.set(p.guard ? livery.cape : p.color));
   }
   far.count = people.length;
   kit.group.add(far);
@@ -143,7 +146,7 @@ export function createLife(THREE, kit, { ground, routes = [], perRoute = 12, sta
     s.back = 1;
     kit.add(kit.box, wood, { x: s.x, y: s.y + 0.75, z: s.z, sx: 2.6, sy: 0.25, sz: 1.3, ry: s.ry });
     for (const u of [-1.3, 1.3]) for (const v of [-0.7, 0.7]) kit.add(kit.box, wood, { x: beside(s, u, v)[0], y: s.y - 0.2, z: beside(s, u, v)[1], sx: 0.12, sy: 2.7, sz: 0.12, ry: s.ry });
-    kit.gable(cloth, { x: s.x, y: s.y + 2.4, z: s.z, w: 3, d: 2, rise: 0.6, ry: s.ry, thick: 0.05, color: random.pick(['#8a2f24', '#c2a15a', '#4d6b62', '#b9ad95']) });
+    kit.gable(cloth, { x: s.x, y: s.y + 2.4, z: s.z, w: 3, d: 2, rise: 0.6, ry: s.ry, thick: 0.05, color: random.pick(awnings) });
     s.crates = [-1, 0, 1].map((i) => {
       const height = random.range(0.2, 0.45);
       const [x, z] = beside(s, i * 0.8, 0);
@@ -171,7 +174,7 @@ export function createLife(THREE, kit, { ground, routes = [], perRoute = 12, sta
     stalls,
     carts,
     setFar: (p, visible) => place(p, visible ? p.scale : 0),
-    livery: { coat: '#2f2b30', cape: '#8a2418', helm: '#4c494f' },
+    livery,
     quality,
     seed,
   });

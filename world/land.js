@@ -5,6 +5,7 @@
 // handed the natural height of the land there and only adds to it, so it needs no seam at all.
 import { createRandom } from '../kings-landing/shared/kit.js';
 import { TREE } from '../kings-landing/shared/species.js';
+import { fieldAt } from './fields.js';
 
 const KM = 1000;
 const CELL = 300; // metres between the points of the coarse fields
@@ -51,7 +52,7 @@ const toLine = (px, pz, ax, az, bx, bz) => {
 
 /**
  * @param map parsed map.json
- * @param seats regions already built: { origin, half_size, place, terrain: { getHeight, join?, paint?, bare? } }
+ * @param seats regions already built: { origin, half_size, outworks?, place, terrain: { getHeight, join?, paint?, bare? } }
  */
 export function createLand(map, seats = []) {
   const noise = createNoise(map.seed);
@@ -189,7 +190,13 @@ export function createLand(map, seats = []) {
     for (const seat of seats) {
       const dx = Math.max(0, Math.abs(x - seat.origin[0]) - seat.half_size[0]);
       const dz = Math.max(0, Math.abs(z - seat.origin[1]) - seat.half_size[1]);
-      const d = Math.hypot(dx, dz);
+      let d = Math.hypot(dx, dz);
+      if (seat.outworks && d > 0) {
+        // A part of the region outside its square, such as the volcano of Dragonstone.
+        const [x0, z0, x1, z1] = seat.outworks;
+        const [lx, lz] = [x - seat.origin[0], z - seat.origin[1]];
+        d = Math.min(d, Math.hypot(Math.max(0, x0 - lx, lx - x1), Math.max(0, z0 - lz, lz - z1)));
+      }
       if (d < seatAt.distance) [seatAt.seat, seatAt.distance] = [seat, d];
     }
   }
@@ -280,7 +287,15 @@ export function createLand(map, seats = []) {
 
   // ---------- Climate and colour ----------
   /** 0 = eternal ice in the north … 1 = desert heat in the south. */
-  const warmth = (x, z, h) => 0.5 + z / (HALF * 1.86) + noise(x / 7000, z / 7000 + 60) * 0.05 - Math.max(0, h) / 5200;
+  const { climate } = map;
+  const belt = (z) => {
+    const at = z / KM;
+    let k = 1;
+    while (k < climate.length - 1 && climate[k][0] < at) k++;
+    const [[from, cold], [to, hot]] = [climate[k - 1], climate[k]];
+    return mix(cold, hot, Math.min(1, Math.max(0, (at - from) / (to - from))));
+  };
+  const warmth = (x, z, h) => belt(z) + noise(x / 7000, z / 7000 + 60) * 0.05 - Math.max(0, h) / 5200;
 
   const TONES = Object.fromEntries(
     Object.entries({ meadow: '#6f7f3a', lush: '#5d7434', heath: '#7d7650', tundra: '#7b7a62', dry: '#9a8a52', sand: '#c2a26c', beach: '#a8946c', floor: '#38481f', firs: '#2c3a26', ash: '#4a4541', bed: '#6b6a55', reed: '#5f6336' }).map(([k, v]) => [
@@ -344,6 +359,7 @@ export function createLand(map, seats = []) {
   }
 
   const spot = { r: 0, g: 0, b: 0, snow: 0, sand: 0, wood: 0, farm: 0 };
+  const field2 = {};
   const treeDice = (a, b, k) => {
     const v = Math.sin(a * 127.1 + b * 311.7 + k * 74.7 + map.seed) * 43758.5453;
     return v - Math.floor(v);
@@ -391,8 +407,10 @@ export function createLand(map, seats = []) {
         const warm = warmth(x, z, h);
         const wet = h < 16 && (toRiver(x, z) < 70 || marsh(x, z) > 0.5);
         const oasis = spot.sand > 0.4 ? smooth(0.52, 0.62, noise(x / 640 + 8, z / 640)) * 0.6 : 0;
-        const open = (0.013 + copse * smooth(0.12, 0.2, warm)) * (1 - 0.7 * spot.snow) * (1 - 0.93 * spot.sand) * (1 - 0.75 * spot.farm);
-        if (dice > Math.max(spot.wood * 0.95, open, wet ? 0.2 * (1 - spot.snow) : 0, oasis)) continue;
+        // Old trees stand in the hedges between the fields.
+        const hedge = spot.farm > 0.3 && fieldAt(x, z, field2).edge < 7 ? 0.34 * spot.farm : 0;
+        const open = (0.03 + copse * smooth(0.12, 0.2, warm)) * (1 - 0.7 * spot.snow) * (1 - 0.93 * spot.sand) * (1 - 0.75 * spot.farm);
+        if (dice > Math.max(spot.wood * 0.95, open, wet ? 0.2 * (1 - spot.snow) : 0, oasis, hedge)) continue;
         if (Math.hypot(getHeight(x + 6, z) - h, getHeight(x, z + 6) - h) > 5) continue;
         if (sites.some((s) => Math.hypot(x - s.x, z - s.z) < s.radius)) continue;
         const kind = oasis > 0.05 ? (treeDice(i, j, 4) < 0.85 ? TREE.palm : TREE.acacia) : treeKind(x, z, h, warm, treeDice(i, j, 4), wet);
@@ -448,6 +466,20 @@ export function createLand(map, seats = []) {
     if (farm > 0.3) {
       out.height = mix(out.height, 0.95, farm);
       out.flowers *= 0.4;
+      // The blades have the colour of their crop, so near and far look like the same field.
+      const { edge, tone, ploughed, ripe } = fieldAt(x, z, field2);
+      const t = 0.8 * smooth(0.3, 0.45, farm);
+      out.r = mix(out.r, tone[0], t);
+      out.g = mix(out.g, tone[1], t);
+      out.b = mix(out.b, tone[2], t);
+      if (edge > 5) {
+        if (ploughed) [out.dense, out.height] = [0.1, 0.4];
+        else if (ripe) [out.plume, out.height, out.flowers] = [0.85, 1.05, 0.02];
+      } else {
+        out.height *= 1.25;
+        out.bush = edge < 3 ? 0.4 : 0.05;
+        out.flowers = 0.3;
+      }
     }
     if (wood > 0.05) {
       out.height = mix(out.height, 0.55 + 0.25 * patch, wood);

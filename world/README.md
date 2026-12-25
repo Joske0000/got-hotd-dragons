@@ -47,7 +47,7 @@ The wings beat faster when speeding up or climbing, and slower or not at all whe
 
 ## The shared land
 
-The continent, Aldermarch, is an original design of about 57 by 135 km. All sea, rivers and lakes lie at height 0.
+The continent follows the arrangement of Westeros on the maps supplied by the project owner, with a coast drawn anew, and is about 65 by 145 km. All sea, rivers and lakes lie at height 0.
 `map.json` uses kilometres; its `places` are level building sites with a ring of standing stones, waiting for a region.
 Round a region the land blends into the region's own terrain over 1.6 km, so a coast or river that leaves a region
 should be continued in `map.json`.
@@ -101,3 +101,14 @@ These live in `kings-landing/shared/`, so cities and the open land use the same 
 - `rig.js` looks for exact places in the dragon models. If a model changes there, that dragon still flies but does not walk; `test-gait.mjs` reports it.
 - Birds and street dust exist only over King's Landing.
 - Lava is only to look at: a dragon can walk over it.
+
+## Fire, trees and lava
+
+- `fire.js`: the jet of the dragon, grass that burns in squares of 3 m and passes the fire on with the wind, trees that
+  char. What grows where comes from `../kings-landing/shared/plantlife.js`, where every meadow and forest signs in; the
+  burnt ground is a map in `wind.js` that the shaders of ground, grass and leaves read. Burnt land is forgotten once the
+  dragon is about 770 m away or the page is loaded again.
+- `woodland.js`: trees bend, break and fall when a dragon walks or flies into them.
+- `fields.js`: farmland, its crops and hedges, once in JavaScript and once in GLSL. Change both together.
+- `outworks` in `world.json` (`[x0, z0, x1, z1]` in metres from the origin of the region): a part of a region with
+  shared ground that lies outside its square, such as the volcano of Dragonstone (`regions/cinderhold/stream.js`).

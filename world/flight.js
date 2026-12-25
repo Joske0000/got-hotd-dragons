@@ -4,6 +4,7 @@
 
 const G = 9.81;
 const INDOORS = 26; // m/s, the fastest flight inside a building
+const WALL = 2.4; // ground that rises more steeply than this is a wall, everything below it is a slope to fly up
 const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
 const ease = (from, to, rate, dt) => from + (to - from) * (1 - Math.exp(-rate * dt));
 const towards = (from, to, step) => from + clamp(to - from, -step, step);
@@ -84,6 +85,28 @@ export function createFlight({ wingspan = 100, stand = clamp(wingspan * 0.09, 0.
     }
   }
 
+  /** How steeply the nose has to point up to clear the ground of the next few seconds, and how soon that matters. */
+  const way = { pitch: 0, soon: 0 };
+  function lookAhead(floor) {
+    way.pitch = way.soon = 0;
+    const [sin, cos] = [Math.sin(state.yaw), Math.cos(state.yaw)];
+    const reach = Math.max(wingspan * 1.2, state.speed * 3.4);
+    const room = stand * 1.3 + 3;
+    for (let k = 1; k <= 9; k++) {
+      const d = reach * (k / 9) ** 1.5;
+      const rise = floor(state.x + sin * d, state.z + cos * d, state.y) + room - state.y;
+      if (rise <= 0) continue;
+      const pitch = Math.atan2(rise, d);
+      if (pitch > way.pitch) [way.pitch, way.soon] = [pitch, 1 - d / reach];
+    }
+    // A wing that would brush the slope beside the dragon lifts it as well.
+    for (const side of [-1, 1]) {
+      const d = wingspan * 0.4 * side;
+      const rise = floor(state.x + cos * d + sin * stand, state.z - sin * d + cos * stand, state.y) - wingspan * 0.06 - state.y;
+      if (rise > 0) [way.pitch, way.soon] = [Math.max(way.pitch, Math.min(0.7, rise / (wingspan * 0.12))), 1];
+    }
+  }
+
   function inAir(dt, input, floor, ceiling) {
     const ground = floor(state.x, state.z, state.y);
     const height = state.y - stand - ground;
@@ -102,7 +125,12 @@ export function createFlight({ wingspan = 100, stand = clamp(wingspan * 0.09, 0.
 
     state.turnRate = ease(state.turnRate, -turn * 0.75 * agility, 5, dt);
     state.yaw += state.turnRate * dt;
-    state.pitch = ease(state.pitch, landing ? 0.36 : climb * 0.65, 2.2 * agility, dt);
+    // Rising ground ahead: go up in good time, unless the dragon is meant to come down there.
+    if (roof === Infinity && !landing && !(throttle < 0) && !(climb < 0 && height < flareHeight)) lookAhead(floor);
+    else way.pitch = way.soon = 0;
+    const over = way.pitch > 0.03 ? Math.min(1.2, way.pitch * 1.12 + 0.05) : -Infinity;
+    const lifting = over > climb * 0.65;
+    state.pitch = ease(state.pitch, landing ? 0.36 : Math.max(climb * 0.65, over), (2.2 + (lifting ? 3.5 * way.soon : 0)) * agility, dt);
     state.roll = ease(state.roll, turn * 0.6 * (1 - 0.7 * state.flare), 2.5 * agility, dt);
 
     if (landing) {
@@ -110,8 +138,10 @@ export function createFlight({ wingspan = 100, stand = clamp(wingspan * 0.09, 0.
     } else {
       const top = boost ? 170 : 95;
       const push = state.speed < top ? 1 : 0;
-      state.speed += ((throttle > 0 ? throttle * 28 * push : throttle * 28) + (boost ? 45 * push : 0) - Math.sin(state.pitch) * 22) * dt;
+      state.speed += ((throttle > 0 ? throttle * 28 * push : throttle * 28) + (boost ? 45 * push : 0) - Math.sin(state.pitch) * (lifting ? 12 : 22)) * dt;
       if (!throttle && !boost) state.speed = ease(state.speed, 55, 0.25, dt);
+      // Strong wingbeats carry it up a mountainside.
+      if (lifting && state.speed < 38) state.speed = Math.min(38, state.speed + 26 * dt);
       if (state.speed < 20) state.speed = Math.min(20, Math.max(state.speed, touchdownSpeed * 0.8) + 30 * dt);
       state.speed = clamp(state.speed, 0, Math.max(top, ease(state.speed, top, 1.5, dt)));
       // Under a roof there is no room to race: circle slowly.
@@ -127,16 +157,19 @@ export function createFlight({ wingspan = 100, stand = clamp(wingspan * 0.09, 0.
     const vertical = climbing + (cushion - climbing) * state.flare;
     state.sink = Math.max(0, -vertical);
 
-    const ahead = Math.cos(state.pitch) * state.speed * dt;
-    const nx = state.x + Math.sin(state.yaw) * ahead;
-    const nz = state.z + Math.cos(state.yaw) * ahead;
+    let ahead = Math.cos(state.pitch) * state.speed * dt;
+    let nx = state.x + Math.sin(state.yaw) * ahead;
+    let nz = state.z + Math.cos(state.yaw) * ahead;
     // Room for the wings under the roof, as far as the building is high enough for it.
     const top = roof - Math.max(stand * 0.8, Math.min(wingspan * 0.3, (roof - ground) * 0.4));
     const indoors = top < Infinity;
-    const below = floor(nx, nz, state.y);
+    let below = floor(nx, nz, state.y);
     const reach = Math.max(stand * 3, wingspan * 0.35);
     const nose = indoors ? floor(nx + Math.sin(state.yaw) * reach, nz + Math.cos(state.yaw) * reach, state.y) : below;
-    state.blocked = Math.max(below, nose) + stand - state.y > Math.max(stand * 1.2, 6);
+    // How steep the way is, measured over a few metres so that one pebble is not a wall.
+    const stride = Math.max(4, ahead);
+    const steep = (floor(state.x + Math.sin(state.yaw) * stride, state.z + Math.cos(state.yaw) * stride, state.y) - ground) / stride;
+    state.blocked = (indoors || steep > WALL) && Math.max(below, nose) + stand - state.y > Math.max(stand * 1.2, 6);
     if (state.blocked && indoors) {
       // Nowhere to climb to: slow down and swing round along the wall.
       state.speed = ease(state.speed, touchdownSpeed, 3, dt);
@@ -148,10 +181,32 @@ export function createFlight({ wingspan = 100, stand = clamp(wingspan * 0.09, 0.
     }
     if (state.blocked) {
       // A wall: brake against it and climb until the way is free.
-      state.speed = ease(state.speed, touchdownSpeed, 5, dt);
-      state.pitch = ease(state.pitch, 0.6, 5, dt);
-      state.y += 24 * dt;
+      state.speed = ease(state.speed, touchdownSpeed, 4, dt);
+      state.pitch = ease(state.pitch, 0.9, 4, dt);
+      state.y += (22 + stand) * dt;
       return wings(dt, { throttle: 0, climb: 1, boost: false });
+    }
+    const touching = !indoors && steep > 0.08 && below + stand > state.y + vertical * dt;
+    if (touching) {
+      // Against a slope the way goes along it, never into it.
+      ahead /= Math.hypot(1, steep);
+      nx = state.x + Math.sin(state.yaw) * ahead;
+      nz = state.z + Math.cos(state.yaw) * ahead;
+      below = floor(nx, nz, state.y);
+      const wishes = throttle > 0 || climb > 0 || boost;
+      if (!wishes || throttle < 0) {
+        // Nobody asks to go on: throw the wings open, get the feet forward and settle on the mountain.
+        state.flare = ease(state.flare, 1, 7, dt);
+        state.speed = ease(state.speed, touchdownSpeed * 0.7, 3.2, dt);
+        if (state.speed < touchdownSpeed * 1.5) {
+          dipSpeed = 0.5 * pace;
+          Object.assign(state, { x: nx, z: nz, y: below, landed: true, dip: 0, crouch: 0, touchdown: 0.6 });
+          leap = 0;
+          return;
+        }
+      } else state.pitch = ease(state.pitch, Math.min(1.2, Math.atan(steep) + 0.12), 6, dt);
+      Object.assign(state, { x: nx, z: nz, y: below + stand });
+      return wings(dt, { throttle: 1, climb: 1, boost: false });
     }
     state.x = nx;
     state.z = nz;
@@ -170,7 +225,7 @@ export function createFlight({ wingspan = 100, stand = clamp(wingspan * 0.09, 0.
       }
       // Too fast to land: skim the surface.
       state.y = Math.min(below + stand, state.y + 50 * dt);
-      state.pitch = Math.max(state.pitch, 0);
+      if (state.pitch < 0) state.pitch = ease(state.pitch, 0, 14, dt);
     }
     wings(dt, input);
   }

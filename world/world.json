@@ -31,7 +31,7 @@
     },
     {
       "id": "cinderhold",
-      "name": "Cinderhold",
+      "name": "Dragonstone",
       "place": "cinderhold",
       "ground": "shared",
       "base": "regions/cinderhold/",
@@ -39,6 +39,7 @@
       "terrain": "terrain.js",
       "origin": [12000, -11900],
       "half_size": [1400, 1400],
+      "outworks": [-1200, -3100, 3500, -1400],
       "load_distance": 5000,
       "modules": ["cliffs.js", "fortress.js", "harbour.js", "volcano.js"]
     }

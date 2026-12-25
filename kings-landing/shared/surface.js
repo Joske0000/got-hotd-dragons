@@ -6,11 +6,12 @@
 //   night          emissive light shows only when the fog is dark, i.e. at night
 //   windows [c, r] emissive map holds c x r window panes; each house lights its own random choice
 //   variants n     the texture is a row of n alternatives, one picked per instance
+//   snow 0..1      snow lies on everything that faces up; steep roofs keep it in patches
 //   grain 0..1     pits, scratches and roughness seen from close by (0 turns it off)
 //   local          the pattern moves with the object; for things that are not fixed to the ground
 // The geometry attribute `surf` tells how a metric texture wraps: 1 round, 2 conical, 3 gable roof with its
 // ridge along x, 4 no pattern at all, 5 the ends of a hipped roof, none for boxes. The kit's own shapes carry it.
-export function shade(material, { metric = null, weather = 0, moss = null, night = false, windows = null, variants = 0, local = false, grain = night ? 0 : 1 } = {}) {
+export function shade(material, { metric = null, weather = 0, moss = null, night = false, windows = null, variants = 0, local = false, snow = 0, grain = night ? 0 : 1 } = {}) {
   const uniforms = {
     surfMetric: { value: metric ?? [1, 1] },
     surfWeather: { value: weather },
@@ -18,8 +19,9 @@ export function shade(material, { metric = null, weather = 0, moss = null, night
     surfVariants: { value: variants },
     surfPanes: { value: windows ?? [1, 1] },
     surfGrain: { value: grain },
+    surfSnow: { value: snow },
   };
-  const flags = [metric && 'SURF_METRIC', moss !== null && 'SURF_MOSS', night && 'SURF_NIGHT', windows && 'SURF_WINDOWS', variants && 'SURF_VARIANTS', local && 'SURF_LOCAL', grain && 'SURF_GRAIN'].filter(Boolean);
+  const flags = [metric && 'SURF_METRIC', moss !== null && 'SURF_MOSS', night && 'SURF_NIGHT', windows && 'SURF_WINDOWS', variants && 'SURF_VARIANTS', local && 'SURF_LOCAL', snow && 'SURF_SNOW', grain && 'SURF_GRAIN'].filter(Boolean);
   const defines = flags.map((f) => `#define ${f}\n`).join('');
 
   material.onBeforeCompile = (shader) => {
@@ -34,7 +36,10 @@ export function shade(material, { metric = null, weather = 0, moss = null, night
         varying vec3 vPlace;
         varying float vRise;
         varying float vHouse;
-        varying vec3 vGrain;`
+        varying vec3 vGrain;
+        #ifdef SURF_SNOW
+          varying vec3 vFacing;
+        #endif`
       )
       .replace(
         '#include <uv_vertex>',
@@ -48,6 +53,9 @@ export function shade(material, { metric = null, weather = 0, moss = null, night
           vPlace = (im * vec4(position, 1.0)).xyz;
           vRise = position.y * size.y;
           vGrain = position * size + fract(im[3].xyz * 0.137) * 7.0;
+          #ifdef SURF_SNOW
+            vFacing = mat3(im) * (normal / (size * size));
+          #endif
           vHouse = fract(sin(dot(im[3].xz, vec2(12.9898, 78.233))) * 43758.5453);
           #ifdef SURF_METRIC
             vec3 from = vPlace;
@@ -98,6 +106,10 @@ export function shade(material, { metric = null, weather = 0, moss = null, night
         varying float vHouse;
         varying vec3 vGrain;
         uniform float surfGrain;
+        #ifdef SURF_SNOW
+          uniform float surfSnow;
+          varying vec3 vFacing;
+        #endif
         float grainHash(vec3 p) { p = fract(p * vec3(0.1031, 0.103, 0.0973)); p += dot(p, p.yxz + 33.33); return fract((p.x + p.y) * p.z); }
         float grainNoise(vec3 p) {
           vec3 i = floor(p), f = fract(p);
@@ -138,6 +150,17 @@ export function shade(material, { metric = null, weather = 0, moss = null, night
             grainHeight = (coarse * 0.5 + medium * 0.32 + fine * 0.18 - pits * 0.35) * close * surfGrain;
             diffuseColor.rgb *= 1.0 + close * surfGrain * ((coarse - 0.5) * 0.22 + (medium - 0.5) * 0.24 + (fine - 0.5) * 0.26 - pits * 0.3);
           }
+        #endif
+        #ifdef SURF_SNOW
+        {
+          float up = normalize(vFacing).y;
+          float drift = grainNoise(vPlace * 0.22) * 0.55 + grainNoise(vPlace * 0.9 + 11.0) * 0.3 + grainNoise(vPlace * 3.7) * 0.15;
+          float lies = smoothstep(0.06, 0.2, up * surfSnow - 0.02 - (1.0 - up) * 0.35 - (1.0 - drift) * 0.62 + 0.12);
+          // Wind presses some of it against walls.
+          lies = max(lies, 0.55 * surfSnow * smoothstep(0.66, 0.86, drift) * step(-0.2, up));
+          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.80, 0.85, 0.93) * (0.9 + 0.16 * drift), lies);
+          grainHeight = mix(grainHeight, drift * 0.8, lies);
+        }
         #endif`
       )
       .replace(

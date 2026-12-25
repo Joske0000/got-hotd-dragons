@@ -1,6 +1,7 @@
 // Draws trees. Close to the camera a tree has every twig and spray of leaves; at middle range a light version of
 // the same tree; far away a picture of it, taken from the side it is seen from. The trees themselves are in
 // species.js. All of them are "soft": nothing lands on a tree (see WORLD_MODULE_CONTRACT.md).
+import { plantlifeOf } from './plantlife.js';
 import { createPools } from './pools.js';
 import { growShrub, paintFoliage, SPECIES, treeShape, VARIANTS } from './species.js';
 import { THROUGH, WIND, windOf } from './wind.js';
@@ -12,11 +13,14 @@ export function foliageMap(THREE) {
   return paints.get(THREE);
 }
 
-// The tint of an instance carries the snow on it: ten is added to red for every tenth of snow.
+// The tint of an instance carries the snow on it: ten is added to red for every tenth of snow. What a fire has
+// done to it goes on top, a thousand for every hundredth.
 export const withSnow = (red, snow) => red + 10 * Math.round(Math.min(1, Math.max(0, snow)) * 10);
 const SNOW = `
-  float snowLoad = floor(instanceColor.r / 10.0);
-  vec3 leafTint = vec3(instanceColor.r - snowLoad * 10.0, instanceColor.gb);
+  float charred = floor(instanceColor.r / 1000.0);
+  float snowLoad = floor((instanceColor.r - charred * 1000.0) / 10.0);
+  vec3 leafTint = vec3(instanceColor.r - charred * 1000.0 - snowLoad * 10.0, instanceColor.gb);
+  charred *= 0.01;
   snowLoad *= 0.1;`;
 
 /** Material for everything made of the painted leaves and bark: one per kit. */
@@ -31,15 +35,18 @@ export function foliageMaterial(THREE, kit) {
         attribute float flex;
         varying vec3 vPlant;
         varying vec3 vBough;
+        varying float vChar;
         ${WIND}`)
       .replace('#include <color_vertex>', `
         vColor = color;
         vPlant = vec3(part, 0.0, normal.y);
         vBough = position + 40.0;
+        vChar = 0.0;
         #ifdef USE_INSTANCING_COLOR
           ${SNOW}
           if (part > 0.5) vColor *= leafTint;
-          vPlant.y = snowLoad;
+          vPlant.y = snowLoad * (1.0 - charred);
+          vChar = charred;
         #endif`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>
         #ifdef USE_INSTANCING
@@ -49,6 +56,10 @@ export function foliageMaterial(THREE, kit) {
           // The whole tree leans with the gust, boughs rock and leaves flutter.
           vec3 blow = vec3(windWay.x, 0.0, windWay.y) * flex * (gust * 0.34 + beat * 0.05);
           blow += vec3(sin(windTime * 2.3 + position.y * 1.7 + rootAt.x), 0.7 * sin(windTime * 2.9 + position.x * 1.9), cos(windTime * 2.1 + position.z * 1.8)) * flex * 0.045 * (0.4 + gust);
+          // A dragon close by blows the crown aside.
+          vec2 fromBody = rootAt + (mat3(instanceMatrix) * position).xz - windBody.xy;
+          float bodyRange = length(fromBody) / max(windBody.z * 1.15, 0.1);
+          if (bodyRange < 1.0) blow += vec3(fromBody.x, -0.15 * length(fromBody), fromBody.y) / max(length(fromBody), 0.5) * flex * windBody.w * (1.0 - bodyRange) * (1.6 + 0.5 * sin(windTime * 13.0 + position.y * 2.0));
           blow += part * 0.02 * (0.3 + gust) * sin(windTime * 9.0 + position.yzx * 23.0);
           transformed += blow * mat3(instanceMatrix) / dot(instanceMatrix[0].xyz, instanceMatrix[0].xyz);
         #endif`);
@@ -56,6 +67,8 @@ export function foliageMaterial(THREE, kit) {
       .replace('#include <common>', `#include <common>
         varying vec3 vPlant;
         varying vec3 vBough;
+        varying float vChar;
+        uniform vec4 windView;
         float clumpHash(vec3 p) { p = fract(p * vec3(0.1031, 0.103, 0.0973)); p += dot(p, p.yxz + 33.33); return fract((p.x + p.y) * p.z); }
         float clumps(vec3 p) {
           vec3 i = floor(p), f = fract(p);
@@ -64,6 +77,15 @@ export function foliageMaterial(THREE, kit) {
             mix(mix(clumpHash(i + vec3(0, 0, 1)), clumpHash(i + vec3(1, 0, 1)), f.x), mix(clumpHash(i + vec3(0, 1, 1)), clumpHash(i + vec3(1, 1, 1)), f.x), f.y), f.z);
         }`)
       .replace('#include <map_fragment>', `
+        // Crowns between the camera and the dragon open up, so that one can see it in a wood.
+        if (windView.w > 0.0) {
+          float t = dot(-vViewPosition, windView.xyz) / dot(windView.xyz, windView.xyz);
+          if (t < 0.97) {
+            float off = length(-vViewPosition - windView.xyz * max(t, 0.0)) / (windView.w * mix(0.45, 1.0, max(t, 0.0)));
+            float grain = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
+            if (off < 0.72 + 0.4 * grain && smoothstep(0.97, 0.85, t) > grain) discard;
+          }
+        }
         #ifdef USE_MAP
           vec4 leafColor = texture2D(map, vMapUv);
           // Smaller copies of the picture lose their thin parts: keep crowns as full as they are up close.
@@ -77,12 +99,24 @@ export function foliageMaterial(THREE, kit) {
         float laden = vPlant.y * smoothstep(0.5, 1.1, vPlant.z * 0.8 + dot(leafColor.rgb, vec3(0.4))) * mix(0.55, 1.0, vPlant.x);
         // It lies in clumps; needles show between them.
         if (laden > 0.0) laden *= 0.25 + 0.75 * smoothstep(0.3, 0.62, clumps(vBough * 2.3) * 0.65 + clumps(vBough * 6.1) * 0.35);
-        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.8, 0.85, 0.92), laden * 0.9);`)
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.8, 0.85, 0.92), laden * 0.9);
+        float ember = 0.0;
+        if (vChar > 0.0) {
+          // Leaves curl up and are eaten away in patches with a glowing edge; wood turns to charcoal.
+          float eaten = clumps(vBough * 1.6) * 0.6 + clumps(vBough * 5.3) * 0.4;
+          float front = vChar * 1.25 - eaten;
+          if (vPlant.x > 0.5 && front > 0.0) discard;
+          float scorched = smoothstep(-0.3, -0.05, front);
+          diffuseColor.rgb = mix(diffuseColor.rgb, vPlant.x > 0.5 ? vec3(0.05, 0.025, 0.012) : vec3(0.012, 0.011, 0.011) * (0.6 + eaten), scorched);
+          float alight = smoothstep(0.02, 0.15, vChar) * smoothstep(1.0, 0.86, vChar);
+          ember = alight * (vPlant.x > 0.5 ? smoothstep(-0.1, 0.0, front) : 0.55 * smoothstep(0.5, 0.75, clumps(vBough * 3.7 + vec3(0.0, vChar * 9.0, 0.0))));
+        }`)
+      .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += ember * vec3(3.2, 0.75, 0.08);')
       // Both sides of a leaf keep the normal of the crown.
       .replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\nif (vPlant.x > 0.5) normal = normalize(vNormal);')
       .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>\nif (vPlant.x > 0.5) {${THROUGH(1.1, 0.2)}\n}`);
   };
-  material.customProgramCacheKey = () => 'foliage';
+  material.customProgramCacheKey = () => 'foliage-3';
   return material;
 }
 
@@ -174,8 +208,10 @@ function pictureMaterial(THREE, kit, album, hole) {
         varying vec3 vRight;
         varying vec3 vOver;
         varying vec3 vOut;
+        varying float vChar;
         ${WIND}`)
       .replace('#include <color_vertex>', `${SNOW}
+        vChar = charred;
         vColor = leafTint;`)
       .replace('#include <beginnormal_vertex>', `
         vec4 frame = treeFrames[int(kind + 0.5)];
@@ -212,7 +248,8 @@ function pictureMaterial(THREE, kit, album, hole) {
         varying vec3 vMixes;
         varying vec3 vRight;
         varying vec3 vOver;
-        varying vec3 vOut;`)
+        varying vec3 vOut;
+        varying float vChar;`)
       .replace('#include <map_fragment>', `
         vec2 leaf = (clamp(vUv, 0.01, 0.99) + vFrame.xy) / vec2(${COLUMNS}.0, ${ROWS}.0);
         vec2 leafStep = fwidth(vUv) * ${CELL}.0;
@@ -224,7 +261,12 @@ function pictureMaterial(THREE, kit, album, hole) {
         view.rgb /= max(view.a, 0.02);
         view.a *= 1.0 + 0.3 * max(0.0, log2(max(leafStep.x, leafStep.y)));
         if (view.a < 0.42) discard;
-        diffuseColor.rgb *= view.rgb * view.rgb;`)
+        diffuseColor.rgb *= view.rgb * view.rgb;
+        if (vChar > 0.0) {
+          float eaten = fract(sin(dot(floor(vUv * 34.0) + vFrame.xy, vec2(127.1, 311.7))) * 43758.5453);
+          if (eaten < vChar * 0.8 && abs(vUv.x - 0.5) > 0.02 + 0.1 * eaten) discard;
+          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.016, 0.014, 0.013), smoothstep(0.0, 0.35, vChar));
+        }`)
       .replace('#include <normal_fragment_begin>', `
         vec2 bulge = (vUv - 0.5) * 2.0;
         float faceDirection = 1.0;
@@ -234,7 +276,7 @@ function pictureMaterial(THREE, kit, album, hole) {
         diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.78, 0.83, 0.9), laden * 0.66);`)
       .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>\n${THROUGH(0.9, 0.12)}`);
   };
-  material.customProgramCacheKey = () => 'tree-pictures';
+  material.customProgramCacheKey = () => 'tree-pictures-2';
   return material;
 }
 
@@ -262,7 +304,7 @@ export function createTrees(THREE, kit, trees, { terrain, quality = 'medium', st
   function createBlock(list) {
     const flat = list instanceof Float32Array;
     const count = flat ? list.length / STRIDE : list.length;
-    const block = { count, matrices: new Float32Array(count * 16), colors: new Float32Array(count * 3), forms: new Uint8Array(count), keys: new Set() };
+    const block = { count, matrices: new Float32Array(count * 16), colors: new Float32Array(count * 3), forms: new Uint8Array(count), keys: new Set(), away: new Uint8Array(count), cards: [] };
     for (let i = 0; i < count; i++) {
       const tree = flat ? null : list[i];
       const [x, y, z, kind, size, ry, shade, snow] = flat ? list.subarray(i * STRIDE, i * STRIDE + STRIDE) : [tree.x, tree.y, tree.z, tree.kind, tree.size, tree.ry, tree.tint, tree.snow ?? 0];
@@ -299,6 +341,7 @@ export function createTrees(THREE, kit, trees, { terrain, quality = 'medium', st
       kinds[n] = Math.floor(block.forms[i] / VARIANTS);
     });
     g.setAttribute('kind', new THREE.InstancedBufferAttribute(kinds, 1));
+    block.cards.push({ mesh, place: new Map(indices.map((i, n) => [i, n])) });
     mesh.computeBoundingSphere();
     mesh.userData.soft = true;
     mesh.castShadow = mesh.receiveShadow = false;
@@ -349,7 +392,7 @@ export function createTrees(THREE, kit, trees, { terrain, quality = 'medium', st
           const m = cell[k].matrices;
           const o = cell[k + 1] * 16;
           const d = Math.hypot(m[o + 12] - cx, m[o + 14] - cz);
-          if (d >= MID) continue;
+          if (d >= MID || cell[k].away[cell[k + 1]] === 1) continue;
           found.push([cell[k], cell[k + 1], d]);
           rings[Math.floor((d / MID) * RINGS)]++;
         }
@@ -368,6 +411,92 @@ export function createTrees(THREE, kit, trees, { terrain, quality = 'medium', st
     }
   }
 
+  // ---------- For whoever meets a tree ----------
+  /** Changes a tree wherever it is drawn at the moment. */
+  function touch(block, i, visit) {
+    const [x, z] = [block.matrices[i * 16 + 12], block.matrices[i * 16 + 14]];
+    for (const list of [near, middle]) {
+      const entry = list[block.forms[i]];
+      if (!entry) continue;
+      const { mesh } = entry;
+      for (const [count, matrix, color, shown] of [[mesh.count, mesh.instanceMatrix.array, mesh.instanceColor.array, true], [entry.count, entry.matrix, entry.color, false]]) {
+        for (let n = 0; n < count; n++) {
+          if (matrix[n * 16 + 12] !== x || matrix[n * 16 + 14] !== z) continue;
+          visit(matrix, color, n);
+          if (shown) mesh.instanceMatrix.needsUpdate = mesh.instanceColor.needsUpdate = true;
+        }
+      }
+    }
+    for (const { mesh, place } of block.cards) {
+      const n = place.get(i);
+      if (n === undefined) continue;
+      visit(mesh.instanceMatrix.array, mesh.instanceColor.array, n);
+      mesh.instanceMatrix.needsUpdate = mesh.instanceColor.needsUpdate = true;
+    }
+  }
+  const heights = [];
+  const heightOf = (form) => {
+    if (heights[form] === undefined) {
+      const { near: shape } = treeShape(THREE, Math.floor(form / VARIANTS), form % VARIANTS);
+      shape.computeBoundingBox();
+      heights[form] = shape.boundingBox.max.y;
+    }
+    return heights[form];
+  };
+  const forest = {
+    group: kit.group,
+    leaves,
+    /** Calls visit(block, i, distance) for the trees within `reach` of a point of this group. */
+    find(x, z, reach, visit) {
+      for (let a = Math.floor((x - reach) / SQUARE); a <= Math.floor((x + reach) / SQUARE); a++) {
+        for (let b = Math.floor((z - reach) / SQUARE); b <= Math.floor((z + reach) / SQUARE); b++) {
+          const cell = cells.get(a * 65536 + b);
+          for (let k = 0; cell && k < cell.length; k += 2) {
+            const [block, i] = [cell[k], cell[k + 1]];
+            if (block.away[i] === 1) continue;
+            const d = Math.hypot(block.matrices[i * 16 + 12] - x, block.matrices[i * 16 + 14] - z);
+            if (d < reach) visit(block, i, d);
+          }
+        }
+      }
+    },
+    /** What a tree is like: place, form, height and radius of the trunk in metres, how charred it is. */
+    about(block, i) {
+      const m = block.matrices;
+      const o = i * 16;
+      const form = block.forms[i];
+      const size = Math.hypot(m[o], m[o + 2]);
+      return { x: m[o + 12], y: m[o + 13], z: m[o + 14], form, size, height: heightOf(form) * m[o + 5], trunk: SPECIES[Math.floor(form / VARIANTS)].trunk * size, char: Math.floor(block.colors[i * 3] / 1000) / 100, lies: block.away[i] === 2, matrix: m.slice(o, o + 16), color: block.colors.slice(i * 3, i * 3 + 3) };
+    },
+    /** Takes a tree away, for good or until it is put back with put(). */
+    hide(block, i) {
+      block.away[i] = 1;
+      touch(block, i, (matrix, _, n) => matrix.fill(0, n * 16, n * 16 + 12));
+    },
+    /** Puts a tree back as it is now; one that lies on the ground has no picture for far away. */
+    put(block, i, matrix, color) {
+      block.matrices.set(matrix, i * 16);
+      block.colors.set(color, i * 3);
+      block.away[i] = 2;
+      stale = true;
+    },
+    /** Back to where it always stood. */
+    restore(block, i) {
+      block.away[i] = 0;
+      const m = block.matrices.subarray(i * 16, i * 16 + 16);
+      touch(block, i, (matrix, _, n) => matrix.set(m, n * 16));
+    },
+    char(block, i, amount) {
+      const c = block.colors;
+      const red = (c[i * 3] % 1000) + 1000 * Math.round(Math.min(1, amount) * 100);
+      c[i * 3] = red;
+      if (block.away[i] !== 1) touch(block, i, (_, color, n) => (color[n * 3] = red));
+    },
+  };
+  const life = plantlifeOf(THREE);
+  life.forests.add(forest);
+  kit.own({ dispose: () => life.forests.delete(forest) });
+
   let stale = false;
   const last = { x: Infinity, z: Infinity, level: -1 };
   const forward = new THREE.Vector3();
@@ -383,6 +512,7 @@ export function createTrees(THREE, kit, trees, { terrain, quality = 'medium', st
       return {
         mesh,
         remove() {
+          block.gone = true;
           for (const key of block.keys) {
             const rest = cells.get(key).filter((v, k, all) => (k % 2 ? all[k - 1] : v) !== block);
             if (rest.length) cells.set(key, rest);

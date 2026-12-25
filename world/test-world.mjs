@@ -48,9 +48,9 @@ for (const { origin, half_size, id } of world.regions) {
     }
   }
 }
-assert.ok(land.warmth(0, -57000, 0) < 0.12 && land.warmth(0, 57000, 0) > 0.85, 'cold north, hot south');
+assert.ok(land.warmth(0, -85000, 0) < 0.12 && land.warmth(0, 45000, 0) > 0.82, 'cold north, hot south');
 let summit = 0;
-for (let x = -30000; x < 30000; x += 500) for (let z = -62000; z < 62000; z += 500) summit = Math.max(summit, land.getHeight(x, z));
+for (let x = -42000; x < 44000; x += 500) for (let z = -98000; z < 57000; z += 500) summit = Math.max(summit, land.getHeight(x, z));
 assert.ok(summit > 1000 && summit < 2300, `mountains stay below the flight ceiling (${summit.toFixed(0)} m)`);
 
 const flat = () => 10;
@@ -113,6 +113,29 @@ for (let i = 0; i < 900; i++) {
   step = Math.max(step, tower.state.y - before);
 }
 assert.ok(step < 3 && tower.state.z > 260, 'climbs over a tower in its way without jumping');
+
+// Mountains: without a key the dragon rises over them, and it never enters the ground or stops as at a wall.
+const mountain = (x, z) => 10 + 900 * Math.max(0, 1 - Math.hypot(x, z - 1500) / 1100) ** 1.3 + 14 * Math.sin(x / 40) * Math.sin(z / 55);
+for (const wingspan of [40, 100, 200]) {
+  for (const input of [{}, { throttle: 1 }, { throttle: 1, boost: true }, { climb: -1, throttle: 1 }]) {
+    const pilot = createFlight({ wingspan, y: 220 });
+    let [slowest, sharpest] = [Infinity, 0];
+    for (let i = 0; i < 60 * 70 && pilot.state.z < 2700; i++) {
+      const [y, pitch] = [pilot.state.y, pilot.state.pitch];
+      pilot.update(1 / 60, input, mountain);
+      const { state } = pilot;
+      assert.ok(state.y - pilot.stand > mountain(state.x, state.z) - 1.5, 'stays out of the mountain');
+      slowest = Math.min(slowest, state.speed);
+      sharpest = Math.max(sharpest, Math.abs(state.y - y), Math.abs(state.pitch - pitch) * 10);
+    }
+    assert.ok(pilot.state.z >= 2700 && !pilot.state.landed, `flies over a mountain (${wingspan} m, ${JSON.stringify(input)})`);
+    assert.ok(slowest > 17 && sharpest < 3.4, `without a jolt (${slowest.toFixed(1)} m/s, ${sharpest.toFixed(2)})`);
+  }
+  // Braking towards it means landing on its side.
+  const guestOfSlope = createFlight({ wingspan, y: 330, z: 300 });
+  for (let i = 0; i < 60 * 40 && !guestOfSlope.state.landed; i++) guestOfSlope.update(1 / 60, { throttle: -1 }, mountain);
+  assert.ok(guestOfSlope.state.landed, 'settles on a mountainside');
+}
 
 // The Dragonpit is hollow: in through the door, round under the dome, back onto the sand and out again.
 const pit = [1340, -700];
