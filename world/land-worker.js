@@ -153,11 +153,18 @@ let ready = null;
 self.onmessage = async ({ data: { id, job, options } }) => {
   if (job === 'start') {
     ready = Promise.all(
-      options.regions.map(async ({ origin, half_size, layout, terrain }) => ({ origin, half_size, terrain: (await import(new URL(terrain, self.location.href).href)).createTerrainMath(layout) }))
-    ).then((seats) => (land = createLand(options.map, seats)));
+      options.regions.map(async ({ origin, half_size, place, layout, terrain }) => ({ origin, half_size, place, terrain: (await import(new URL(terrain, self.location.href).href)).createTerrainMath(layout) }))
+    ).then(
+      (seats) => {
+        land = createLand(options.map, seats);
+        self.postMessage({ state: 'ready' });
+        return true;
+      },
+      (error) => self.postMessage({ state: 'failed', reason: error.message })
+    );
     return;
   }
-  await ready;
+  if (!(await ready)) return;
   const [result, arrays] = jobs[job](options);
   self.postMessage({ id, result }, arrays.map((a) => a.buffer));
 };

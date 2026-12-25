@@ -39,6 +39,7 @@ The wings beat faster when speeding up or climbing, and slower or not at all whe
 | `ground.js` | draws the land round the camera: ground, trees, grass, standing stones, and the coast map for the sea |
 | `atlas.js` | world map, travel and the small map in the corner |
 | `regions/` | new regions, one folder each |
+| `regions/cinderhold/` | volcanic island fortress: `terrain.js` ground, `cliffs.js` basalt columns, `fortress.js` castle, `harbour.js` village and boats, `volcano.js` lava and smoke, `effects.js` shaders, `shapes.js` hexagons |
 | `REFERENCE.md` | short research notes, to help choose what to build next |
 | `PLAN.md` | build order |
 
@@ -59,16 +60,26 @@ should be continued in `map.json`.
    To build on a prepared site, set `place` to its `id` and `origin` to its position; the stones and the empty mark on the map then disappear.
    Modules get `shared: true` in the world: draw nothing beyond `half_size`, and no sea.
 
+There are two kinds of ground:
+
+- **Own ground** (King's Landing): the first module draws it, and the shared land leaves a hole there.
+- **Shared ground** (Cinderhold): set `"ground": "shared"` in `world.json`. `terrain.js` then also returns
+  `join(shape)`, which is called once with the natural height of the land, `shape(x, z)`; `getHeight` adds to that, so
+  there is no seam. Optional are `paint(x, z, h, out)` for colours and forest, and `bare(x, z)` from 0 to 1 for places
+  without trees (above 0.2) and grass (above 0.35). The shared land draws the ground, with finer squares there.
+
 A region is built in its own coordinates around `(0, 0)`; the world moves it to `origin`.
 Regions must not overlap.
 
 ## Limitations
 
 - Buildings are solid as seen from above: a dragon cannot fly under arches or into halls, and ships count where they
-  stood at loading. The Dragonpit is the exception: it is hollow, and dragons can walk or fly in through its door
-  (starting points `dragonpit_forecourt` and `dragonpit_arena`). See "Hollow buildings" in the module contract.
+  stood at loading. The exceptions are hollow, and dragons can walk or fly in through the
+  door: the Dragonpit (starting points `dragonpit_forecourt` and `dragonpit_arena`) and the Ember Vault of Cinderhold
+  (`dragon_court` and `ember_vault`). See "Hollow buildings" in the module contract.
 - Trees, bushes, hedges and grass do not stop a dragon.
 - Resolution drops by itself where a view is too heavy for the computer, and rises again afterwards.
 - On steep roofs the feet can sink in or hover a little. The camera can still pass into buildings.
 - `rig.js` looks for exact places in the dragon models. If a model changes there, that dragon still flies but does not walk; `test-gait.mjs` reports it.
-- Smoke, dust and birds exist only over King's Landing.
+- Chimney smoke, dust and birds exist only over King's Landing.
+- Lava is only to look at: a dragon can walk over it.

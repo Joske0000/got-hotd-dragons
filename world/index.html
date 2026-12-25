@@ -106,7 +106,12 @@
     }
     for (const site of land.sites) $('start').add(new Option(`${site.name} (to be built)`, `place/${site.id}`));
     $('dragon').value = params.get('dragon') ?? 'caraxes';
-    $('start').value = params.get('start') ?? `${config.start.region}/${config.start.anchor}`;
+    $('start').value = params.get('start');
+    if (!$('start').value) {
+      // No wish, or a link to a place that has been built since.
+      const done = world.regions.find((r) => `place/${r.place}` === params.get('start'));
+      $('start').value = done ? `${done.id}/${done.layout.dragon_anchors[0].id}` : `${config.start.region}/${config.start.anchor}`;
+    }
 
     // holder sits at the hips and carries attitude; pivot hangs the feet below it.
     const holder = new THREE.Group();

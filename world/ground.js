@@ -8,30 +8,59 @@ const RES = 48; // cells along the side of a square
 const ROOT = 28800; // metres, the largest squares
 const LEAF = 450; // the smallest
 const SPLIT = 1.6; // a square is divided when it is nearer than this many times its size
+const FINE_LEAF = 112.5; // the same two for regions that are built on the shared ground
+const FINE_SPLIT = 2.8;
 const BLOCK = 1440; // squares of trees
 const REACH = 260; // metres from the shore up to which the sea knows its distance
 
 function createWorkers(url, start) {
-  const waiting = new Map();
   let next = 0;
-  const workers = [0, 1].map(() => {
-    const worker = new Worker(url, { type: 'module' });
-    worker.onerror = (e) => console.error('land worker:', e.message);
-    worker.onmessage = ({ data: { id, result } }) => {
-      waiting.get(id)(result);
-      waiting.delete(id);
-    };
-    worker.postMessage({ job: 'start', options: start });
-    return worker;
-  });
   // The first worker keeps the ground coming, the second does the long jobs.
+  const slots = [0, 1].map(() => {
+    const slot = { worker: null, open: new Map(), tries: 0, timer: 0 };
+    const run = () => {
+      const worker = (slot.worker = new Worker(url, { type: 'module' }));
+      let ready = false;
+      // Without its land the world is empty, so a worker that could not be loaded is started again, with all its jobs.
+      const fail = (reason) => {
+        if (slot.worker !== worker) return;
+        if (ready || slot.tries >= 6) {
+          console.error('land worker:', reason ?? 'could not be loaded');
+          return;
+        }
+        worker.terminate();
+        slot.worker = null;
+        slot.timer = setTimeout(run, 300 * 2 ** slot.tries++);
+      };
+      worker.onerror = (e) => fail(e.message);
+      worker.onmessage = ({ data: { id, result, state, reason } }) => {
+        if (state === 'failed') fail(reason);
+        else if (state === 'ready') ready = true;
+        else {
+          slot.open.get(id).resolve(result);
+          slot.open.delete(id);
+        }
+      };
+      worker.postMessage({ job: 'start', options: start });
+      for (const [id, { job, options }] of slot.open) worker.postMessage({ id, job, options });
+    };
+    run();
+    return slot;
+  });
   return {
     ask: (job, options, which = 0) =>
       new Promise((resolve) => {
-        waiting.set(++next, resolve);
-        workers[which].postMessage({ id: next, job, options });
+        const { open, worker } = slots[which];
+        open.set(++next, { resolve, job, options });
+        worker?.postMessage({ id: next, job, options });
       }),
-    dispose: () => workers.forEach((w) => w.terminate()),
+    dispose() {
+      for (const slot of slots) {
+        clearTimeout(slot.timer);
+        slot.worker?.terminate();
+        slot.worker = null;
+      }
+    },
   };
 }
 
@@ -175,7 +204,7 @@ export function createGround(THREE, { scene, map, land, regions, quality = 'medi
   scene.add(kit.group);
   const workers = createWorkers(new URL('./land-worker.js', import.meta.url), {
     map,
-    regions: regions.map(({ origin, half_size, layout, base, terrain_path }) => ({ origin, half_size, layout, terrain: base + terrain_path })),
+    regions: regions.map(({ origin, half_size, place, layout, base, terrain_path }) => ({ origin, half_size, place, layout, terrain: base + terrain_path })),
   });
 
   // ---------- Ground ----------
@@ -184,6 +213,8 @@ export function createGround(THREE, { scene, map, land, regions, quality = 'medi
   const template = groundMaterial(THREE, kit, { eye, holes });
   // One material per size of square: the shader needs to know the size.
   const materials = new Map();
+  const guests = regions.filter((r) => r.ground === 'shared');
+  const careful = (x, z, size) => guests.some(({ origin: [ox, oz], half_size: [w, d] }) => x < ox + w && x + size > ox - w && z < oz + d && z + size > oz - d);
   const materialFor = (size) => {
     if (!materials.has(size)) {
       const material = kit.own(template.clone());
@@ -220,7 +251,7 @@ export function createGround(THREE, { scene, map, land, regions, quality = 'medi
   function tile(x, z, size) {
     const key = `${size},${x},${z}`;
     let entry = tiles.get(key);
-    if (!entry) tiles.set(key, (entry = { x, z, size, state: 'new', mesh: null, used: 0 }));
+    if (!entry) tiles.set(key, (entry = { x, z, size, fine: careful(x, z, size), state: 'new', mesh: null, used: 0 }));
     entry.used = turn;
     return entry;
   }
@@ -236,7 +267,8 @@ export function createGround(THREE, { scene, map, land, regions, quality = 'medi
     g.setAttribute('grow', new THREE.BufferAttribute(data.grow, 4, true));
     g.setIndex(index);
     g.computeBoundingSphere();
-    const mesh = new THREE.Mesh(g, materialFor(entry.size));
+    // The shader slides between grids at a distance that follows from the size and from how early squares divide.
+    const mesh = new THREE.Mesh(g, materialFor(entry.fine ? (entry.size * FINE_SPLIT) / SPLIT : entry.size));
     mesh.position.set(entry.x, 0, entry.z);
     mesh.updateMatrixWorld();
     mesh.matrixAutoUpdate = false;
@@ -255,7 +287,7 @@ export function createGround(THREE, { scene, map, land, regions, quality = 'medi
       if (entry.state === 'new') missing.push([entry, d / size]);
       return false;
     }
-    if (size > LEAF && d < SPLIT * size && (entry.mesh || size > 3600)) {
+    if (size > (entry.fine ? FINE_LEAF : LEAF) && d < (entry.fine ? FINE_SPLIT : SPLIT) * size && (entry.mesh || size > 3600)) {
       const half = size / 2;
       const parts = [[x, z], [x + half, z], [x, z + half], [x + half, z + half]];
       const before = shown.length;
@@ -379,13 +411,14 @@ export function createGround(THREE, { scene, map, land, regions, quality = 'medi
   }
 
   const soil = {};
-  const covered = (x, z, margin = 0) => regions.some((r) => r.modules_.length && Math.abs(x - r.origin[0]) < r.half_size[0] + margin && Math.abs(z - r.origin[1]) < r.half_size[1] + margin);
+  const covered = (x, z, margin = 0) => regions.some((r) => r.covers && Math.abs(x - r.origin[0]) < r.half_size[0] + margin && Math.abs(z - r.origin[1]) < r.half_size[1] + margin);
   const meadow = createMeadow(THREE, kit, {
     terrain: land,
     trees: forest,
     quality,
     sample(x, z, out) {
       if (covered(x, z)) return false;
+      if (guests.some((r) => r.terrain.bare?.(x - r.origin[0], z - r.origin[1]) > 0.35)) return false;
       const h = land.getHeight(x, z);
       if (h < 2.2 || h > 900) return false;
       const slope = Math.hypot(land.getHeight(x + 2, z) - h, land.getHeight(x, z + 2) - h) / 2;
@@ -418,7 +451,7 @@ export function createGround(THREE, { scene, map, land, regions, quality = 'medi
     }
     stone.computeVertexNormals();
   }
-  const open = land.sites.filter((site) => !regions.some((r) => r.place === site.id));
+  const open = land.sites;
   const granite = kit.material({ color: '#8b8880', roughness: 0.95 });
   const glow = kit.material({ color: '#000000', emissive: '#ffb35c', emissiveIntensity: 2.4 });
   for (const site of open) {

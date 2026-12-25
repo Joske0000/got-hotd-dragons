@@ -43,7 +43,7 @@ export async function createWorld(THREE, { scene, config, loadJson, loadModule, 
         const module = createModule(THREE, { layout: region.layout, terrain: region.terrain, quality, scene, shared: !!land });
         region.root.add(module.group);
         region.modules_.push(module);
-        region.covers = true; // the first module of a region is its ground
+        region.covers = region.ground !== 'shared'; // the first module of a region is its ground
       } catch (error) {
         onError(`${region.id}/${path}`, error);
       }

@@ -71,7 +71,7 @@
     {"name": "Sunward Sea", "at": [44, 60]}
   ],
   "places": [
-    {"id": "cinderhold", "name": "Cinderhold", "kind": "volcanic island dragon fortress", "at": [12.36, -11.64], "radius": 520},
+    {"id": "cinderhold", "name": "Cinderhold", "kind": "volcanic island dragon fortress", "at": [12, -11.9], "radius": 520},
     {"id": "hrimgard", "name": "Hrimgard", "kind": "northern stone stronghold in the snow", "at": [-0.99, -49.1], "radius": 800},
     {"id": "pearlhaven", "name": "Pearlhaven", "kind": "harbour city island and fleet", "at": [17.03, 11.47], "radius": 900},
     {"id": "gatecrag", "name": "Gatecrag", "kind": "fortress on a mountain pass", "at": [-12.69, -22.02], "radius": 420},

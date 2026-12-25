@@ -1,7 +1,8 @@
 // The shared land between the regions: coasts, mountains, rivers, lakes and climate, worked out from map.json.
 // Pure maths without THREE, so the page, its workers and the tests all get exactly the same ground.
 // Water level is 0; below 0 is sea, lake or river. Regions sit in it like stones in a ring: inside a region its own
-// terrain counts, and round it the two blend into each other.
+// terrain counts, and round it the two blend into each other. A terrain with a `join` function is different: it is
+// handed the natural height of the land there and only adds to it, so it needs no seam at all.
 import { createRandom } from '../kings-landing/shared/kit.js';
 
 const KM = 1000;
@@ -49,7 +50,7 @@ const toLine = (px, pz, ax, az, bx, bz) => {
 
 /**
  * @param map parsed map.json
- * @param seats regions already built: { origin, half_size, terrain: { getHeight } }
+ * @param seats regions already built: { origin, half_size, place, terrain: { getHeight, join?, paint?, bare? } }
  */
 export function createLand(map, seats = []) {
   const noise = createNoise(map.seed);
@@ -233,9 +234,12 @@ export function createLand(map, seats = []) {
     return h;
   }
 
-  const wildness = () => smooth(0, SEAT * 2.5, seatAt.distance);
+  const wildness = () => (seatAt.seat?.terrain.join ? 1 : smooth(0, SEAT * 2.5, seatAt.distance));
+  /** The region that is built on natural ground here, if any. */
+  const guest = () => (seatAt.distance < SEAT && seatAt.seat.terrain.join ? seatAt.seat : null);
+  for (const seat of seats) seat.terrain.join?.((x, z) => shape(x + seat.origin[0], z + seat.origin[1], 1));
   // Building sites for places still to come: level ground with a gentle rim.
-  const sites = map.places.map((place) => {
+  const sites = map.places.filter((place) => !seats.some((seat) => seat.place === place.id)).map((place) => {
     const [x, z] = place.at.map((v) => v * KM);
     findSeat(x, z);
     return { ...place, x, z, level: Math.max(9, shape(x, z, wildness())) };
@@ -244,7 +248,7 @@ export function createLand(map, seats = []) {
   function getHeight(x, z) {
     findSeat(x, z);
     const { seat, distance } = seatAt;
-    if (distance === 0) return seat.terrain.getHeight(x - seat.origin[0], z - seat.origin[1]);
+    if (distance === 0 || guest()) return seat.terrain.getHeight(x - seat.origin[0], z - seat.origin[1]);
     let h = shape(x, z, wildness());
     for (const site of sites) {
       const [dx, dz] = [x - site.x, z - site.z];
@@ -283,7 +287,8 @@ export function createLand(map, seats = []) {
    */
   function describe(x, z, h, out) {
     findSeat(x, z);
-    const { distance } = seatAt;
+    const host = guest();
+    const distance = seatAt.seat?.terrain.join ? Infinity : seatAt.distance;
     const wander = noise(x / 6100 + 5, z / 6100) * 2600 + noise(x / 1900 + 5, z / 1900) * 900;
     const stray = noise(x / 5300, z / 5300 + 9) * 2600 + noise(x / 1700, z / 1700 + 9) * 900;
     readFields(x + wander, z + stray);
@@ -316,6 +321,7 @@ export function createLand(map, seats = []) {
     blend(out, TONES.beach, smooth(4.5, 2.2, h + patch * 2) * (1 - wet));
     blend(out, TONES.bed, smooth(0.5, -5, h));
     out.snow = smooth(0.215, 0.12, warm + patch * 0.09) * smooth(1, 5, h);
+    host?.terrain.paint?.(x - host.origin[0], z - host.origin[1], h, out);
     return out;
   }
 
@@ -337,7 +343,9 @@ export function createLand(map, seats = []) {
         const x = (i + treeDice(i, j, 1)) * step;
         const z = (j + treeDice(i, j, 2)) * step;
         findSeat(x, z);
-        if (seatAt.distance < 60) continue;
+        const host = guest();
+        if (seatAt.distance < 60 && !host) continue;
+        if (host?.terrain.bare?.(x - host.origin[0], z - host.origin[1]) > 0.2) continue;
         const h = getHeight(x, z);
         if (h < 3.5 || h > 1100) continue;
         describe(x, z, h, spot);

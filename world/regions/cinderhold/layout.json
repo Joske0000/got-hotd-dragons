@@ -1,0 +1,31 @@
+{
+  "id": "cinderhold",
+  "note": "Original design: a hexagonal basalt fortress on a volcanic island. Metres, +x east, +z south, heights above the sea. The volcano lies to the north-east.",
+  "palette": {
+    "basalt": "#56525a", "basalt_light": "#77717a", "basalt_dark": "#38353b", "copper": "#5d8578", "slate": "#4b5058",
+    "ember": "#a8301c", "timber": "#5a4433", "whitewash": "#b9b1a4", "turf": "#6d7a42", "bronze": "#8a6a3c"
+  },
+  "mesa": {
+    "center": [-430, 470], "top": 92, "inland": [0.62, -0.785],
+    "outline": [[-560, 130], [-380, 90], [-205, 170], [-90, 330], [-110, 520], [-215, 690], [-390, 800], [-590, 830], [-745, 730], [-800, 540], [-770, 330], [-690, 200]]
+  },
+  "stack": { "center": [-985, 860], "radius": 44, "top": 78 },
+  "wall": [[-560, 165], [-385, 125], [-235, 195], [-128, 340], [-145, 510], [-240, 665], [-400, 762], [-580, 790], [-712, 706], [-762, 535], [-735, 345], [-665, 225]],
+  "gate": { "between": [1, 2] },
+  "citadel": { "center": [-500, 520], "base": 92, "pitch": 26, "crown": 226 },
+  "court": { "center": [-420, 262], "radius": 74 },
+  "vault": { "center": [-268, 470], "length": 128, "width": 84, "height": 46, "yaw_deg": -64 },
+  "harbour": { "basin": [40, -800], "radius": 150, "village": [250, -690], "tower": [4, -630], "mole": [[12, -652], [-58, -696], [-96, -790]], "piers": [0.85, 1.4, 1.95] },
+  "road": [[205, -640], [130, -520], [170, -400], [60, -300], [80, -170], [-40, -90], [-130, 20], [-250, 75], [-305, 158]],
+  "lava": {
+    "crater": [2805, -2350], "lake_radius": 150, "lake_depth": 5,
+    "line": [[2430, -2260], [2150, -2215], [1850, -2130], [1500, -2060], [1180, -2010], [820, -1880], [480, -1690], [180, -1620], [-160, -1500], [-420, -1420], [-640, -1330], [-800, -1290]],
+    "width": 34
+  },
+  "dragon_anchors": [
+    { "id": "sea_approach", "pos": [-1650, 240, 1750], "kind": "flight", "max_wingspan_m": 205 },
+    { "id": "dragon_court", "pos": [-420, 92.6, 262], "yaw_deg": 40, "kind": "landing", "max_wingspan_m": 205 },
+    { "id": "crown", "pos": [-500, 226, 520], "yaw_deg": -140, "kind": "perch", "max_wingspan_m": 205 },
+    { "id": "ember_vault", "pos": [-268, 92.6, 470], "yaw_deg": 0, "kind": "perch", "max_wingspan_m": 80 }
+  ]
+}

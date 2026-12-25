@@ -28,6 +28,19 @@
         "07-harbour/model.js",
         "08-squares-and-props/model.js"
       ]
+    },
+    {
+      "id": "cinderhold",
+      "name": "Cinderhold",
+      "place": "cinderhold",
+      "ground": "shared",
+      "base": "regions/cinderhold/",
+      "layout": "layout.json",
+      "terrain": "terrain.js",
+      "origin": [12000, -11900],
+      "half_size": [1400, 1400],
+      "load_distance": 5000,
+      "modules": ["cliffs.js", "fortress.js", "harbour.js", "volcano.js"]
     }
   ]
 }

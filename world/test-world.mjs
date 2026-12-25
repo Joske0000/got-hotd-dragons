@@ -138,4 +138,25 @@ assert.ok(Math.hypot(guest.state.x - pit[0], guest.state.z - pit[1]) < 126, 'wal
 Object.assign(guest.state, { x: 1330, y: arena, z: -700, yaw: -Math.PI / 2, speed: 0, landed: true, turnRate: 0, crouch: 0 });
 assert.ok(visit(40, { throttle: 1 }).x < 1200 && guest.state.landed, 'walks out again');
 
+// Cinderhold stands on the natural island: no seam, nothing left of its building site, and a hall to walk into.
+await world.stream({ x: 12000, z: -11900 });
+assert.deepEqual(world.loaded(), ['cinderhold']);
+assert.deepEqual(errors, []);
+assert.ok(!land.sites.some((s) => s.id === 'cinderhold'), 'a built place is no longer a building site');
+const hold = world.regions.find((r) => r.id === 'cinderhold');
+assert.equal(hold.covers, false, 'the shared ground goes on under it');
+const wildLand = createLand(world.map, world.regions.filter((r) => r !== hold));
+for (const [x, z] of [[13350, -10600], [10700, -13200], [12900, -10800]]) assert.ok(Math.abs(land.getHeight(x, z) - wildLand.getHeight(x, z)) < 0.01, 'away from what was built the island is as it was');
+for (const { id, pos, kind } of hold.layout.dragon_anchors) {
+  const ground = world.floor(pos[0] + 12000, pos[2] - 11900, pos[1] + 5);
+  assert.ok(kind === 'flight' ? pos[1] > ground + 60 : id === 'crown' || Math.abs(pos[1] - ground) < 1.5, `${id} is at the right height (${pos[1]}, ground ${ground.toFixed(1)})`);
+}
+const [vault, yard] = ['vault', 'court'].map((id) => hold.layout[id].center.map((v, i) => v + [12000, -11900][i]));
+assert.ok(world.ceiling(...vault, 95) > 92 + 40 && world.ceiling(...yard, 95) === Infinity, 'roof over the vault, sky over the court');
+const heading = Math.atan2(vault[0] - yard[0], vault[1] - yard[1]);
+const keeper = createFlight({ wingspan: 60, stand: 6, x: yard[0], y: world.floor(...yard, 95), z: yard[1], yaw: heading, landed: true });
+const walls = (x, z, y) => (world.ceiling(x, z, y) === Infinity && Math.hypot(x - vault[0], z - vault[1]) < 70 ? 140 : world.floor(x, z, y));
+for (let i = 0; i < 75 * 60; i++) keeper.update(1 / 60, { throttle: Math.hypot(keeper.state.x - vault[0], keeper.state.z - vault[1]) > 8 ? 1 : 0 }, walls, world.ceiling);
+assert.ok(keeper.state.landed && Math.hypot(keeper.state.x - vault[0], keeper.state.z - vault[1]) < 15 && Math.abs(keeper.state.y - 92.5) < 0.5, 'walks from the court into the vault');
+
 console.log('world and flight: ok');
