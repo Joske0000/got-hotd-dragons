@@ -3282,11 +3282,13 @@ export function createDragon(THREE, options = {}) {
   }
 
   // Ground stance: where the wing-knuckles stand (rig space) and how the four
-  // fingers fold back along the forearm, tips up, above the ground.
+  // fingers fold back along the forearm, their tips bent up above the back.
   const STANCE = {
     knuckle: new THREE.Vector3(5.7, 0.62, 5.9),
     pole: new THREE.Vector3(0.62, 0.42, -0.72),
     fold: [[0.10, 0.40, -0.91], [0.13, 0.345, -0.93], [0.13, 0.29, -0.95], [0.06, 0.23, -0.97]],
+    // the middle and outer joint of each finger bend up, most in the leading one
+    curl: [[0.5, 0.4], [0.3, 0.24], [0.125, 0.1], [0, 0]],
   };
   const FAN = [0.34, 0.22, 0.10, 0];           // how far each finger closes on the upstroke
   const FLEX_SHARE = [0.26, 0.36, 0.38];       // bending spread over the 3 hinges
@@ -3383,7 +3385,7 @@ export function createDragon(THREE, options = {}) {
         for (let j = 0; j < 3; j++) {
           _qA.setFromAxisAngle(f.flexAxis, f.flex * FLEX_SHARE[j]);
           if (j === 0) h[0].quaternion.multiply(_qA);
-          else h[j].quaternion.copy(_qA);
+          else h[j].quaternion.setFromAxisAngle(Y_UP, s * STANCE.curl[k][j - 1] * plant).multiply(_qA);
         }
       }
     }

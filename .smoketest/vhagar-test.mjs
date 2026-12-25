@@ -102,6 +102,42 @@ const withers = (() => {
   return top;
 })();
 check('visina grebena 25 m (±1,5)', Math.abs(withers - 25) < 1.5, `${withers.toFixed(1)} m`);
+{ // vodeći prst sklopljenog krila strši kao u seriji, ali ne nadvisuje glavu
+  let tip = 0;
+  const q = new THREE.Vector3();
+  for (const m of panels) for (let i = 0; i < 425; i++) tip = Math.max(tip, m.localToWorld(q.fromBufferAttribute(m.geometry.attributes.position, i)).y);
+  check('vrhovi krila iznad leđa (1,0–1,25 visine grebena)', tip / withers > 1.0 && tip / withers < 1.25, `${(tip / withers).toFixed(2)}`);
+}
+{ // sklopljeni vodeći prst ide iza ruke: nijedna njegova točka nije unutar nadlaktice, lakta ni podlaktice
+  const q = new THREE.Vector3(), n = new THREE.Vector3(), knuckle = at('leftWrist'), arm = [];
+  const solid = (o) => o.children.filter((m) => m.isMesh && !m.isInstancedMesh && !/Panel/.test(m.name) && m.geometry.attributes.position.count >= 150);
+  for (const m of [...solid(get('leftWingPivot')), ...solid(get('leftWrist').parent)]) {
+    const g = m.geometry.attributes;
+    for (let i = 0; i < g.position.count; i++) arm.push([m.localToWorld(q.fromBufferAttribute(g.position, i)).clone(), n.fromBufferAttribute(g.normal, i).transformDirection(m.matrixWorld).clone()]);
+  }
+  let gap = 1e9;
+  for (const j of [0, 1, 2]) for (const m of solid(get(`leftFinger0_${j}`))) for (let i = 0; i < m.geometry.attributes.position.count; i++) {
+    m.localToWorld(q.fromBufferAttribute(m.geometry.attributes.position, i));
+    if (q.distanceTo(knuckle) < 2.5 * DU) continue;
+    let near = 1e9, hit = null;
+    for (const a of arm) { const r = q.distanceToSquared(a[0]); if (r < near) { near = r; hit = a; } }
+    gap = Math.min(gap, Math.sign(n.subVectors(q, hit[0]).dot(hit[1])) * Math.sqrt(near) / DU);
+  }
+  check('vodeći prst ne prolazi kroz ruku', gap > 0.1, `razmak ${(gap * DU).toFixed(2)} m`);
+  // gornja tri prsta leže iza stražnjeg jedra; dodir je dopušten samo uz zapešće, gdje se sve sastaje
+  const sail = []; d.group.traverse((m) => { if (m.name === 'leftWingPanel' && m.geometry.attributes.position.count === 425) sail.push(m); });
+  const side = sail[0].material.side; sail[0].material.side = THREE.DoubleSide;
+  sail[0].geometry.computeBoundingSphere(); sail[0].geometry.computeBoundingBox();
+  const ray = new THREE.Raycaster(); let far = 0;
+  for (const F of [0, 1, 2]) for (const j of [0, 1, 2]) {
+    const from = at(`leftFinger${F}_${j}`), to = from.clone();
+    for (const m of solid(get(`leftFinger${F}_${j}`))) for (let i = 0; i < m.geometry.attributes.position.count; i++) if (m.localToWorld(q.fromBufferAttribute(m.geometry.attributes.position, i)).distanceTo(from) > to.distanceTo(from)) to.copy(q);
+    ray.set(from, n.subVectors(to, from).normalize()); ray.far = from.distanceTo(to);
+    for (const h of ray.intersectObject(sail[0], false)) far = Math.max(far, h.point.distanceTo(knuckle) / DU);
+  }
+  sail[0].material.side = side;
+  check('prsti ne prolaze kroz stražnje jedro', far < 5.5, `najdalji dodir ${(far * DU).toFixed(1)} m od zapešća`);
+}
 {
   const L = at('leftWrist'), R = at('rightWrist');
   check('lijevo i desno krilo stoje zrcalno', Math.abs(L.x + R.x) < 0.05 && Math.abs(L.y - R.y) < 0.05 && Math.abs(L.z - R.z) < 0.05);
