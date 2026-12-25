@@ -1,0 +1,18 @@
+{
+  "id": "streets-and-houses",
+  "house_count": [25000, 35000],
+  "house_types": 12,
+  "storeys": [2, 3],
+  "storey_height_m": 3,
+  "house_width_m": [6, 14],
+  "house_depth_m": [8, 16],
+  "height_with_roof_m": [7, 11],
+  "alley_width_m": [2, 5],
+  "slum": { "district": "flea_bottom", "storeys": [1, 2], "width_m": [3, 7] },
+  "shanties_outside_gates": 600,
+  "tile_size_m": 500,
+  "lod_distance_m": { "full": 400, "simple": 1500 },
+  "colors": ["plaster_light", "stone_warm", "roof_terracotta", "roof_dark", "dirt_street"],
+  "triangle_budget_visible": 800000,
+  "references": ["../../reference-images/kings-landing/01_grad_i_dragonpit.jpg", "../../reference-images/kings-landing/05_ulica_i_gradska_vrata.jpg", "../../reference-images/kings-landing/06_trg_i_trznica.jpg"]
+}

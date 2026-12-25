@@ -1,0 +1,9 @@
+{
+  "id": "city-walls",
+  "wall": { "height_m": 20, "thickness_m": 8, "parapet_height_m": 1.6, "merlon_width_m": 1.2 },
+  "towers": { "height_m": 30, "diameter_m": 14, "spacing_m": 140 },
+  "gatehouses": { "width_m": 44, "depth_m": 20, "height_m": 34, "passage_width_m": 10, "passage_height_m": 12, "count": 7 },
+  "colors": ["wall_stone", "stone_warm", "roof_dark"],
+  "triangle_budget": 150000,
+  "references": ["../../reference-images/kings-landing/01_grad_i_dragonpit.jpg", "../../reference-images/kings-landing/03_karta_rasporeda.jpg", "../../reference-images/kings-landing/05_ulica_i_gradska_vrata.jpg"]
+}

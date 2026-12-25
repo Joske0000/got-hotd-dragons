@@ -1,0 +1,14 @@
+{
+  "id": "harbour",
+  "quay_height_m": 2.5,
+  "piers": { "count": 14, "length_m": [30, 80], "width_m": 6 },
+  "ships": {
+    "galley": { "length_m": [30, 45], "count": 14 },
+    "cog": { "length_m": [18, 26], "count": 12 },
+    "ferry_and_fishing_boat": { "length_m": [5, 10], "count": 60 }
+  },
+  "warehouses": { "count": 40, "height_m": [8, 12] },
+  "colors": ["stone_warm", "roof_dark", "water"],
+  "triangle_budget": 150000,
+  "references": ["../../reference-images/kings-landing/03_karta_rasporeda.jpg", "../../reference-images/kings-landing/02_crvena_utvrda.jpg"]
+}

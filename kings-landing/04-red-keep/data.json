@@ -1,0 +1,14 @@
+{
+  "id": "red-keep",
+  "footprint_m": [400, 300],
+  "curtain_wall": { "height_m": 24, "thickness_m": 8 },
+  "drum_towers": { "count": 7, "height_m": [40, 55], "diameter_m": 20 },
+  "central_keep": { "footprint_m": [110, 80], "height_m": 65, "tallest_tower_height_m": 90 },
+  "tower_of_the_hand_height_m": 75,
+  "maegors_holdfast": { "footprint_m": [70, 60], "height_m": 40, "dry_moat_depth_m": 10, "moat_spikes": true },
+  "great_hall": { "footprint_m": [80, 35], "roof_height_m": 35 },
+  "barbican": { "gate_width_m": 12, "gate_height_m": 14, "material": "bronze with portcullis" },
+  "colors": ["stone_red_keep", "roof_dark"],
+  "triangle_budget": 250000,
+  "references": ["../../reference-images/kings-landing/02_crvena_utvrda.jpg", "../../reference-images/kings-landing/04_crvena_utvrda_knjiga.jpg", "../../reference-images/kings-landing/03_karta_rasporeda.jpg"]
+}

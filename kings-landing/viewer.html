@@ -1,0 +1,465 @@
+<!DOCTYPE html>
+<html lang="hr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>King's Landing — World Viewer</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { background: #0d1016; color: #e6e9ef; overflow: hidden; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    #hud { position: fixed; top: 14px; left: 14px; width: 250px; max-height: calc(100vh - 28px); overflow: auto; background: rgba(15, 19, 28, 0.86); border: 1px solid rgba(255,255,255,0.12); border-radius: 10px; padding: 12px 14px; font-size: 12px; }
+    h1 { font-size: 15px; color: #f5c56b; margin-bottom: 8px; }
+    h2 { font-size: 11px; color: #9aa4b5; text-transform: uppercase; letter-spacing: 0.04em; margin: 10px 0 4px; }
+    #cams { display: flex; flex-wrap: wrap; gap: 5px; }
+    button { background: #1b2230; color: #eef2f7; border: 1px solid rgba(255,255,255,0.16); border-radius: 6px; padding: 4px 8px; font-size: 12px; cursor: pointer; }
+    button:hover { background: #293347; }
+    label { display: flex; gap: 6px; align-items: center; line-height: 1.7; }
+    label.missing { color: #6d778a; }
+    label.error { color: #ff8c8c; }
+    select { width: 100%; margin-bottom: 5px; background: #1b2230; color: #eef2f7; border: 1px solid rgba(255,255,255,0.16); border-radius: 6px; padding: 4px; font-size: 12px; }
+    #dragon-info { margin-top: 5px; line-height: 1.5; white-space: pre-line; color: #b7c2d4; }
+    #stats { margin-top: 8px; padding-top: 8px; border-top: 1px solid rgba(255,255,255,0.1); font-family: ui-monospace, Menlo, monospace; font-size: 11px; line-height: 1.5; white-space: pre-line; color: #b7c2d4; }
+  </style>
+  <script type="importmap">
+    { "imports": { "three": "https://unpkg.com/three@0.170.0/build/three.module.js", "three/addons/": "https://unpkg.com/three@0.170.0/examples/jsm/" } }
+  </script>
+</head>
+<body>
+  <div id="hud">
+    <h1>King's Landing</h1>
+    <h2>Kamere</h2>
+    <div id="cams"></div>
+    <h2>Zmaj</h2>
+    <select id="dragon"><option value="">— bez zmaja —</option></select>
+    <select id="spot"></select>
+    <button id="focus">kamera na zmaja</button>
+    <div id="dragon-info"></div>
+    <h2>Skica</h2>
+    <label><input type="checkbox" id="blockout" checked /> skica za dijelove koji još ne postoje</label>
+    <label><input type="checkbox" id="labels" checked /> natpisi</label>
+    <h2>Moduli</h2>
+    <div id="modules"></div>
+    <div id="stats">Učitavam...</div>
+    <h2>Kretanje</h2>
+    <div>miš: rotacija i zum · WASD: let · Q/E: dolje/gore · Shift: brže</div>
+  </div>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+    import { createTerrainMath } from './shared/terrain-math.js';
+
+    const params = new URLSearchParams(location.search);
+    if (params.get('hud') === '0') document.getElementById('hud').style.display = 'none';
+
+    const [layout, config] = await Promise.all(
+      ['./layout.json', './00-viewer/data.json'].map((url) => fetch(url).then((r) => r.json()))
+    );
+    const terrain = createTerrainMath(layout);
+    const color = (name) => new THREE.Color(layout.palette[name]);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, logarithmicDepthBuffer: true, preserveDrawingBuffer: true });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    document.body.appendChild(renderer.domElement);
+
+    const scene = new THREE.Scene();
+    scene.background = color('haze');
+    scene.fog = new THREE.FogExp2(color('haze'), 0.00009);
+    scene.add(new THREE.HemisphereLight(0xdfe8ff, 0x4a3d30, 1.3));
+    const sun = new THREE.DirectionalLight(0xffe2b8, 2.0);
+    sun.position.set(-1500, 1200, 1400);
+    scene.add(sun);
+
+    const { fov, near, far } = config.camera;
+    const camera = new THREE.PerspectiveCamera(fov, window.innerWidth / window.innerHeight, near, far);
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+
+    function setCamera(name) {
+      const preset = config.camera_presets[name] ?? config.camera_presets.overview;
+      camera.position.fromArray(preset.pos);
+      controls.target.fromArray(preset.target);
+      controls.update();
+    }
+    for (const name of Object.keys(config.camera_presets)) {
+      const button = document.createElement('button');
+      button.textContent = name.replace('_', ' ');
+      button.onclick = () => setCamera(name);
+      document.getElementById('cams').appendChild(button);
+    }
+    setCamera(params.get('cam') ?? 'overview');
+
+    // ---------- Blockout: stand-ins built from layout.json until a module replaces them ----------
+    const blockout = new THREE.Group();
+    scene.add(blockout);
+    const parts = {};
+    const part = (moduleId) => {
+      if (!parts[moduleId]) blockout.add((parts[moduleId] = new THREE.Group()));
+      return parts[moduleId];
+    };
+    const mat = (name) => new THREE.MeshStandardMaterial({ color: color(name), roughness: 0.95 });
+
+    function mesh(moduleId, geometry, material, x, y, z) {
+      const m = new THREE.Mesh(geometry, material);
+      m.position.set(x, y, z);
+      part(moduleId).add(m);
+      return m;
+    }
+    const box = (id, material, w, h, d, x, baseY, z) => mesh(id, new THREE.BoxGeometry(w, h, d), material, x, baseY + h / 2, z);
+    const dome = (id, material, radius, height, x, baseY, z) => {
+      const m = mesh(id, new THREE.SphereGeometry(radius, 32, 12, 0, Math.PI * 2, 0, Math.PI / 2), material, x, baseY, z);
+      m.scale.y = height / radius;
+    };
+
+    const ring = layout.walls.segments[0];
+    function insideWalls(x, z) {
+      let inside = false;
+      for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+        const [xi, zi] = ring[i];
+        const [xj, zj] = ring[j];
+        if (zi > z !== zj > z && x < ((xj - xi) * (z - zi)) / (zj - zi) + xi) inside = !inside;
+      }
+      return inside;
+    }
+
+    function buildGround() {
+      const [x0, x1] = layout.world_bounds.x;
+      const [z0, z1] = layout.world_bounds.z;
+      const cell = 20;
+      const geometry = new THREE.PlaneGeometry(x1 - x0, z1 - z0, (x1 - x0) / cell, (z1 - z0) / cell);
+      geometry.rotateX(-Math.PI / 2);
+      const pos = geometry.attributes.position;
+      const colors = [];
+      for (let i = 0; i < pos.count; i++) {
+        const x = pos.getX(i);
+        const z = pos.getZ(i);
+        const h = terrain.getHeight(x, z);
+        pos.setY(i, h);
+        const slope = Math.hypot(terrain.getHeight(x + 8, z) - h, terrain.getHeight(x, z + 8) - h) / 8;
+        const c = color(slope > 0.35 ? 'rock' : insideWalls(x, z) ? 'dirt_street' : 'grass_dry');
+        colors.push(c.r, c.g, c.b);
+      }
+      geometry.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+      geometry.computeVertexNormals();
+      mesh('01-terrain', geometry, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1 }), 0, 0, 0);
+
+      const water = new THREE.PlaneGeometry(x1 - x0, z1 - z0).rotateX(-Math.PI / 2);
+      mesh('01-terrain', water, new THREE.MeshStandardMaterial({ color: color('water'), roughness: 0.35 }), 0, 0, 0);
+    }
+
+    function buildWalls() {
+      const { height, thickness } = layout.walls;
+      const pieceList = [];
+      for (const line of layout.walls.segments) {
+        for (let i = 1; i < line.length; i++) {
+          const [ax, az] = line[i - 1];
+          const [bx, bz] = line[i];
+          const length = Math.hypot(bx - ax, bz - az);
+          const pieces = Math.ceil(length / 20);
+          for (let p = 0; p < pieces; p++) {
+            const t = (p + 0.5) / pieces;
+            const x = ax + (bx - ax) * t;
+            const z = az + (bz - az) * t;
+            const piece = new THREE.Object3D();
+            piece.position.set(x, terrain.getHeight(x, z) - 3 + (height + 3) / 2, z);
+            piece.rotation.y = -Math.atan2(bz - az, bx - ax);
+            piece.scale.set(length / pieces + 1, height + 3, thickness);
+            piece.updateMatrix();
+            pieceList.push(piece.matrix);
+          }
+        }
+      }
+      const walls = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), mat('wall_stone'), pieceList.length);
+      pieceList.forEach((matrix, i) => walls.setMatrixAt(i, matrix));
+      walls.computeBoundingSphere();
+      part('02-city-walls').add(walls);
+      const gateMaterial = mat('roof_dark');
+      for (const gate of layout.walls.gates) {
+        const [x, z] = gate.pos;
+        box('02-city-walls', gateMaterial, 30, 34, 30, x, terrain.getHeight(x, z) - 2, z);
+      }
+    }
+
+    function ribbon(id, points, width, material) {
+      const vertices = [];
+      for (let i = 1; i < points.length; i++) {
+        const [ax, az] = points[i - 1];
+        const [bx, bz] = points[i];
+        const length = Math.hypot(bx - ax, bz - az);
+        const pieces = Math.ceil(length / 15);
+        const nx = (-(bz - az) / length) * (width / 2);
+        const nz = ((bx - ax) / length) * (width / 2);
+        const corner = (t, side) => {
+          const x = ax + (bx - ax) * t + nx * side;
+          const z = az + (bz - az) * t + nz * side;
+          return [x, terrain.getHeight(x, z) + 0.6, z];
+        };
+        for (let p = 0; p < pieces; p++) {
+          const t0 = p / pieces;
+          const t1 = (p + 1) / pieces;
+          vertices.push(...corner(t0, -1), ...corner(t0, 1), ...corner(t1, 1), ...corner(t0, -1), ...corner(t1, 1), ...corner(t1, -1));
+        }
+      }
+      const geometry = new THREE.BufferGeometry();
+      geometry.setAttribute('position', new THREE.Float32BufferAttribute(vertices, 3));
+      geometry.computeVertexNormals();
+      mesh(id, geometry, material, 0, 0, 0);
+    }
+
+    function buildStreetsAndSquares() {
+      const street = mat('plaster_light');
+      street.side = THREE.DoubleSide;
+      for (const s of layout.streets) ribbon('06-streets-and-houses', s.points, s.width, street);
+      for (const s of layout.squares) {
+        const [x, z] = s.center;
+        mesh('08-squares-and-props', new THREE.CylinderGeometry(s.radius, s.radius, 1, 32), street, x, terrain.getHeight(x, z) + 0.5, z);
+      }
+      const { center, footprint } = layout.landmarks.tourney_grounds;
+      box('08-squares-and-props', street, footprint[0], 1, footprint[1], center[0], terrain.getHeight(...center), center[1]);
+    }
+
+    function buildLandmarks() {
+      const { dragonpit, red_keep: keep, grand_sept: sept } = layout.landmarks;
+      const ground = (p) => terrain.getHeight(...p);
+
+      const pit = mat('stone_dragonpit');
+      const [px, pz] = dragonpit.center;
+      const py = ground(dragonpit.center);
+      box('03-dragonpit', pit, dragonpit.footprint[0], 55, dragonpit.footprint[1], px, py, pz);
+      dome('03-dragonpit', pit, 125, 55, px, py + 55, pz);
+      box('03-dragonpit', mat('roof_dark'), 2, 28, 36, px - dragonpit.footprint[0] / 2 - 1, py, pz);
+
+      const red = mat('stone_red_keep');
+      const [kx, kz] = keep.center;
+      const ky = ground(keep.center);
+      const [w, d] = keep.footprint;
+      for (const side of [-1, 1]) {
+        box('04-red-keep', red, w, 24, 8, kx, ky, kz + (side * d) / 2);
+        box('04-red-keep', red, 8, 24, d, kx + (side * w) / 2, ky, kz);
+      }
+      box('04-red-keep', red, 110, 65, 80, kx, ky, kz);
+      for (const [dx, dz, h] of [[0, 0, 90], [-55, -40, 75], [55, 40, 70], [55, -40, 60]]) {
+        box('04-red-keep', red, 24, h, 24, kx + dx, ky, kz + dz);
+      }
+
+      const pale = mat('plaster_light');
+      const [sx, sz] = sept.center;
+      const sy = ground(sept.center);
+      box('05-grand-sept', pale, sept.footprint[0], 30, sept.footprint[1], sx, sy, sz);
+      dome('05-grand-sept', pale, 24, 25, sx, sy + 30, sz);
+    }
+
+    function buildScaleReferences() {
+      const [x, z] = [1100, -600];
+      const y = terrain.getHeight(x, z);
+      const human = mesh('scale', new THREE.CapsuleGeometry(0.25, 1.3, 4, 8), new THREE.MeshStandardMaterial({ color: 0xffd166 }), x, y + 0.9, z);
+      human.name = 'human_1.8m';
+      box('scale', mat('plaster_light'), 10, 6, 12, x, y, z + 18);
+      const roof = mesh('scale', new THREE.ConeGeometry(8.5, 3, 4), mat('roof_terracotta'), x, y + 7.5, z + 18);
+      roof.rotation.y = Math.PI / 4;
+    }
+
+    const labels = new THREE.Group();
+    scene.add(labels);
+    function addLabel(text, x, y, z) {
+      const canvas = document.createElement('canvas');
+      canvas.width = 512;
+      canvas.height = 64;
+      const ctx = canvas.getContext('2d');
+      ctx.font = '600 34px -apple-system, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.lineWidth = 7;
+      ctx.strokeStyle = '#000000cc';
+      ctx.strokeText(text, 256, 32);
+      ctx.fillStyle = '#ffffff';
+      ctx.fillText(text, 256, 32);
+      const texture = new THREE.CanvasTexture(canvas);
+      texture.colorSpace = THREE.SRGBColorSpace;
+      const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: texture, depthTest: false, sizeAttenuation: false, fog: false, toneMapped: false }));
+      sprite.scale.set(0.28, 0.035, 1);
+      sprite.position.set(x, y, z);
+      labels.add(sprite);
+    }
+
+    buildGround();
+    buildWalls();
+    buildStreetsAndSquares();
+    buildLandmarks();
+    buildScaleReferences();
+    addLabel('Dragonpit', 1340, 215, -700);
+    addLabel('Red Keep', 1350, 205, 800);
+    addLabel('Grand Sept', -840, 140, -90);
+    addLabel('Flea Bottom', 930, 45, -30);
+    addLabel('Blackwater Rush', -900, 20, 1650);
+    for (const gate of layout.walls.gates) addLabel(gate.name, gate.pos[0], terrain.getHeight(...gate.pos) + 60, gate.pos[1]);
+
+    document.getElementById('blockout').onchange = (e) => (blockout.visible = e.target.checked);
+    document.getElementById('labels').onchange = (e) => (labels.visible = e.target.checked);
+
+    // ---------- Modules ----------
+    const MODULES = ['01-terrain', '02-city-walls', '03-dragonpit', '04-red-keep', '05-grand-sept', '06-streets-and-houses', '07-harbour', '08-squares-and-props', '09-atmosphere'];
+    const loaded = [];
+
+    for (const id of MODULES) {
+      const label = document.createElement('label');
+      const input = document.createElement('input');
+      input.type = 'checkbox';
+      input.disabled = true;
+      const text = document.createElement('span');
+      text.textContent = id;
+      label.append(input, text);
+      document.getElementById('modules').appendChild(label);
+
+      const url = `./${id}/model.js`;
+      if (!(await fetch(url, { method: 'HEAD' })).ok) {
+        label.className = 'missing';
+        text.textContent = `${id} — još nema`;
+        continue;
+      }
+      try {
+        const { createModule } = await import(url);
+        const module = createModule(THREE, { layout, terrain, quality: params.get('quality') ?? 'medium', scene });
+        scene.add(module.group);
+        if (parts[id]) parts[id].visible = false;
+        input.disabled = false;
+        input.checked = true;
+        input.onchange = () => (module.group.visible = input.checked);
+        loaded.push({ id, module, label });
+      } catch (error) {
+        console.error(id, error);
+        label.className = 'error';
+        label.title = String(error.stack ?? error);
+        text.textContent = `${id} — greška`;
+      }
+    }
+
+    // ---------- Dragons ----------
+    const catalog = (await (await fetch('../data/dragons.json')).json()).dragons;
+    const dragonSelect = document.getElementById('dragon');
+    const spotSelect = document.getElementById('spot');
+    const info = document.getElementById('dragon-info');
+    const built = await Promise.all(catalog.map((d) => fetch(`../dragons/${d.id}/model.js`, { method: 'HEAD' }).then((r) => r.ok)));
+    catalog.filter((_, i) => built[i]).forEach((d) => dragonSelect.add(new Option(`${d.name} (raspon ${d.dimensions.wingspan_m} m)`, d.id)));
+    layout.dragon_anchors.forEach((a) => spotSelect.add(new Option(a.id.replaceAll('_', ' '), a.id)));
+
+    // The holder is moved, never dragon.group, so the model keeps control of its own animation.
+    const holder = new THREE.Group();
+    scene.add(holder);
+    let dragon = null;
+    let dragonPose = 'idle';
+    let request = 0;
+
+    function focusDragon() {
+      if (!dragon) return;
+      holder.updateMatrixWorld(true);
+      const sphere = new THREE.Box3().setFromObject(holder).getBoundingSphere(new THREE.Sphere());
+      controls.target.copy(sphere.center);
+      camera.position.set(-1, 0.35, 0.8).normalize().multiplyScalar(sphere.radius * 2.4).add(sphere.center);
+      controls.update();
+    }
+
+    async function placeDragon() {
+      const ticket = ++request;
+      const meta = catalog.find((d) => d.id === dragonSelect.value);
+      const anchor = layout.dragon_anchors.find((a) => a.id === spotSelect.value);
+      const module = meta && (await import(`../dragons/${meta.id}/model.js`));
+      if (ticket !== request) return;
+
+      if (dragon) {
+        holder.remove(dragon.group);
+        dragon.dispose();
+        dragon = null;
+      }
+      info.textContent = '';
+      if (!meta) return;
+
+      dragonPose = anchor.kind === 'flight' ? 'fly' : 'idle';
+      dragon = module.createDragon(THREE, { initialPose: dragonPose });
+      dragon.setPose(dragonPose);
+      for (let i = 0; i < 60; i++) dragon.update(1 / 60, { pose: dragonPose });
+      holder.add(dragon.group);
+      holder.position.fromArray(anchor.pos);
+      holder.rotation.y = THREE.MathUtils.degToRad(anchor.yaw_deg ?? 0);
+
+      const { length_m, wingspan_m } = meta.dimensions;
+      info.textContent = `duljina ${length_m} m · raspon ${wingspan_m} m`;
+      if (wingspan_m > anchor.max_wingspan_m) info.textContent += `\n⚠ preveliko za ovo mjesto (do ${anchor.max_wingspan_m} m)`;
+      focusDragon();
+    }
+
+    dragonSelect.onchange = placeDragon;
+    spotSelect.onchange = placeDragon;
+    document.getElementById('focus').onclick = focusDragon;
+    dragonSelect.value = params.get('dragon') ?? '';
+    spotSelect.value = params.get('spot') ?? layout.dragon_anchors[0].id;
+    if (dragonSelect.value) await placeDragon();
+
+    // ---------- Movement and loop ----------
+    const pressed = new Set();
+    window.addEventListener('keydown', (e) => pressed.add(e.code));
+    window.addEventListener('keyup', (e) => pressed.delete(e.code));
+    window.addEventListener('blur', () => pressed.clear());
+
+    const forward = new THREE.Vector3();
+    const right = new THREE.Vector3();
+    const move = new THREE.Vector3();
+    function fly(dt) {
+      camera.getWorldDirection(forward).setY(0).normalize();
+      right.crossVectors(forward, camera.up);
+      move.set(0, 0, 0);
+      if (pressed.has('KeyW')) move.add(forward);
+      if (pressed.has('KeyS')) move.sub(forward);
+      if (pressed.has('KeyD')) move.add(right);
+      if (pressed.has('KeyA')) move.sub(right);
+      if (pressed.has('KeyE')) move.y += 1;
+      if (pressed.has('KeyQ')) move.y -= 1;
+      if (move.lengthSq() === 0) return;
+      const fast = pressed.has('ShiftLeft') || pressed.has('ShiftRight');
+      move.normalize().multiplyScalar((fast ? 600 : 120) * dt);
+      camera.position.add(move);
+      controls.target.add(move);
+    }
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    const stats = document.getElementById('stats');
+    const clock = new THREE.Clock();
+    let frames = 0;
+    let elapsed = 0;
+    renderer.setAnimationLoop(() => {
+      const delta = clock.getDelta();
+      const dt = Math.min(delta, 0.05);
+      fly(dt);
+      dragon?.update(dt, { pose: dragonPose });
+      for (const entry of loaded) {
+        try {
+          entry.module.update?.(dt, { camera, time: clock.elapsedTime });
+        } catch (error) {
+          console.error(entry.id, error);
+          entry.label.className = 'error';
+          loaded.splice(loaded.indexOf(entry), 1);
+        }
+      }
+      controls.update();
+      renderer.render(scene, camera);
+
+      frames++;
+      elapsed += delta;
+      if (elapsed >= 0.5) {
+        const { triangles, calls } = renderer.info.render;
+        stats.textContent = `FPS: ${Math.round(frames / elapsed)}\nTrokuti: ${triangles.toLocaleString('hr')}\nPozivi crtanja: ${calls}`;
+        window.__WORLD_READY__ = { fps: Math.round(frames / elapsed), triangles, calls, modules: loaded.map((m) => m.id) };
+        frames = 0;
+        elapsed = 0;
+      }
+    });
+  </script>
+</body>
+</html>

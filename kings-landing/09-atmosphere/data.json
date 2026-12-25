@@ -1,0 +1,12 @@
+{
+  "id": "atmosphere",
+  "sun": { "elevation_deg": 28, "azimuth": "south-west", "color": "#FFE2B8" },
+  "fog": { "type": "FogExp2", "density": 0.00018, "color_from_palette": "haze" },
+  "clouds_altitude_m": [900, 1600],
+  "smoke_columns": 120,
+  "birds": 200,
+  "shadow_area_m": 600,
+  "time_presets": ["golden", "overcast", "night"],
+  "triangle_budget": 10000,
+  "references": ["../../reference-images/kings-landing/01_grad_i_dragonpit.jpg", "../../reference-images/kings-landing/02_crvena_utvrda.jpg"]
+}
