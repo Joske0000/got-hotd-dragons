@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="hr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Zmajevi 3D</title>
+<meta name="claude:search" content="3D preglednik proceduralnih zmajeva za mobitel. Odabere se zmaj i poza, a model se vrti i zumira prstima. Tamna scena s gumbima na dnu.">
+<style>
+  html,body{margin:0;height:100%;overflow:hidden;background:#0e1116;color:#e8e2d6;font:15px system-ui,sans-serif}
+  canvas{display:block;touch-action:none}
+  .bar{position:fixed;left:0;right:0;display:flex;gap:8px;overflow-x:auto;padding:8px 12px}
+  #top{top:env(safe-area-inset-top);justify-content:safe center}
+  #bottom{bottom:env(safe-area-inset-bottom);justify-content:safe center}
+  button{flex:none;min-height:40px;padding:0 14px;border-radius:20px;border:1px solid #3a4150;background:#171b23cc;color:inherit;font:inherit}
+  button[aria-pressed=true]{background:#e8e2d6;color:#0e1116;border-color:#e8e2d6}
+  #msg{position:fixed;left:16px;right:16px;top:50%;text-align:center;pointer-events:none;overflow-wrap:anywhere}
+</style>
+<script type="importmap">
+{"imports":{
+  "three":"https://cdn.jsdelivr.net/npm/three@0.188.0/build/three.module.js",
+  "three/addons/":"https://cdn.jsdelivr.net/npm/three@0.188.0/examples/jsm/"
+}}
+</script>
+</head>
+<body>
+<nav id="top" class="bar" aria-label="Zmaj"></nav>
+<div id="msg" role="status">Učitavam…</div>
+<nav id="bottom" class="bar" aria-label="Poza"></nav>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+const DRAGONS = { balerion:'Balerion', vhagar:'Vhagar', vermithor:'Vermithor', caraxes:'Caraxes', drogon:'Drogon' };
+const POSES = { idle:'Mirovanje', fly:'Let', roar:'Rika', attack:'Vatra' };
+const msg = document.getElementById('msg');
+const store = { get(k){ try{return localStorage.getItem(k)}catch{return null} }, set(k,v){ try{localStorage.setItem(k,v)}catch{} } };
+
+const renderer = new THREE.WebGLRenderer({ antialias:true });
+renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
+renderer.setSize(innerWidth, innerHeight);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.28;
+document.body.prepend(renderer.domElement);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x0e1116);
+scene.add(new THREE.HemisphereLight(0x8899aa, 0x33291d, 0.95));
+function light(color, power, x, y, z){
+  const l = new THREE.DirectionalLight(color, power);
+  l.position.set(x, y, z); scene.add(l); return l;
+}
+const key = light(0xfff2dd, 2.8, 90, 130, 70);
+key.castShadow = true;
+key.shadow.mapSize.set(1024, 1024);
+key.shadow.bias = -0.0006;
+Object.assign(key.shadow.camera, { left:-200, right:200, top:200, bottom:-200, near:10, far:600 });
+light(0x6688cc, 0.5, -110, 50, -90);
+light(0xff9955, 0.55, -50, 30, -140);
+light(0xbfd4ff, 0.6, -20, 45, 170);
+
+const ground = new THREE.Mesh(new THREE.CircleGeometry(600, 48),
+  new THREE.MeshStandardMaterial({ color:0x1d2019, roughness:0.96 }));
+ground.rotation.x = -Math.PI/2;
+ground.position.y = -0.02;
+ground.receiveShadow = true;
+scene.add(ground);
+
+const camera = new THREE.PerspectiveCamera(42, innerWidth/innerHeight, 0.5, 4000);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.maxPolarAngle = Math.PI * 0.52;
+
+let dragon = null, size = 100, pose = 'idle', loading = 0;
+
+function frame(){
+  const half = THREE.MathUtils.degToRad(camera.fov/2);
+  const halfMin = Math.min(half, Math.atan(Math.tan(half) * camera.aspect));
+  const dist = size * 0.42 / Math.tan(halfMin);
+  controls.target.set(0, size*0.1, 0);
+  camera.position.copy(new THREE.Vector3(0.75, 0.3, 0.75).normalize().multiplyScalar(dist)).add(controls.target);
+  controls.minDistance = size*0.15;
+  controls.maxDistance = dist*2.5;
+}
+
+function mark(bar, id){
+  for (const b of document.getElementById(bar).children) b.setAttribute('aria-pressed', b.dataset.id === id);
+}
+
+async function show(id){
+  const ticket = ++loading;
+  mark('top', id);
+  msg.textContent = 'Učitavam ' + DRAGONS[id] + '…';
+  if (dragon) { scene.remove(dragon.group); dragon.dispose(); dragon = null; }
+  try {
+    const { createDragon } = await import(`./dragons/${id}/model.js`);
+    await new Promise(r => setTimeout(r, 30));
+    if (ticket !== loading) return;
+    const next = createDragon(THREE, {});
+    next.setPose(pose);
+    for (let i = 0; i < 120; i++) next.update(1/60);
+    const s = next.getStats();
+    size = Math.max(s.length_m, s.wingspan_m);
+    scene.add(next.group);
+    dragon = next;
+    store.set('dragon', id);
+    frame();
+    msg.textContent = '';
+  } catch (err) {
+    if (ticket === loading) msg.textContent = DRAGONS[id] + ' se ne može prikazati: ' + err.message;
+  }
+}
+
+function setPose(id){
+  pose = id;
+  mark('bottom', id);
+  dragon?.setPose(id);
+}
+
+function buttons(bar, items, onPick){
+  for (const [id, label] of Object.entries(items)) {
+    const b = document.createElement('button');
+    b.textContent = label; b.dataset.id = id;
+    b.onclick = () => onPick(id);
+    document.getElementById(bar).append(b);
+  }
+}
+buttons('top', DRAGONS, show);
+buttons('bottom', POSES, setPose);
+setPose('idle');
+const saved = store.get('dragon');
+show(saved in DRAGONS ? saved : 'drogon');
+
+let last = performance.now();
+renderer.setAnimationLoop(now => {
+  const dt = Math.min((now - last)/1000, 0.05);
+  last = now;
+  dragon?.update(dt);
+  controls.update();
+  renderer.render(scene, camera);
+});
+addEventListener('resize', () => {
+  camera.aspect = innerWidth/innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+});
+</script>
+</body>
+</html>
