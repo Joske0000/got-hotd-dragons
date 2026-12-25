@@ -3,6 +3,21 @@ node_modules/
 dist/
 *.log
 __pycache__/
-dragons/drogon/screenshots
-dragons/vhagar/screenshots
-**/.claude/worktrees/
+.claude/
+
+# Reference pictures belong to their publishers: scripts/fetch_images.py downloads them again.
+reference-images/
+
+# Inputs used while building the models. The pages do not load them.
+# Needed and therefore kept: data/dragons.json, kings-landing/layout.json, kings-landing/00-viewer/data.json, world/**/*.json
+dragons/*/data.json
+kings-landing/[0-9]*/data.json
+!kings-landing/00-viewer/data.json
+
+# One-off checks and pictures made during the work
+dragons/*/screenshots/
+dragons/drogon/_shots.html
+.smoketest/vhagar-v4probe.mjs
+.smoketest/vhagar-viewer.html
+.smoketest/compare-viewer.html
+.smoketest/measure-all.mjs

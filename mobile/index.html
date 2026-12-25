@@ -1,10 +1,11 @@
 <!DOCTYPE html>
-<html lang="hr">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Zmajevi 3D</title>
-<meta name="claude:search" content="3D preglednik proceduralnih zmajeva za mobitel. Odabere se zmaj i poza, a model se vrti i zumira prstima. Tamna scena s gumbima na dnu.">
+<title>Dragons 3D</title>
+<meta name="claude:search" content="3D viewer of procedural dragons for phones. Pick a dragon and a pose, then turn and zoom the model with your fingers.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🐉</text></svg>" />
 <style>
   html,body{margin:0;height:100%;overflow:hidden;background:#0e1116;color:#e8e2d6;font:15px system-ui,sans-serif}
   canvas{display:block;touch-action:none}
@@ -17,21 +18,22 @@
 </style>
 <script type="importmap">
 {"imports":{
-  "three":"https://cdn.jsdelivr.net/npm/three@0.188.0/build/three.module.js",
-  "three/addons/":"https://cdn.jsdelivr.net/npm/three@0.188.0/examples/jsm/"
+  "three":"https://unpkg.com/three@0.170.0/build/three.module.js",
+  "three/addons/":"https://unpkg.com/three@0.170.0/examples/jsm/"
 }}
 </script>
 </head>
 <body>
-<nav id="top" class="bar" aria-label="Zmaj"></nav>
-<div id="msg" role="status">Učitavam…</div>
-<nav id="bottom" class="bar" aria-label="Poza"></nav>
+<nav id="top" class="bar" aria-label="Dragon"></nav>
+<div id="msg" role="status">Loading…</div>
+<nav id="bottom" class="bar" aria-label="Pose"></nav>
 <script type="module">
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 
-const DRAGONS = { balerion:'Balerion', vhagar:'Vhagar', vermithor:'Vermithor', caraxes:'Caraxes', drogon:'Drogon' };
-const POSES = { idle:'Mirovanje', fly:'Let', roar:'Rika', attack:'Vatra' };
+const catalog = (await fetch('../data/dragons.json').then(r => r.json())).dragons;
+const DRAGONS = Object.fromEntries(catalog.map(d => [d.id, d.name]));
+const POSES = { idle:'Stand', fly:'Fly', roar:'Roar', attack:'Fire' };
 const msg = document.getElementById('msg');
 const store = { get(k){ try{return localStorage.getItem(k)}catch{return null} }, set(k,v){ try{localStorage.setItem(k,v)}catch{} } };
 
@@ -85,16 +87,19 @@ function frame(){
 }
 
 function mark(bar, id){
-  for (const b of document.getElementById(bar).children) b.setAttribute('aria-pressed', b.dataset.id === id);
+  for (const b of document.getElementById(bar).children) {
+    b.setAttribute('aria-pressed', b.dataset.id === id);
+    if (b.dataset.id === id) b.scrollIntoView({ inline:'center', block:'nearest' });
+  }
 }
 
 async function show(id){
   const ticket = ++loading;
   mark('top', id);
-  msg.textContent = 'Učitavam ' + DRAGONS[id] + '…';
+  msg.textContent = 'Loading ' + DRAGONS[id] + '…';
   if (dragon) { scene.remove(dragon.group); dragon.dispose(); dragon = null; }
   try {
-    const { createDragon } = await import(`./dragons/${id}/model.js`);
+    const { createDragon } = await import(`../dragons/${id}/model.js`);
     await new Promise(r => setTimeout(r, 30));
     if (ticket !== loading) return;
     const next = createDragon(THREE, {});
@@ -108,7 +113,7 @@ async function show(id){
     frame();
     msg.textContent = '';
   } catch (err) {
-    if (ticket === loading) msg.textContent = DRAGONS[id] + ' se ne može prikazati: ' + err.message;
+    if (ticket === loading) msg.textContent = DRAGONS[id] + ' cannot be shown: ' + err.message;
   }
 }
 
@@ -129,7 +134,7 @@ function buttons(bar, items, onPick){
 buttons('top', DRAGONS, show);
 buttons('bottom', POSES, setPose);
 setPose('idle');
-const saved = store.get('dragon');
+const saved = new URLSearchParams(location.search).get('dragon') ?? store.get('dragon');
 show(saved in DRAGONS ? saved : 'drogon');
 
 let last = performance.now();

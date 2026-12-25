@@ -15,7 +15,7 @@ The world for this repository's dragons, in the *House of the Dragon* version. S
 | [shared/plants.js](./shared/plants.js) | trees in three ranges, grass, flowers and bushes round the camera |
 | [shared/pools.js](./shared/pools.js) | swaps what surrounds the camera a little per frame, so flying does not stutter |
 
-References: [../reference-images/kings-landing/](../reference-images/kings-landing/pregled.html)
+References: `../reference-images/kings-landing/` (kept locally, not in the repository)
 
 ## Modules (build in this order)
 
@@ -34,7 +34,7 @@ References: [../reference-images/kings-landing/](../reference-images/kings-landi
 
 ## Working with another model
 
-1. Paste the contract, `layout.json`, the module's `data.json` and the "Context" block.
+1. Paste the contract, `layout.json`, the module's `data.json` (a local file, not in the repository) and the "Context" block.
 2. Paste **one phase only**.
 3. Save the code to that module's `model.js` and check it in the viewer.
 4. Go through the "Checklist", and only then the next phase.

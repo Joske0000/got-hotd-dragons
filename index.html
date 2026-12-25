@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Dragons over Westeros</title>
+  <meta name="description" content="Pick one of 20 dragons and fly it over King's Landing, right in the browser." />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🐉</text></svg>" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { min-height: 100vh; min-height: 100dvh; color: #f3ebe0; font: 16px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: linear-gradient(#1b2436, #46465a 45%, #a8674a 78%, #d99a5b) fixed; }
+    canvas { position: fixed; inset: 0; width: 100%; height: 100%; }
+    main { position: relative; min-height: 100vh; min-height: 100dvh; width: min(100%, 480px); padding: 48px clamp(20px, 5vw, 64px); box-sizing: content-box; max-width: calc(100% - 2 * clamp(20px, 5vw, 64px)); display: flex; flex-direction: column; justify-content: center; }
+    h1 { font: 600 clamp(38px, 6vw, 64px)/1.05 Georgia, "Times New Roman", serif; text-wrap: balance; margin-bottom: 14px; }
+    p { max-width: 42ch; }
+    label { display: block; margin: 28px 0 6px; }
+    select { width: 100%; min-height: 46px; padding: 0 12px; border-radius: 8px; border: 1px solid #f3ebe066; background: #1b2436; color: inherit; font: inherit; }
+    #epithet { min-height: 1.5em; margin-top: 6px; color: #f0d3ae; }
+    nav { display: grid; gap: 10px; margin-top: 22px; }
+    a { color: inherit; }
+    nav a { display: block; padding: 12px 16px; border-radius: 8px; border: 1px solid #f3ebe066; background: #1b2436d9; text-decoration: none; }
+    nav a b { display: block; font-size: 17px; }
+    nav a:hover { border-color: #f3ebe0; }
+    nav a.main { background: #f5c56b; border-color: #f5c56b; color: #1b1610; }
+    a:focus-visible, select:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+    footer { margin-top: 26px; font-size: 13px; color: #f3ebe0; text-shadow: 0 1px 3px #1b2436; }
+    @media (max-width: 820px) { body { background-image: linear-gradient(#1b2436, #46465a 45%, #7a4a42); } main { justify-content: flex-end; padding-top: 44vh; padding-bottom: 28px; } }
+  </style>
+  <script type="importmap">
+    { "imports": { "three": "https://unpkg.com/three@0.170.0/build/three.module.js" } }
+  </script>
+</head>
+<body>
+  <main>
+    <h1>Dragons over Westeros</h1>
+    <p>Pick a dragon and fly it over King's Landing. Everything you see is built by code in your browser.</p>
+    <label for="dragon">Dragon</label>
+    <select id="dragon"></select>
+    <div id="epithet" role="status"></div>
+    <nav>
+      <a id="fly" class="main" href="world/"><b>Fly over King's Landing</b><span id="fly-note">Free flight, with keyboard or gamepad</span></a>
+      <a id="look" href="viewer.html"><b>Look at the dragon</b><span id="look-note">Poses, fire and true size next to a person</span></a>
+      <a href="kings-landing/viewer.html"><b>Explore the city</b>King's Landing from every side, without flying</a>
+    </nav>
+    <footer>An unofficial fan project, not connected with HBO or George R. R. Martin.</footer>
+  </main>
+
+  <script type="module">
+    import * as THREE from 'three';
+
+    const $ = (id) => document.getElementById(id);
+    const touch = matchMedia('(pointer: coarse)').matches;
+    const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const catalog = (await fetch('data/dragons.json').then((r) => r.json())).dragons;
+    for (const d of catalog) $('dragon').add(new Option(`${d.name} (wingspan ${d.dimensions.wingspan_m} m)`, d.id));
+    const asked = new URLSearchParams(location.search).get('dragon');
+    $('dragon').value = catalog.some((d) => d.id === asked) ? asked : 'caraxes';
+
+    if (touch) {
+      // Phones and tablets: flying needs keys, so the dragon viewer made for fingers comes first.
+      $('fly-note').textContent = 'Needs a keyboard or gamepad, best on a computer';
+      $('look-note').textContent = 'Poses and fire, turn it with your fingers';
+      $('fly').classList.remove('main');
+      $('look').classList.add('main');
+      $('look').after($('fly'));
+    }
+
+    // The page works without 3D too, so the links are ready before the dragon is.
+    function link() {
+      const d = catalog.find((entry) => entry.id === $('dragon').value);
+      $('epithet').textContent = d.epithet;
+      $('fly').href = `world/?dragon=${d.id}`;
+      $('look').href = `${touch ? 'mobile/' : 'viewer.html'}?dragon=${d.id}`;
+    }
+    link();
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+    renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.2;
+    renderer.domElement.setAttribute('aria-hidden', 'true');
+    document.body.prepend(renderer.domElement);
+
+    const scene = new THREE.Scene();
+    scene.add(new THREE.HemisphereLight(0xaebfe0, 0x9a5b3c, 1.5));
+    const sun = new THREE.DirectionalLight(0xffd9a8, 3.2);
+    sun.position.set(6, 4, 5);
+    const rim = new THREE.DirectionalLight(0xff9a5c, 1.6);
+    rim.position.set(-5, 1, -6);
+    scene.add(sun, rim);
+
+    const camera = new THREE.PerspectiveCamera(35, 1, 0.1, 2000);
+    const center = new THREE.Vector3();
+    let dragon = null;
+    let reach = 100;
+    let request = 0;
+    let time = 0;
+
+    function resize() {
+      const [w, h] = [innerWidth, innerHeight];
+      renderer.setSize(w, h, false);
+      camera.aspect = w / h;
+      // Leaves room for the text: beside it on wide screens, below the dragon on narrow ones.
+      if (w > 820) camera.setViewOffset(w, h, -w * 0.18, 0, w, h);
+      else camera.setViewOffset(w, h, 0, h * 0.28, w, h);
+    }
+    addEventListener('resize', resize);
+    resize();
+
+    async function show() {
+      const ticket = ++request;
+      link();
+      const { id } = catalog.find((d) => d.id === $('dragon').value);
+      const { createDragon } = await import(`./dragons/${id}/model.js`);
+      if (ticket !== request) return;
+      if (dragon) {
+        scene.remove(dragon.group);
+        dragon.dispose();
+      }
+      dragon = createDragon(THREE, { initialPose: 'fly' });
+      for (let i = 0; i < 90; i++) dragon.update(1 / 45, { pose: 'fly' });
+      scene.add(dragon.group);
+      const box = new THREE.Box3().setFromObject(dragon.group);
+      box.getCenter(center);
+      const size = box.getSize(new THREE.Vector3());
+      reach = Math.max(size.x, size.z);
+    }
+    $('dragon').addEventListener('change', show);
+
+    const clock = new THREE.Clock();
+    renderer.setAnimationLoop(() => {
+      const dt = Math.min(clock.getDelta(), 0.05);
+      if (!dragon) return;
+      if (!still) {
+        time += dt;
+        dragon.update(dt, { pose: 'fly' });
+      }
+      const angle = 0.75 + Math.sin(time * 0.12) * 0.45;
+      const distance = (reach * (innerWidth > 820 ? 1.25 : 0.95)) / Math.min(1, camera.aspect * 0.72) / Math.tan(THREE.MathUtils.degToRad(35));
+      camera.position.set(Math.sin(angle), 0.22, Math.cos(angle)).multiplyScalar(distance).add(center);
+      camera.near = distance * 0.05;
+      camera.far = distance * 4;
+      camera.lookAt(center);
+      camera.updateProjectionMatrix();
+      renderer.render(scene, camera);
+    });
+    await show();
+  </script>
+</body>
+</html>
