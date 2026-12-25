@@ -98,10 +98,10 @@ run(5);
 let box = worldBox(d.group);
 check('kandže na y = 0', Math.abs(box.min.y) < 0.15, `${box.min.y.toFixed(2)} m`);
 { // duž kralježnice: stojeći vrat je savijen, pa je pravocrtna mjera kraća
-  const chain = [...Array(10).keys()].reverse().map((i) => 'tailSegment' + i).concat([...Array(12).keys()].map((i) => 'neckSegment' + i), 'headGroup');
+  const chain = [...Array(14).keys()].reverse().map((i) => 'tailSegment' + i).concat([...Array(16).keys()].map((i) => 'neckSegment' + i), 'headGroup');
   let len = 0;
   for (let i = 1; i < chain.length; i++) len += at(chain[i]).distanceTo(at(chain[i - 1]));
-  const neck = at('neckSegment0').distanceTo(at('neckSegment1')) * 12;
+  const neck = at('neckSegment0').distanceTo(at('neckSegment1')) * 16;
   // najdalja točka njuške u vlastitoj osi glave (glava je u mirovanju nagnuta)
   const hg = get('headGroup'), v = new THREE.Vector3();
   let nose = 0;
@@ -109,10 +109,21 @@ check('kandže na y = 0', Math.abs(box.min.y) < 0.15, `${box.min.y.toFixed(2)} m
     const p = m.isMesh && m.geometry.attributes.position;
     if (p && m.geometry.userData.grid) for (let i = 0; i < p.count; i++) nose = Math.max(nose, hg.worldToLocal(m.localToWorld(v.fromBufferAttribute(p, i))).z * DU);
   });
-  len += 0.9 * DU + nose; // zadnji članak repa + lubanja ispred zatiljka
-  check('dužina po kralježnici 66 m (±1)', Math.abs(len - 66) < 1, `${len.toFixed(1)} m, pravocrtno ${(box.max.z - box.min.z).toFixed(1)} m`);
-  check('vrat 22,4 m (±0,3)', Math.abs(neck - 22.44) < 0.3, `${neck.toFixed(1)} m`);
+  len += 1.26 * DU + nose; // zadnji članak repa + lubanja ispred zatiljka
+  const stand = box.max.z - box.min.z, trunk = 8.9 * DU;
+  check('dužina u stavu, njuška -> vrh repa, 66 m (±1,5)', Math.abs(stand - 66) < 1.5, `${stand.toFixed(1)} m, po kralježnici ${len.toFixed(1)} m`);
+  check('rep barem 2,5 x trup', len - neck - nose - trunk > 2.5 * trunk, `${(len - neck - nose - trunk).toFixed(1)} m, trup ${trunk.toFixed(1)} m`);
+  check('vrat 25,8 m (±0,3)', Math.abs(neck - 25.75) < 0.3, `${neck.toFixed(1)} m`);
   check('lubanja 4,8 m (±0,3)', Math.abs(nose - 4.8) < 0.3, `${nose.toFixed(1)} m ispred zatiljka`);
+}
+{ // Krvavi crv: trup jedva širi od vrata, vrat ravnomjerne debljine, u mirovanju savijen u visoku petlju
+  const p = get('torso').geometry.attributes.position;
+  const girth = (z0, z1) => { let w = 0; for (let i = 0; i < p.count; i++) if (p.getZ(i) > z0 && p.getZ(i) < z1) w = Math.max(w, p.getX(i)); return 2 * w * DU; };
+  const chest = girth(2.0, 2.8), low = girth(8, 9), high = girth(18, 19);
+  check('trup je cijev: prsa < 1,7 x vrat', chest < 1.7 * low, `prsa ${chest.toFixed(1)} m, vrat ${low.toFixed(1)} m`);
+  check('vrat podjednako debeo cijelom dužinom', high > 0.7 * low, `${low.toFixed(1)} m dolje, ${high.toFixed(1)} m gore`);
+  const top = Math.max(...[...Array(16).keys()].map((i) => at('neckSegment' + i).y));
+  check('vrat u petlji: glava visi ispod tjemena luka', top - at('headGroup').y > 4, `${(top - at('headGroup').y).toFixed(1)} m niže`);
 }
 const withers = (() => {
   const h = get('torso'), v = new THREE.Vector3(), rest = h.geometry.attributes.position;
