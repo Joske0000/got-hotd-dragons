@@ -1,39 +1,35 @@
 /**
- * Drogon — "The Winged Shadow / Balerion Reborn" (Game of Thrones)  [V6]
+ * Drogon — "The Winged Shadow / Balerion Reborn" (Game of Thrones)  [V7]
  * Self-contained procedural Three.js ES module. No imports, no external assets.
  *
  * Contract: export function createDragon(THREE, options = {})
  * Returns { group, update, setPose, setFireBreath, getStats, dispose }
  *
- * Scale: 1 unit = 1 meter.
+ * Scale: 1 unit = 1 meter (at `group`).
  *   Total length (nose -> tail tip, idle): 42.0 m
- *   Total wingspan (tip to tip, spread):   64.0 m (32.0 m per wing)
+ *   Total wingspan (tip to tip, spread):   64.0 m
  *   Nominal standing height (shoulder class): 12.5 m — the raised S-curve
  *   neck carries the crown and horn tips above that in idle.
  *   Skull length: 4.2 m
  * Facing +Z, tail towards -Z, talons resting exactly on y = 0.
- * Strict WYVERN anatomy: 2 digitigrade hind legs + 2 bat-like wings (no front limbs).
+ * Strict WYVERN anatomy: 2 digitigrade hind legs + 2 bat-like wings (no front
+ * limbs). On the ground he walks on his folded wing-knuckles, like a bat.
  *
- * V6 — HBO GoT S7–8 cinema pass:
- *   1. MOUTH: cheek webs only on the rear 35 % of the jaw with a concave free
- *      edge; open view of the grooved tongue, ribbed vaulted palate and a
- *      vertex-graded gullet that glows from deep inside; live gular pouch;
- *      hourglass catenary saliva between the mid canines (r 5–10 mm).
- *   2. SKULL: stamped angular cranium, overhanging brow hoods over deep-set
- *      slit eyes, ~5.6 m twin obsidian horns + crown / temporal / cheek / jaw
- *      / chin horns, stained-root ivory war-canines in dark-plum gums.
- *   3. PLATES: tileable Voronoi armor (registered albedo / bump / roughness,
- *      2048 px) with metric UVs, so plates stay bold and isotropic everywhere.
- *   4. SPINE: tail, torso and neck are ONE skinned hide over the articulated
- *      pivots — V-tapered chest, tucked waist, raised S-curve neck, no
- *      collars, steps or gaps; ventral plates span the underside only.
- *   5. LEGS: one continuous loft per leg, pelvis to foot; heavy splayed toes.
- *   6. WINGS: deep concave plagiopatagium arch into the tail root, leading
- *      edge glued to the arm bones, vessels branching off the finger bones.
+ * AUTHORING UNITS: everything below `rig` is sculpted in design units (du).
+ * Drogon is the yardstick of the library: 1 du = 42 / 42 m = 1 m.
  *
- * Kept from earlier versions: seam-safe craggyDisplace(), instanced
- * osteoderms / dermal thorns, 24x16 rippling membrane grids, keratin talon
- * sheaths, corneal domes, turbulent fire breath, outward-winding audit.
+ * V7 — Drogon joins the engine of Balerion, Caraxes, Vermithor and Vhagar:
+ *   1. WING PHYSICS (see "WING PHYSICS" below): membranes are simulated sheets
+ *      under real airflow; asymmetric wingbeat; fingers bend under the load;
+ *      the body heaves on the lift the sails actually produce.
+ *   2. STANCE: two-bone IK plants the folded wing-knuckles on the ground.
+ *   3. BODY: war-dragon build — deeper chest, neck and haunches — still ONE
+ *      skinned hide from tail tip to skull.
+ *   4. FIRE: a golden-orange simulated jet instead of stacked flame cones.
+ *   5. HIDE: smaller charcoal plates, crimson kept for the spine, the horn tips
+ *      and the blood-lit sails.
+ * Kept from V6: the armored Valyrian skull with its long swept horns, the open
+ * ribbed mouth with hourglass saliva, ivory war-canines, instanced armor.
  */
 
 const DROGON_META = {
@@ -59,9 +55,11 @@ const DROGON_META = {
   metalness: 0.16,
 };
 
-// Z layout along the spine (meters):
-//   hips z = -5.46, withers +2, neck root +4.3, neck 11.1 m along its S-curve,
-//   skull 4.2 m => idle nose tip ~ +18.3 ; tail 18.06 m => tip ~ -23.7 ; total ~42.0
+/** Meters per design unit. */
+const DU = DROGON_META.length_m / 42.0;
+
+// Z layout along the spine (design units): hips z = -5.46, withers +2, neck root
+// +4.3, neck 11.1 along its S-curve, skull 4.2; tail 18.06 => tip ~ -23.7
 const TORSO_REAR_Z = -5.46;
 
 export function createDragon(THREE, options = {}) {
@@ -119,7 +117,7 @@ export function createDragon(THREE, options = {}) {
   /**
    * V6 — Bold interlocking obsidian armor plates.
    * One tileable Voronoi plate field drives three registered 2048px maps:
-   *   albedo : #141518 crevices -> #2b2d34 charcoal / #3d2424 crimson plates
+   *   albedo : #141518 crevices -> #2b2d34 charcoal / #35211f crimson plates
    *   bump   : beveled crowns, raised axial keels, overlap tilt, pitting
    *   rough  : 0.32 polished crowns vs 0.86 crevices
    * `cells` plates per tile edge; `irregular` 0..1 jitters plate size/shape.
@@ -139,7 +137,7 @@ export function createDragon(THREE, options = {}) {
       px[i] = 0.5 + (rnd() - 0.5) * irregular;
       py[i] = 0.5 + (rnd() - 0.5) * irregular;
       const k = rnd();
-      tint[i] = k > 0.66 ? 0.45 + 0.55 * rnd() : 0.22 * k;
+      tint[i] = k > 0.80 ? 0.30 + 0.60 * rnd() : 0.20 * k;
       tone[i] = 0.78 + 0.50 * rnd();
       lift[i] = 0.82 + 0.18 * rnd();
       lean[i] = (rnd() - 0.5) * 0.7;
@@ -219,7 +217,7 @@ export function createDragon(THREE, options = {}) {
         const lit = tone[bi] * (0.76 + 0.66 * h) * (0.90 + 0.20 * mid);
         const tk = Math.min(1, tint[bi] * (0.75 + 0.5 * mid));
         const hi = 34 * keel + 20 * worn * (0.4 + mid);
-        const R0 = (0x2b + (0x3d - 0x2b) * tk) * lit + hi;
+        const R0 = (0x2b + (0x38 - 0x2b) * tk) * lit + hi;
         const G0 = (0x2d + (0x24 - 0x2d) * tk) * lit + hi * 0.94;
         const B0 = (0x34 + (0x24 - 0x34) * tk) * lit + hi * 0.98;
         const cr = 0.35 + 0.65 * ss(0.0, 0.05, e); // AO sinks below #141518 in the slit
@@ -399,6 +397,54 @@ export function createDragon(THREE, options = {}) {
     });
   }
 
+  // Scorpion bolts and the war beyond the Wall: a 3 x 3 atlas of hem nicks and holes,
+  // one tile per scalloped panel (8) plus one intact tile (propatagium).
+  function drawDamage(ctx, w) {
+    const rnd = seededRandom(0xd409);
+    ctx.fillStyle = '#fff';
+    ctx.fillRect(0, 0, w, w);
+    ctx.fillStyle = '#000';
+    const T = w / 3;
+    for (let tile = 0; tile < 8; tile++) {
+      const x0 = (tile % 3) * T;
+      const yTop = w - (Math.floor(tile / 3) + 1) * T; // hem of the tile (v = 1)
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(x0, yTop, T, T);
+      ctx.clip();
+      const X = (u) => x0 + (0.01 + 0.98 * u) * T;
+      const Y = (v) => yTop + (0.99 - 0.98 * v) * T;
+      const tears = 2 + Math.floor(rnd() * 2);
+      for (let i = 0; i < tears; i++) { // hem tears run up toward the wrist
+        const u = 0.12 + 0.76 * ((i + 0.2 + 0.6 * rnd()) / tears);
+        const depth = 0.025 + 0.075 * rnd() * rnd();
+        const half = 0.007 + 0.012 * rnd();
+        const lean = (rnd() - 0.5) * 0.05;
+        ctx.beginPath();
+        ctx.moveTo(X(u - half), Y(1.03));
+        const N = 6;
+        for (let k = 1; k <= N; k++) ctx.lineTo(X(u - half * (1 - k / N) + lean * (k / N) + (rnd() - 0.5) * 0.010), Y(1 - depth * (k / N)));
+        for (let k = N - 1; k >= 0; k--) ctx.lineTo(X(u + half * (1 - k / N) + lean * (k / N) + (rnd() - 0.5) * 0.010), Y(1 - depth * (k / N)));
+        ctx.lineTo(X(u + half), Y(1.03));
+        ctx.fill();
+      }
+      const holes = rnd() < 0.45 ? 1 : 0;
+      for (let i = 0; i < holes; i++) { // bolt and claw holes, stretched along the skin tension
+        const u = 0.18 + 0.64 * rnd();
+        const v = 0.42 + 0.44 * rnd();
+        const r = 0.005 + 0.006 * rnd();
+        ctx.beginPath();
+        for (let k = 0; k < 14; k++) {
+          const a = (k / 14) * Math.PI * 2;
+          const q = r * (0.75 + 0.5 * rnd());
+          ctx.lineTo(X(u + Math.cos(a) * q * 0.7), Y(v + Math.sin(a) * q * 1.9));
+        }
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+  }
+
   // Eye: molten amber-red iris, radial fibers, dark limbus, vertical slit
   // pupil (u = 0.25 faces local +Z on a SphereGeometry).
   function drawEye(ctx, w) {
@@ -442,10 +488,12 @@ export function createDragon(THREE, options = {}) {
     ctx.restore();
   }
 
-  const bodyPlates = makePlateMaps(2048, 0x0b51d1a, 8, 0.86);
-  const headPlates = makePlateMaps(2048, 0x5ca1e5, 9, 0.98);
+  const bodyPlates = makePlateMaps(2048, 0x0b51d1a, 10, 0.86);
+  const headPlates = makePlateMaps(2048, 0x5ca1e5, 11, 0.98);
   const membraneMap = makeCanvasTexture(2048, drawMembrane, 1, 1);
   const membraneBump = makeCanvasTexture(2048, drawMembraneBump, 1, 1);
+  const damageMap = makeCanvasTexture(1536, drawDamage, 1, 1);
+  if (damageMap) damageMap.channel = 1; // sampled through uv1
   const eyeMap = makeCanvasTexture(512, drawEye, 1, 1);
 
   // Color maps must be tagged sRGB so coal-black albedo stays dark (data maps stay linear)
@@ -499,6 +547,8 @@ export function createDragon(THREE, options = {}) {
     roughness: 0.80,
     metalness: 0.0,
     side: THREE.DoubleSide,
+    alphaMap: damageMap || null,
+    alphaTest: damageMap ? 0.5 : 0,
     // V6 — restrained crimson fiber sheen (0.85 washed the sails out pink)
     sheen: 0.12,
     sheenColor: new THREE.Color(0x7a1712),
@@ -511,9 +561,9 @@ export function createDragon(THREE, options = {}) {
   const matHorn = new THREE.MeshPhysicalMaterial({
     color: 0xffffff,
     vertexColors: true,
-    roughness: 0.36,
+    roughness: 0.50,
     metalness: 0.18,
-    clearcoat: 0.35,
+    clearcoat: 0.15,
     clearcoatRoughness: 0.35,
   });
   // V6 — battle-worn ivory: stained root -> worn tip lives in vertex colors
@@ -544,17 +594,19 @@ export function createDragon(THREE, options = {}) {
   // V6 — wet fleshy mouth lining (palate vault / jaw floor / cheeks)
   const matMouth = new THREE.MeshPhysicalMaterial({
     color: 0x451318,
-    roughness: 0.58,
+    roughness: 0.80,
     metalness: 0.0,
     side: THREE.DoubleSide,
-    clearcoat: 0.30,
-    clearcoatRoughness: 0.38,
+    clearcoat: 0.0,
+    specularIntensity: 0.18, // no blue-white glare from light grazing the wet floor of the mouth
+    clearcoatRoughness: 0.60,
   });
   const matTongue = new THREE.MeshPhysicalMaterial({
     color: 0x66262a,
-    roughness: 0.48,
+    roughness: 0.60,
     metalness: 0.0,
-    clearcoat: 0.40,
+    clearcoat: 0.0,
+    specularIntensity: 0.18,
     clearcoatRoughness: 0.34,
   });
   const matNostril = new THREE.MeshStandardMaterial({ color: 0x050304, roughness: 0.9, metalness: 0.0 });
@@ -628,6 +680,8 @@ export function createDragon(THREE, options = {}) {
     roughness: 0.58,
     metalness: 0.05,
     side: THREE.DoubleSide,
+    alphaMap: damageMap || null,
+    alphaTest: damageMap ? 0.5 : 0,
   });
   // ------------------------------------------------------------------
   // Geometry helpers (closures over the passed-in THREE)
@@ -789,7 +843,7 @@ export function createDragon(THREE, options = {}) {
    * u seam is invisible) and v advances with the LOCAL circumference, keeping
    * the armor plates isotropic on a 2.3 m chest and on the tail whip alike.
    */
-  const PLATE_TILE = 4.6; // meters per 8-plate texture tile
+  const PLATE_TILE = 4.3; // du per 10-plate texture tile
   function plateRepeat(meanGirth) { return Math.max(1, Math.round(meanGirth / PLATE_TILE)); }
 
   /**
@@ -1302,10 +1356,14 @@ export function createDragon(THREE, options = {}) {
   // ------------------------------------------------------------------
   const group = new THREE.Group();
   group.name = 'drogon_root';
+  // design units -> meters; scaled at the very end of the build
+  const rig = new THREE.Group();
+  rig.name = 'drogon_rig';
+  group.add(rig);
 
   const bodyPivot = new THREE.Group();
   bodyPivot.name = 'bodyPivot';
-  group.add(bodyPivot);
+  rig.add(bodyPivot);
 
   const torsoGroup = new THREE.Group();
   torsoGroup.name = 'torsoGroup';
@@ -1457,10 +1515,9 @@ export function createDragon(THREE, options = {}) {
   }
 
   // ------------------------------------------------------------------
-  // V6 — Body rings. Deep V-tapered chest (broad scapulae / pectorals, keel
-  // drawn forward), tucked muscular waist, compact hips; the front rises
-  // tangentially into the neck. Belly line: hips 5.9 m, waist 6.3 m, chest
-  // 5.8 m — no pot-belly in front of the legs.
+  // BODY RINGS. A ribcage, widest high up at the shoulder girdle, narrowing to
+  // a keel (vee), drawn up into the waist and rising tangentially into a thick
+  // war-dragon neck. Belly line: chest 5.6 du, waist 6.1 du, hips 5.9 du.
   // ------------------------------------------------------------------
   const bodyRings = [];
   {
@@ -1468,45 +1525,47 @@ export function createDragon(THREE, options = {}) {
     const TAIL_LEN = 18.06;
     for (let k = N; k >= 1; k--) {
       const s = k / N;
-      const r = 0.055 + 1.06 * Math.pow(1 - s, 1.12);
+      const r = 0.070 + 1.23 * Math.pow(1 - s, 1.12);
       bodyRings.push({
         z: TORSO_REAR_Z - TAIL_LEN * s, cy: TAIL_Y, rx: r, ry: r * 1.08,
         ridge: 0.20 * (1 - s), keel: 0.06 * (1 - s), tendon: 0.035 * (1 - s), sq: 0.96,
       });
     }
     bodyRings.push(
-      { z: TORSO_REAR_Z, cy: TAIL_Y, rx: 1.18, ry: 1.27, ridge: 0.24, keel: 0.08, tendon: 0.035, sq: 0.96 },
-      { z: -4.2, cy: 7.40, rx: 1.42, ry: 1.46, ridge: 0.27, keel: 0.08, sq: 0.96 },
-      { z: -2.9, cy: 7.48, rx: 1.50, ry: 1.46, ridge: 0.28, keel: 0.08, sq: 0.96 },
-      { z: -1.6, cy: 7.68, rx: 1.48, ry: 1.42, ridge: 0.30, keel: 0.08, vee: 0.10, sq: 0.95 },
-      { z: -0.3, cy: 7.94, rx: 1.72, ry: 1.72, ridge: 0.32, keel: 0.12, vee: 0.22, sq: 0.94 },
-      { z: 1.0, cy: 8.12, rx: 2.02, ry: 2.08, ridge: 0.34, keel: 0.18, vee: 0.32, sq: 0.92 },
-      { z: 2.2, cy: 8.22, rx: 2.10, ry: 2.18, ridge: 0.34, keel: 0.22, vee: 0.36, sq: 0.92 },
-      { z: 3.3, cy: 8.36, rx: 1.92, ry: 2.02, ridge: 0.32, keel: 0.20, vee: 0.32, sq: 0.93 },
-      { z: 4.4, cy: 8.62, rx: 1.62, ry: 1.70, ridge: 0.28, keel: 0.14, vee: 0.22, tendon: 0.02, sq: 0.95 },
-      { z: 5.5, cy: 8.80, rx: 1.34, ry: 1.40, ridge: 0.24, keel: 0.10, vee: 0.12, tendon: 0.05, sq: 0.97 },
-      { z: 6.8, cy: NECK_ROOT_Y, rx: 1.12, ry: 1.18, ridge: 0.22, keel: 0.08, vee: 0.06, tendon: 0.075, sq: 0.98 },
-      { z: 8.4, cy: NECK_ROOT_Y, rx: 0.97, ry: 1.04, ridge: 0.20, keel: 0.06, tendon: 0.085, sq: 0.98 },
-      { z: 10.0, cy: NECK_ROOT_Y, rx: 0.86, ry: 0.93, ridge: 0.18, keel: 0.05, tendon: 0.085, sq: 0.98 },
-      { z: 11.6, cy: NECK_ROOT_Y, rx: 0.78, ry: 0.84, ridge: 0.16, keel: 0.05, tendon: 0.080, sq: 0.98 },
-      { z: 13.2, cy: NECK_ROOT_Y, rx: 0.74, ry: 0.79, ridge: 0.15, keel: 0.05, tendon: 0.070, sq: 0.97 },
-      { z: 14.6, cy: NECK_ROOT_Y + 0.02, rx: 0.79, ry: 0.80, ridge: 0.14, keel: 0.04, tendon: 0.050, sq: 0.95 },
-      { z: HEAD_Z + 0.25, cy: NECK_ROOT_Y + 0.06, rx: 0.84, ry: 0.74, ridge: 0.10, keel: 0.02, tendon: 0.02, sq: 0.92 }
+      { z: TORSO_REAR_Z, cy: TAIL_Y, rx: 1.36, ry: 1.44, ridge: 0.26, keel: 0.08, tendon: 0.035, sq: 0.95 },
+      { z: -4.2, cy: 7.39, rx: 1.62, ry: 1.62, ridge: 0.30, keel: 0.08, sq: 0.95 },
+      { z: -2.9, cy: 7.49, rx: 1.70, ry: 1.62, ridge: 0.31, keel: 0.08, sq: 0.95 },
+      { z: -1.6, cy: 7.72, rx: 1.70, ry: 1.58, ridge: 0.33, keel: 0.08, vee: 0.12, sq: 0.95 },
+      { z: -0.3, cy: 7.96, rx: 1.98, ry: 1.92, ridge: 0.35, keel: 0.12, vee: 0.24, sq: 0.94 },
+      { z: 1.0, cy: 8.10, rx: 2.30, ry: 2.28, ridge: 0.37, keel: 0.18, vee: 0.34, sq: 0.92 },
+      { z: 2.2, cy: 8.18, rx: 2.40, ry: 2.40, ridge: 0.37, keel: 0.23, vee: 0.39, sq: 0.92 },
+      { z: 3.3, cy: 8.32, rx: 2.24, ry: 2.28, ridge: 0.35, keel: 0.21, vee: 0.36, sq: 0.93 },
+      { z: 4.4, cy: 8.56, rx: 1.93, ry: 1.99, ridge: 0.31, keel: 0.16, vee: 0.25, tendon: 0.02, sq: 0.95 },
+      { z: 5.5, cy: 8.76, rx: 1.65, ry: 1.70, ridge: 0.27, keel: 0.12, vee: 0.15, tendon: 0.05, sq: 0.96 },
+      { z: 6.8, cy: NECK_ROOT_Y, rx: 1.42, ry: 1.48, ridge: 0.25, keel: 0.09, vee: 0.08, tendon: 0.075, sq: 0.97 },
+      { z: 8.4, cy: NECK_ROOT_Y, rx: 1.24, ry: 1.31, ridge: 0.23, keel: 0.07, tendon: 0.085, sq: 0.98 },
+      { z: 10.0, cy: NECK_ROOT_Y, rx: 1.11, ry: 1.18, ridge: 0.21, keel: 0.06, tendon: 0.085, sq: 0.98 },
+      { z: 11.6, cy: NECK_ROOT_Y, rx: 1.01, ry: 1.07, ridge: 0.19, keel: 0.05, tendon: 0.080, sq: 0.98 },
+      { z: 13.2, cy: NECK_ROOT_Y, rx: 0.93, ry: 0.97, ridge: 0.17, keel: 0.05, tendon: 0.070, sq: 0.97 },
+      { z: 14.6, cy: NECK_ROOT_Y + 0.02, rx: 0.90, ry: 0.88, ridge: 0.15, keel: 0.04, tendon: 0.050, sq: 0.95 },
+      { z: HEAD_Z + 0.25, cy: NECK_ROOT_Y + 0.06, rx: 0.86, ry: 0.76, ridge: 0.10, keel: 0.02, tendon: 0.02, sq: 0.92 }
     );
   }
   const bodyStamps = [
-    { a: [1.30, 9.45, 1.9], b: [1.95, 8.90, 1.0], r: 1.45, amp: 0.30 },   // scapula + deltoid mass
-    { a: [0.75, 6.75, 3.5], b: [1.85, 8.60, 2.2], r: 1.15, amp: 0.27 },   // pectoralis major
-    { a: [0.70, 6.35, 1.9], b: [1.80, 7.90, 0.9], r: 0.80, amp: 0.15 },   // lower pectoral strake
-    { a: [1.60, 8.95, 0.2], b: [1.20, 8.35, -2.6], r: 1.00, amp: 0.13 },  // latissimus to the hip
-    { a: [0.85, 8.20, -3.3], b: [1.35, 7.10, -3.0], r: 1.75, amp: 0.42 }, // haunch swell into the thigh
-    { a: [0.80, 7.75, -4.8], b: [0.55, 7.50, -9.0], r: 0.85, amp: 0.11 }, // caudofemoral tail muscle
-    { a: [1.40, 7.10, -1.5], r: 1.10, amp: -0.10 },                       // tucked flank hollow
-    { a: [1.10, 9.30, 4.2], b: [0.85, 9.35, 6.6], r: 0.75, amp: 0.13 },   // trapezius into the neck
+    { a: [1.50, 9.62, 2.2], b: [2.22, 9.00, 1.3], r: 1.62, amp: 0.36 },   // scapula + deltoid mass
+    { a: [0.78, 6.50, 3.8], b: [2.12, 8.66, 2.6], r: 1.26, amp: 0.32 },   // pectoralis major
+    { a: [0.68, 6.15, 2.3], b: [1.98, 7.90, 1.1], r: 0.88, amp: 0.18 },   // lower pectoral strake
+    { a: [0.0, 6.15, 4.2], b: [0.0, 5.65, 2.1], r: 0.50, amp: -0.08 },    // sternal cleft between the pectorals
+    { a: [1.05, 7.55, 5.0], b: [1.85, 8.85, 3.7], r: 0.82, amp: 0.17 },   // brachiocephalic: neck -> shoulder
+    { a: [1.85, 9.02, 0.3], b: [1.38, 8.42, -2.6], r: 1.12, amp: 0.15 },  // latissimus to the hip
+    { a: [0.98, 8.25, -3.3], b: [1.56, 7.06, -3.0], r: 1.92, amp: 0.46 }, // haunch swell into the thigh
+    { a: [0.92, 7.73, -4.8], b: [0.64, 7.48, -9.2], r: 0.95, amp: 0.13 }, // caudofemoral tail muscle
+    { a: [1.58, 7.06, -1.45], r: 1.22, amp: -0.13 },                      // tucked flank hollow
+    { a: [1.24, 9.56, 4.3], b: [1.02, 9.62, 6.9], r: 0.85, amp: 0.15 },   // trapezius into the neck
   ];
   for (let i = 0; i < 7; i++) { // ribcage relief
     const z = 1.7 - i * 0.55;
-    bodyStamps.push({ a: [1.75, 8.55, z + 0.15], b: [1.45, 6.95, z - 0.30], r: 0.24, amp: 0.060 });
+    bodyStamps.push({ a: [2.04, 8.60, z + 0.15], b: [1.60, 6.75, z - 0.32], r: 0.25, amp: 0.072 });
   }
   const bodySurface = (z, a, P, N) => stampedSurface(bodyRings, bodyStamps, z, a, P, N);
   {
@@ -1528,7 +1587,7 @@ export function createDragon(THREE, options = {}) {
     let i = 0;
     while (z > -8.6) {
       const r = ringAtZ(bodyRings, z);
-      const pitch = 0.20 + 0.135 * r.rx;                // plates grow with the girth
+      const pitch = 0.20 + 0.118 * r.rx;                // plates grow with the girth
       const half = 0.66 - 0.05 * Math.min(1, Math.max(0, (z - 6) / 6));
       const positions = [];
       const uvs = [];
@@ -1571,7 +1630,7 @@ export function createDragon(THREE, options = {}) {
       { z: -0.62, rx: 0.30, ry: 0.06, ridge: 0.05 },
       { z: -1.05, rx: 0.12, ry: 0.035, ridge: 0.02 },
       { z: -1.45, rx: 0.012, ry: 0.010 },
-    ], 16, true, true, 4), matClaw);
+    ], 16, true, true, 4), matScaleDark);
     spade.name = 'tailSpade';
     spade.position.z = -tailLengths[tailLengths.length - 1] + 0.95;
     tailSegments[tailSegments.length - 1].add(spade);
@@ -1582,7 +1641,7 @@ export function createDragon(THREE, options = {}) {
   // inside the pelvis through haunch, knee, calf and hock to the foot.
   // Talon tips rest exactly on world y = 0 (hip pivot at y = 6.4).
   // ------------------------------------------------------------------
-  const HIP_X = 1.30;
+  const HIP_X = 1.48;
   const HIP_Y = 6.4;
   const HIP_Z = -3.15;
   const legSamplers = {};
@@ -1593,16 +1652,16 @@ export function createDragon(THREE, options = {}) {
     pivot.position.set(side * HIP_X, HIP_Y, HIP_Z);
     const V = (x, y, z) => new THREE.Vector3(side * x, y, z);
     const stations = [
-      { p: V(-0.55, 1.15, -0.30), rx: 0.72, rz: 1.05 },
-      { p: V(-0.10, 0.15, 0.02), rx: 1.02, rz: 1.46 },
-      { p: V(0.28, -0.92, 0.36), rx: 1.00, rz: 1.24 },
-      { p: V(0.44, -1.95, 0.60), rx: 0.82, rz: 0.98 },   // knee
-      { p: V(0.50, -2.85, 0.30), rx: 0.73, rz: 0.86 },   // gastrocnemius
-      { p: V(0.52, -3.68, -0.26), rx: 0.54, rz: 0.64 },
-      { p: V(0.54, -4.45, -0.82), rx: 0.38, rz: 0.47 },  // hock
-      { p: V(0.56, -5.15, -0.46), rx: 0.37, rz: 0.38 },
-      { p: V(0.58, -5.78, 0.04), rx: 0.43, rz: 0.40 },   // foot
-      { p: V(0.58, -6.08, 0.42), rx: 0.34, rz: 0.20 },   // instep, buried between the toes
+      { p: V(-0.62, 1.15, -0.30), rx: 0.82, rz: 1.18 },
+      { p: V(-0.10, 0.15, 0.02), rx: 1.18, rz: 1.64 },
+      { p: V(0.32, -0.92, 0.38), rx: 1.15, rz: 1.41 },
+      { p: V(0.49, -1.95, 0.63), rx: 0.94, rz: 1.11 },   // knee
+      { p: V(0.55, -2.85, 0.30), rx: 0.84, rz: 0.98 },   // gastrocnemius
+      { p: V(0.57, -3.68, -0.29), rx: 0.62, rz: 0.73 },
+      { p: V(0.59, -4.45, -0.86), rx: 0.45, rz: 0.55 },  // hock
+      { p: V(0.61, -5.13, -0.49), rx: 0.44, rz: 0.45 },
+      { p: V(0.63, -5.73, 0.04), rx: 0.51, rz: 0.48 },   // foot
+      { p: V(0.63, -6.04, 0.44), rx: 0.40, rz: 0.24 },   // instep, buried between the toes
     ];
     const out = side > 0 ? 0 : Math.PI; // angle of the lateral (outer) face
     const shape = (tt, a) => {
@@ -1631,10 +1690,10 @@ export function createDragon(THREE, options = {}) {
     const foot = stations[stations.length - 2].p;
     const FLOOR = -HIP_Y; // world y = 0
     const toes = [
-      { yaw: side * 0.80, len: 1.30, r: 0.235, talon: 0.80 },   // outer
-      { yaw: side * 0.10, len: 1.55, r: 0.255, talon: 0.90 },   // middle
-      { yaw: side * -0.58, len: 1.25, r: 0.235, talon: 0.80 },  // inner
-      { yaw: Math.PI - side * 0.35, len: 0.72, r: 0.190, talon: 0.62 }, // hallux
+      { yaw: side * 0.80, len: 1.42, r: 0.275, talon: 0.90 },   // outer
+      { yaw: side * 0.10, len: 1.70, r: 0.295, talon: 1.02 },   // middle
+      { yaw: side * -0.58, len: 1.36, r: 0.275, talon: 0.90 },  // inner
+      { yaw: Math.PI - side * 0.35, len: 0.82, r: 0.225, talon: 0.70 }, // hallux
     ];
     for (const toe of toes) {
       const d = new THREE.Vector3(Math.sin(toe.yaw), 0, Math.cos(toe.yaw));
@@ -1642,7 +1701,7 @@ export function createDragon(THREE, options = {}) {
       const L = toe.len;
       const r = toe.r;
       pivot.add(new THREE.Mesh(
-        tubeAlongCurve([at(-0.05, 0.50), at(L * 0.34, 0.50), at(L * 0.66, 0.36), at(L * 0.92, r * 0.98), at(L * 1.05, r * 0.95)],
+        tubeAlongCurve([at(-0.05, 0.55), at(L * 0.34, 0.55), at(L * 0.66, 0.41), at(L * 0.92, r * 0.98), at(L * 1.05, r * 0.95)],
           (t) => r * (1.12 - 0.26 * t) * (1 + 0.13 * Math.pow(Math.sin(t * Math.PI * 3), 2)) * (t > 0.94 ? 1 - (t - 0.94) * 5 : 1),
           22, 14, null, true, true),
         matScale
@@ -1719,14 +1778,14 @@ export function createDragon(THREE, options = {}) {
     return geo;
   }
 
-  // Hooked premaxillary beak: a low armored lip wedge, not a ball
+  // Premaxilla: a blunt armored lip wedge closing the muzzle
   headGroup.add(new THREE.Mesh(
     craggyDisplace(sculptedLoft([
       { z: 3.72, cy: -0.10, rx: 0.30, ry: 0.22, sq: 0.80 },
-      { z: 4.00, cy: -0.15, rx: 0.29, ry: 0.24, ridge: 0.05, sq: 0.78 },
-      { z: 4.20, cy: -0.23, rx: 0.21, ry: 0.23, ridge: 0.05, sq: 0.80 },
-      { z: 4.31, cy: -0.33, rx: 0.12, ry: 0.19, ridge: 0.03, sq: 0.85 },
-      { z: 4.35, cy: -0.42, rx: 0.04, ry: 0.11, sq: 0.95 },
+      { z: 4.00, cy: -0.13, rx: 0.36, ry: 0.25, ridge: 0.05, sq: 0.78 },
+      { z: 4.18, cy: -0.18, rx: 0.30, ry: 0.23, ridge: 0.05, sq: 0.80 },
+      { z: 4.30, cy: -0.24, rx: 0.20, ry: 0.18, ridge: 0.03, sq: 0.85 },
+      { z: 4.36, cy: -0.29, rx: 0.08, ry: 0.09, sq: 0.95 },
     ], 24, true, true, 4), 0.016, 5.0, 0.15), matScaleHead
   ));
 
@@ -1756,9 +1815,9 @@ export function createDragon(THREE, options = {}) {
       matScaleHead
     ));
     const nostril = new THREE.Mesh(new THREE.SphereGeometry(0.11, 14, 10), matNostril);
-    nostril.position.set(s * 0.475, 0.175, 3.77);
-    nostril.scale.set(0.75, 0.80, 1.20);
-    nostril.rotation.y = s * 0.45;
+    nostril.position.set(s * 0.482, 0.185, 3.770);
+    nostril.scale.set(0.34, 0.60, 1.30); // a slanted comma, not a round hole
+    nostril.rotation.set(0.62, s * 0.42, 0, 'YXZ');
     headGroup.add(nostril);
   }
 
@@ -1789,15 +1848,15 @@ export function createDragon(THREE, options = {}) {
   // V6 — black-obsidian horns: growth rings + carved longitudinal flutes
   const _hornA = new THREE.Color(0x0d0c0f);
   const _hornB = new THREE.Color(0x26222a);
-  const _hornC = new THREE.Color(0x5a1414);
+  const _hornC = new THREE.Color(0x7a1a18);
   function hornColor(t, col) {
     col.copy(_hornA).lerp(_hornB, 0.35 + 0.35 * Math.sin(t * 46) * (1 - t));
-    col.lerp(_hornC, THREE.MathUtils.smoothstep(t, 0.66, 1.0) * 0.75);
+    col.lerp(_hornC, THREE.MathUtils.smoothstep(t, 0.55, 0.98) * 0.85);
   }
   function hornRadius(base, rings) {
     return (t) => {
       const saw = (t * (rings || 14)) % 1; // stepped growth rings, not beads
-      return base * Math.pow(1 - t, 0.72) * (1 + 0.085 * (1 - saw) * (1 - t)) + 0.010;
+      return base * Math.pow(1 - t, 0.72) * (1 + 0.15 * (1 - saw) * (1 - 0.8 * t)) + 0.010;
     };
   }
   const H = (pts, base, segs, rad, rings, parent) => {
@@ -2239,446 +2298,731 @@ export function createDragon(THREE, options = {}) {
   throatLight.position.set(0, -0.74, 0.20);
   headGroup.add(throatLight);
   // ------------------------------------------------------------------
-  // PHASE 3 — High-res multi-panel scalloped bat-like wings.
-  // Exact 64.0 m spread; articulated shoulder/elbow/wrist + 4 fingers.
-  // Membranes: propatagium + 4 panels (flank->f3, f3->f2, f2->f1, f1->f0),
-  // each 16x12 cells, driven by ALL finger joint positions per frame.
+  // WINGS — skeleton. Shoulder -> elbow -> wrist -> 4 fingers of 3 hinged
+  // phalanges each. Spread semi-span 32 du = 32 m.
   // ------------------------------------------------------------------
-  const WING_SHOULDER_X = 2.0;
-  const WING_SHOULDER_Y = 9.72; // V6: seated ON the broadened shoulder girdle
-  const WING_SHOULDER_Z = 1.25;
+  const WING_SHOULDER_X = 2.05;
+  const WING_SHOULDER_Y = 9.70; // seated IN the shoulder girdle
+  const WING_SHOULDER_Z = 1.75;
+  const ARM = 0.84;    // arm girth, relative to Balerion's pillars
   const wings = [];
-  const MEM_COLS = 25; // 24 cells (V4: 24x16 quads per panel)
-  const MEM_ROWS = 17; // 16 cells
+  const MEM_COLS = 25; // across the panel, bone to bone (u)
+  const MEM_ROWS = 17; // wrist -> trailing edge (v)
+  const MEM_N = MEM_COLS * MEM_ROWS;
+  const _one3 = new THREE.Vector3(1, 1, 1);
+  const _pt = new THREE.Vector3();
 
   function samplePolyline(pts, v, out) {
-    const seg = 3;
-    const f = Math.min(0.9999, Math.max(0, v)) * seg;
+    const f = Math.min(0.9999, Math.max(0, v)) * 3;
     const i = Math.floor(f);
-    const t = f - i;
-    const a = pts[i];
-    const b = pts[i + 1];
-    out.set(
-      a.x + (b.x - a.x) * t,
-      a.y + (b.y - a.y) * t,
-      a.z + (b.z - a.z) * t
-    );
-    return out;
+    return out.copy(pts[i]).lerp(pts[i + 1], f - i);
+  }
+
+  /** Re-axis a slanted bone mesh so its bounding box hugs it (tight Box3 / culling). */
+  function alignToBone(mesh, dir) {
+    mesh.quaternion.setFromUnitVectors(new THREE.Vector3(1, 0, 0), dir.clone().normalize());
+    mesh.geometry.applyQuaternion(mesh.quaternion.clone().invert());
+    return mesh;
   }
 
   function buildWing(side) {
+    const label = side < 0 ? 'left' : 'right';
     const pivot = side < 0 ? leftWingPivot : rightWingPivot;
     pivot.position.set(side * WING_SHOULDER_X, WING_SHOULDER_Y, WING_SHOULDER_Z);
+    const V = (x, y, z) => new THREE.Vector3(side * x, y, z);
 
-    const elbowPos = new THREE.Vector3(side * 6.8, 1.5, -1.2);
-    const wristPos = new THREE.Vector3(side * 8.4, -0.9, 1.8); // elbow-local
+    const elbowPos = V(6.8, 1.25, -1.35);
+    const wristPos = V(8.4, -0.8, 2.0); // elbow-local
 
-    // V6 — muscular humerus rooted INSIDE the shoulder girdle: deltoid cap ->
-    // biceps/triceps belly -> elbow condyle (no pipe-like constant tube)
-    const humMid = elbowPos.clone().multiplyScalar(0.5);
-    humMid.y += 0.30;
-    const humPts = [new THREE.Vector3(-side * 1.05, -0.55, -0.05), new THREE.Vector3(side * 0.05, 0, 0), humMid, elbowPos];
-    const humR = (t) => profile([[0, 0.98], [0.14, 0.90], [0.30, 0.70], [0.52, 0.66], [0.82, 0.43], [0.94, 0.49], [1, 0.45]], t);
+    // Humerus rooted deep INSIDE the girdle: deltoid cap -> biceps / triceps
+    // belly -> elbow condyle. These arms also carry the front of the animal.
+    const humPts = [V(-1.10, -0.85, -0.10), V(0.10, 0.02, 0), V(3.45, 0.95, -0.67), elbowPos];
+    const humR = (t) => ARM * profile([[0, 1.25], [0.14, 1.24], [0.30, 1.04], [0.50, 0.92], [0.80, 0.60], [0.94, 0.70], [1, 0.64]], t);
     pivot.add(new THREE.Mesh(
-      craggyDisplace(tubeAlongCurve(humPts, humR, 48, 26, null, true, true), 0.034, 1.8, 0.6),
-      matScale
-    ));
-    thornsAlongCurve(pivot, humPts, humR, 0.24, 0.94, 14,
-      [new THREE.Vector3(0, 0.80, -0.60), new THREE.Vector3(side * 0.15, 0.45, -0.89)],
-      (t, k) => (0.46 - 0.16 * t) * (0.85 + 0.3 * hash01(k * 2.3 + side * 53)), 0.80);
+      craggyDisplace(tubeAlongCurve(humPts, humR, 52, 30, null, true, true), 0.050, 1.6, 0.6), matScale));
+    thornsAlongCurve(pivot, humPts, humR, 0.26, 0.94, 18,
+      [V(0, 0.80, -0.60), V(0.15, 0.45, -0.89), V(0, 0.95, 0.10)],
+      (t, k) => (0.62 - 0.20 * t) * (0.85 + 0.3 * hash01(k * 2.3 + side * 53)), 0.80);
 
-    // Elbow
     const elbow = new THREE.Group();
-    elbow.name = (side < 0 ? 'left' : 'right') + 'Elbow';
+    elbow.name = label + 'Elbow';
     elbow.position.copy(elbowPos);
     pivot.add(elbow);
-
-    // V3 — Curved armored elbow spurs (bone -> crimson gradient), swept
-    // backward so they never pierce the propatagium on the leading edge.
-    elbow.add(new THREE.Mesh(
-      tubeAlongCurve([
-        new THREE.Vector3(0, 0.05, -0.05),
-        new THREE.Vector3(side * 0.18, -0.42, -0.62),
-        new THREE.Vector3(side * 0.30, -0.95, -1.25),
-      ], (t) => 0.16 * Math.pow(1 - t, 0.8) + 0.012, 14, 10, hornColor, true, true),
-      matHorn
-    ));
-    elbow.add(new THREE.Mesh(
-      tubeAlongCurve([
-        new THREE.Vector3(side * 0.10, 0.12, 0.05),
-        new THREE.Vector3(side * 0.22, -0.18, -0.38),
-        new THREE.Vector3(side * 0.30, -0.48, -0.80),
-      ], (t) => 0.085 * Math.pow(1 - t, 0.8) + 0.008, 12, 8, hornColor, true, true),
-      matHorn
-    ));
-
-    // Sculpted forearm: flexor belly near the elbow, tendinous at the wrist
-    const foreMid = wristPos.clone().multiplyScalar(0.5);
-    foreMid.y += 0.2;
-    const foreR = (t) => profile([[0, 0.45], [0.10, 0.49], [0.28, 0.53], [0.62, 0.36], [0.88, 0.27], [1, 0.32]], t);
-    const forePts = [new THREE.Vector3(0, 0, 0), foreMid, wristPos];
-    elbow.add(new THREE.Mesh(
-      craggyDisplace(tubeAlongCurve(forePts, foreR, 44, 22, null, true, true), 0.026, 2.0, 0.6),
-      matScale
-    ));
-    // V5.1 — forearm trailing spurs + elbow spur cluster
-    thornsAlongCurve(elbow, forePts, foreR, 0.10, 0.86, 10,
-      [new THREE.Vector3(0, 0.70, -0.72), new THREE.Vector3(side * 0.10, 0.40, -0.92)],
-      (t, k) => (0.34 - 0.12 * t) * (0.85 + 0.3 * hash01(k * 4.1 + side * 67)), 0.82);
-    for (let k = 0; k < 5; k++) {
-      const ed = [
-        new THREE.Vector3(side * 0.30, 0.60, -0.75), new THREE.Vector3(side * 0.60, 0.30, -0.75),
-        new THREE.Vector3(0, 0.90, -0.40), new THREE.Vector3(side * 0.80, 0.50, -0.30),
-        new THREE.Vector3(side * 0.20, 0.20, -1.00),
-      ][k].normalize();
-      addThorn(elbow, ed.clone().multiplyScalar(0.42), ed, 0.34 + 0.14 * hash01(k + side * 71), 0.85);
+    // armored elbow spurs, swept back so they never pierce the propatagium
+    for (const [x0, x1, y1, z1, r] of [[0, 0.40, -0.85, -1.75, 0.24], [0.14, 0.42, -0.20, -1.25, 0.15], [-0.10, -0.10, 0.55, -1.30, 0.14]]) {
+      elbow.add(new THREE.Mesh(tubeAlongCurve([
+        V(x0, 0.05, -0.10), V((x0 + x1) * 0.55, y1 * 0.35, z1 * 0.52), V(x1, y1, z1),
+      ], (t) => r * Math.pow(1 - t, 0.8) + 0.012, 16, 10, hornColor, true, true), matHorn));
     }
 
-    // Wrist + curved wing-thumb claw
+    // the joint itself: a knobbed ball the two bones roll around when he folds
+    const joint = new THREE.Mesh(craggyDisplace(new THREE.SphereGeometry(0.735 * ARM, 26, 18), 0.05, 1.8, 0.2), matScale);
+    joint.name = label + 'ElbowJoint';
+    elbow.add(joint);
+
+    // Forearm: flexor belly near the elbow, tendinous toward a heavy wrist
+    const forePts = [V(0, 0, 0), wristPos.clone().multiplyScalar(0.5).add(new THREE.Vector3(0, 0.22, 0)), wristPos];
+    const foreR = (t) => ARM * profile([[0, 0.64], [0.10, 0.70], [0.28, 0.76], [0.62, 0.52], [0.86, 0.42], [0.96, 0.52], [1, 0.48]], t);
+    elbow.add(alignToBone(new THREE.Mesh(
+      craggyDisplace(tubeAlongCurve(forePts, foreR, 52, 26, null, true, true), 0.040, 1.8, 0.6), matScale), wristPos));
+    thornsAlongCurve(elbow, forePts, foreR, 0.10, 0.90, 14,
+      [V(0, 0.70, -0.72), V(0.10, 0.40, -0.92), V(0, 0.98, 0.05)],
+      (t, k) => (0.48 - 0.16 * t) * (0.85 + 0.3 * hash01(k * 4.1 + side * 67)), 0.82);
+    for (let k = 0; k < 6; k++) {
+      const ed = [V(0.30, 0.60, -0.75), V(0.60, 0.30, -0.75), V(0, 0.90, -0.40), V(0.80, 0.50, -0.30), V(0.20, 0.20, -1.0), V(-0.4, 0.7, -0.6)][k].normalize();
+      addThorn(elbow, ed.clone().multiplyScalar(0.60), ed, 0.46 + 0.20 * hash01(k + side * 71), 0.85);
+    }
+
+    // Wrist: knuckle he walks on, massive thumb claw + secondary claw (+Z)
     const wrist = new THREE.Group();
-    wrist.name = (side < 0 ? 'left' : 'right') + 'Wrist';
+    wrist.name = label + 'Wrist';
     wrist.position.copy(wristPos);
     elbow.add(wrist);
-    wrist.add(new THREE.Mesh(
-      tubeAlongCurve([
-        new THREE.Vector3(0, 0, 0),
-        new THREE.Vector3(side * 0.30, 0.16, 0.50),
-        new THREE.Vector3(side * 0.50, 0.32, 1.00),
-        new THREE.Vector3(side * 0.44, 0.34, 1.45),
-      ], (t) => 0.15 * Math.pow(1 - t, 0.85) + 0.01, 12, 8, null, true, true),
-      matClaw
-    ));
-    // V3 — Secondary smaller thumb claw beside the main wing claw.
-    wrist.add(new THREE.Mesh(
-      tubeAlongCurve([
-        new THREE.Vector3(side * 0.10, -0.10, 0.08),
-        new THREE.Vector3(side * 0.24, 0.00, 0.42),
-        new THREE.Vector3(side * 0.30, 0.10, 0.78),
-      ], (t) => 0.075 * Math.pow(1 - t, 0.85) + 0.008, 10, 8, null, true, true),
-      matClaw
-    ));
-    // V4 — keratin sheath collars at the base of both wing claws
-    {
-      const dirM = new THREE.Vector3(side * 0.44, 0.34, 1.45).normalize();
-      const qM = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), dirM);
-      const sheathM = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.19, 0.28, 10, 1, true), matKeratin);
-      sheathM.position.set(side * 0.10, 0.05, 0.22);
-      sheathM.quaternion.copy(qM);
-      wrist.add(sheathM);
-      const dirS = new THREE.Vector3(side * 0.24, 0.10, 0.70).normalize();
-      const qS = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), dirS);
-      const sheathS = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.115, 0.20, 10, 1, true), matKeratin);
-      sheathS.position.set(side * 0.14, -0.06, 0.16);
-      sheathS.quaternion.copy(qS);
-      wrist.add(sheathS);
+    const knuckle = new THREE.Mesh(craggyDisplace(sculptedLoft([
+      { z: -0.62, rx: 0.20, ry: 0.18 },
+      { z: -0.40, rx: 0.50, ry: 0.44, sq: 0.92 },
+      { z: 0.05, rx: 0.64, ry: 0.55, ridge: 0.06, sq: 0.90 },
+      { z: 0.46, rx: 0.54, ry: 0.46, sq: 0.90 },
+      { z: 0.72, rx: 0.26, ry: 0.22 },
+    ].map((q) => ({ ...q, z: q.z * ARM, rx: q.rx * ARM, ry: q.ry * ARM, ridge: (q.ridge || 0) * ARM })), 22, true, true, 5), 0.03, 3.0, 0.2), matScale);
+    knuckle.name = label + 'WristKnuckle';
+    wrist.add(knuckle);
+    for (const [x, y, len, r, out] of [[0.09, -0.02, 1.80, 0.225, 0.26], [0.39, -0.07, 1.15, 0.160, 0.46], [-0.25, -0.07, 1.02, 0.150, -0.21]]) {
+      const pts = [V(x, y, 0.30), V(x + out * 0.35, y + 0.20 * len, 0.30 + 0.42 * len), V(x + out * 0.75, y + 0.10 * len, 0.30 + 0.80 * len), V(x + out, y - 0.22 * len, 0.30 + 1.0 * len)];
+      wrist.add(new THREE.Mesh(tubeAlongCurve(pts, (t) => r * Math.pow(1 - t, 0.75) + 0.012, 20, 12, null, true, true), matClaw));
+      wrist.add(new THREE.Mesh(tubeAlongCurve(pts.slice(0, 2), (t) => r * (1.34 - 0.30 * t), 8, 12, null, true, true), matKeratin));
     }
 
-    // 4 elongated wing-finger bones (curved tapered phalanges), wrist-local.
-    // V4: chord depth doubled (~2.1x) — tips swept BACK along -Z for broad,
-    // dramatic GoT S8 bat-dragon wing sails. X coords unchanged so the
-    // wingspan stays EXACTLY 64.0 m (wingtip |x| = 32.0).
-    // V5.1: rear fingers swept a further ~0.8 m back => ~13.3 m membrane chord.
-    //   f0 tip z = +2.0 | f1 tip z = -3.7 | f2 tip z = -7.95 | f3 tip z = -11.6
-    const fingerChains = [
-      [
-        new THREE.Vector3(0, 0, 0),
-        new THREE.Vector3(side * 4.6, 0.25, 0.55),
-        new THREE.Vector3(side * 9.4, 0.15, 1.20),
-        new THREE.Vector3(side * 14.8, 0.30, 2.00),
-      ],
-      [
-        new THREE.Vector3(0, 0, 0),
-        new THREE.Vector3(side * 4.3, 0.05, -1.10),
-        new THREE.Vector3(side * 8.4, -0.25, -2.40),
-        new THREE.Vector3(side * 12.0, -0.50, -3.70),
-      ],
-      [
-        new THREE.Vector3(0, 0, 0),
-        new THREE.Vector3(side * 3.7, -0.15, -2.00),
-        new THREE.Vector3(side * 6.9, -0.55, -4.85),
-        new THREE.Vector3(side * 9.6, -0.90, -7.95),
-      ],
-      [
-        new THREE.Vector3(0, 0, 0),
-        new THREE.Vector3(side * 2.9, -0.35, -3.20),
-        new THREE.Vector3(side * 5.2, -0.85, -7.10),
-        new THREE.Vector3(side * 7.2, -1.20, -11.60),
-      ],
+    const chains = [
+      [[0, 0, 0], [4.75, 0.28, 0.45], [9.70, 0.30, 0.95], [15.00, 0.20, 1.05]],
+      [[0, 0, 0], [4.4, 0.10, -1.50], [8.6, -0.10, -3.50], [12.4, -0.40, -5.90]],
+      [[0, 0, 0], [3.6, -0.05, -2.80], [6.7, -0.40, -6.25], [9.3, -0.85, -10.00]],
+      [[0, 0, 0], [2.2, -0.20, -3.85], [4.0, -0.65, -8.25], [5.3, -1.15, -12.70]],
     ];
-    const fingerGroups = [];
-    const fingerJoints = []; // wrist-local 4-point polylines (for membrane FK)
-    for (let f = 0; f < fingerChains.length; f++) {
-      const chain = fingerChains[f];
-      const fg = new THREE.Group();
-      fg.name = 'wingFinger' + f;
-      wrist.add(fg);
-      fingerGroups.push(fg);
-      fingerJoints.push(chain.map((p) => p.clone()));
-      // curved tapered phalanges between consecutive joints
-      for (let j = 0; j < chain.length - 1; j++) {
-        const a = chain[j];
-        const b = chain[j + 1];
-        const mid = a.clone().lerp(b, 0.5);
-        mid.y += 0.12; // subtle upward bow (camber of the bone)
-        const r0 = (f === 0 ? 0.27 : 0.22) - j * 0.055;
-        fg.add(new THREE.Mesh(
-          tubeAlongCurve([a, mid, b], (t) => (r0 * (1 - 0.34 * t) + 0.02) * (1 + 0.20 * (bump(t, 0, 0.10) + bump(t, 1, 0.10))), 12, 8, null, true, true),
-          matScaleDark
-        ));
+    // finger = 3 hinged phalanges; `link` = joint-to-joint vectors
+    const fingers = chains.map((chain, f) => {
+      const J = chain.map((p) => V(p[0], p[1], p[2]));
+      const link = [J[1].clone(), J[2].clone().sub(J[1]), J[3].clone().sub(J[2])];
+      const hinges = [];
+      let parent = wrist;
+      for (let j = 0; j < 3; j++) {
+        const h = new THREE.Group();
+        h.name = `${label}Finger${f}_${j}`;
+        if (j > 0) h.position.copy(link[j - 1]);
+        parent.add(h);
+        hinges.push(h);
+        parent = h;
+        const r0 = ARM * [0.40, 0.33, 0.32, 0.34][f] * [1, 0.70, 0.46][j];
+        const r1 = ARM * [0.40, 0.33, 0.32, 0.34][f] * [0.70, 0.46, 0.10][j];
+        h.add(alignToBone(new THREE.Mesh(tubeAlongCurve(
+          [new THREE.Vector3(), link[j].clone().multiplyScalar(0.5).add(new THREE.Vector3(0, 0.05, 0)), link[j]],
+          (t) => (r0 + (r1 - r0) * t) * (0.86 + 0.14 * Math.cos(t * Math.PI * 2)) * (1 + 0.32 * (bump(t, 0, 0.06) + (j < 2 ? bump(t, 1, 0.06) : 0))) + 0.015,
+          18, 10, null, true, true), matScaleDark), link[j]));
+        if (j > 0) { // armored knuckle spur on the dorsal side of the joint
+          addThorn(h, new THREE.Vector3(0, r0 * 0.9, 0), new THREE.Vector3(0, 1, 0), 0.40 - 0.09 * j, 0.75, link[j].clone().normalize());
+        }
       }
-      // V3 — Sculpted armored phalanx knuckle bosses at joints j = 1, 2.
-      for (let j = 1; j <= 2; j++) {
-        fg.add(spike(
-          chain[j].clone().add(new THREE.Vector3(0, 0.09, 0.02)),
-          new THREE.Vector3(side * 0.22, 1, 0.10),
-          0.085 - j * 0.018, 0.15 - j * 0.03, matScaleDark, 6
-        ));
-      }
-    }
+      const d = J[3].clone().normalize();
+      const flat = Math.hypot(d.x, d.z);
+      return {
+        hinges, link, tipDir: d,
+        flexAxis: new THREE.Vector3(-d.z / flat, 0, d.x / flat), // +angle bends the finger dorsally
+        joints: [0, 1, 2, 3].map(() => new THREE.Vector3()),     // torso space, refreshed per frame
+        flex: 0, flexV: 0,
+      };
+    });
 
-    // V6 — body attachment line ordered FRONT -> REAR (matches finger3 wrist ->
-    // tip): armpit, flank, hip, tail root. Seated on the real hide surface.
-    const anchorRow = [[1.15, 1.02], [-1.10, 1.12], [-3.60, 1.10], [-6.90, 1.22]].map(([z, delta]) => {
+    // Body attachment, FRONT -> REAR: armpit, ribs, flank, groin. The sail ends
+    // ahead of the haunch, so the thigh moves freely behind it.
+    const anchorRow = [[1.10, 1.10], [-0.30, 1.20], [-1.45, 1.34], [-2.30, 1.48]].map(([z, delta]) => {
       const p = new THREE.Vector3();
       const n = new THREE.Vector3();
       bodySurface(z, Math.PI / 2 - side * delta, p, n);
-      return p.addScaledVector(n, -0.10);
+      return p.addScaledVector(n, -0.14);
     });
 
-    // ---- High-res membrane panels ----
-    // sources return torso-space 4-point polylines each frame.
-    const _pa = new THREE.Vector3();
-    const _pb = new THREE.Vector3();
-    const _base = new THREE.Vector3();
-    const _chordA = new THREE.Vector3();
-    const _chordB = new THREE.Vector3();
-    const _mP = new THREE.Matrix4();
-    const _mE = new THREE.Matrix4();
-    const _mW = new THREE.Matrix4();
-    const _mF = new THREE.Matrix4(); // per-finger-group local matrix (flutter)
-    const _one = new THREE.Vector3(1, 1, 1);
-
-    function fingerSource(idx) {
-      return (out4) => {
-        const joints = fingerJoints[idx];
-        // Include the finger group's local matrix so the membrane stays glued
-        // to the fluttering finger bones during the fly animation.
-        const fg = fingerGroups[idx];
-        _mF.compose(fg.position, fg.quaternion, _one);
-        for (let k = 0; k < 4; k++) {
-          _pt.copy(joints[k]).applyMatrix4(_mF).applyMatrix4(_mW).applyMatrix4(_mE).applyMatrix4(_mP);
-          out4[k].copy(_pt);
-        }
-      };
-    }
-    function armSource(out4) {
+    const w = {
+      side, pivot, elbow, wrist, fingers, anchorRow, elbowPos, wristPos, humPts, humR, forePts, foreR,
+      L1: elbowPos.length(), L2: wristPos.length(), panels: [],
+      pElbow: new THREE.Vector3(), pWrist: new THREE.Vector3(), restChord: 0,
+      mP: new THREE.Matrix4(), mE: new THREE.Matrix4(), mW: new THREE.Matrix4(),
+    };
+    const fingerSource = (i) => (out4) => { for (let k = 0; k < 4; k++) out4[k].copy(fingers[i].joints[k]); };
+    const flankSource = (out4) => { for (let k = 0; k < 4; k++) out4[k].copy(anchorRow[k]); };
+    const armSource = (out4) => {
       out4[0].copy(pivot.position);
-      out4[1].copy(elbowPos).applyMatrix4(_mP);
-      out4[2].copy(wristPos).applyMatrix4(_mE).applyMatrix4(_mP);
-      out4[3].copy(out4[2]);
-    }
-    // Taut straight chord shoulder -> wrist (propatagium front triangle only)
-    function chordSource(out4) {
-      const sh = _chordA.copy(pivot.position);
-      const wr = _chordB.copy(wristPos).applyMatrix4(_mE).applyMatrix4(_mP);
+      out4[1].copy(pivot.position).lerp(w.pElbow, 0.62);
+      out4[2].copy(w.pElbow).lerp(w.pWrist, 0.28);
+      out4[3].copy(w.pWrist);
+    };
+    // Propatagial tendon: taut from shoulder to wrist; as the arm flexes it is
+    // drawn back toward the elbow instead of hanging in the air.
+    const chordSource = (out4) => {
+      const ratio = pivot.position.distanceTo(w.pWrist) / (w.restChord || 1);
+      const pull = 0.10 + 0.55 * Math.max(0, 1 - ratio);
       for (let k = 0; k < 4; k++) {
-        const t = k / 3;
-        out4[k].copy(sh).lerp(wr, t);
+        out4[k].copy(pivot.position).lerp(w.pWrist, k / 3);
+        if (k === 1 || k === 2) out4[k].lerp(w.pElbow, pull);
       }
-    }
-    function flankSource(out4) {
-      for (let k = 0; k < 4; k++) out4[k].copy(anchorRow[k]);
-    }
+    };
 
-    // V6 — `arch`: concave bat-wing scallop. The trailing row is pulled up the
-    // bones by `arch` (fraction of the local chord) at mid-span, with a
-    // power-sine profile that leaves cusps at the finger tips. The inner
-    // plagiopatagium sweeps in one deep arch from finger3 to the tail root.
+    // `arch`: concave scallop of the hem as a fraction of the local chord
     const panelDefs = [
-      { a: fingerSource(3), b: flankSource, arch: 0.40, archPow: 0.80, skew: 0.10, camber: 0.75, wrinkle: 0.05, arm: true }, // flank -> f3
-      { a: fingerSource(3), b: fingerSource(2), arch: 0.17, archPow: 0.75, skew: 0, camber: 0.6, wrinkle: 0.07 }, // f3 -> f2
-      { a: fingerSource(2), b: fingerSource(1), arch: 0.17, archPow: 0.75, skew: 0, camber: 0.6, wrinkle: 0.07 }, // f2 -> f1
-      { a: fingerSource(1), b: fingerSource(0), arch: 0.16, archPow: 0.75, skew: 0, camber: 0.6, wrinkle: 0.07 }, // f1 -> f0
-      { a: armSource, b: chordSource, arch: 0, archPow: 1, skew: 0, camber: 0.35, wrinkle: 0.04 },      // propatagium (shoulder-elbow-wrist only)
+      { a: fingerSource(3), b: flankSource, arch: 0.38, archPow: 0.80, skew: 0.10, arm: true, pleats: 7, pleatCap: 0.045 },
+      { a: fingerSource(3), b: fingerSource(2), arch: 0.21, archPow: 0.75, skew: 0, pleats: 5 },
+      { a: fingerSource(2), b: fingerSource(1), arch: 0.21, archPow: 0.75, skew: 0, pleats: 5 },
+      { a: fingerSource(1), b: fingerSource(0), arch: 0.20, archPow: 0.75, skew: 0, pleats: 5 },
+      { a: armSource, b: chordSource, arch: 0, archPow: 1, skew: 0, closed: true, pleats: 3 }, // propatagium
     ];
-
-    const panels = [];
-    for (let panelIndex = 0; panelIndex < panelDefs.length; panelIndex++) {
-      const def = panelDefs[panelIndex];
-      const positions = new Float32Array(MEM_ROWS * MEM_COLS * 3);
-      const uvs = new Float32Array(MEM_ROWS * MEM_COLS * 2);
+    const v4 = () => [0, 1, 2, 3].map(() => new THREE.Vector3());
+    panelDefs.forEach((def, pi) => {
+      const uvs = new Float32Array(MEM_N * 2);
+      const uv1 = new Float32Array(MEM_N * 2);
       const indices = [];
-      for (let r = 0; r < MEM_ROWS - 1; r++) {
-        for (let c = 0; c < MEM_COLS - 1; c++) {
-          const a = r * MEM_COLS + c;
-          const b = a + MEM_COLS;
-          indices.push(a, b, a + 1, b, b + 1, a + 1);
-        }
-      }
+      const tile = pi < 4 ? (side < 0 ? 0 : 4) + pi : 8; // battle-damage atlas tile
+      const tu = (u) => ((tile % 3) + 0.01 + 0.98 * u) / 3;
+      const tv = (v) => (Math.floor(tile / 3) + 0.01 + 0.98 * v) / 3;
       for (let r = 0; r < MEM_ROWS; r++) {
         for (let c = 0; c < MEM_COLS; c++) {
-          uvs[(r * MEM_COLS + c) * 2] = c / (MEM_COLS - 1);
-          uvs[(r * MEM_COLS + c) * 2 + 1] = r / (MEM_ROWS - 1);
+          const i = r * MEM_COLS + c;
+          const u = c / (MEM_COLS - 1);
+          const v = r / (MEM_ROWS - 1);
+          uvs[i * 2] = pi % 2 ? 1 - u : u;
+          uvs[i * 2 + 1] = v;
+          uv1[i * 2] = tu(u);
+          uv1[i * 2 + 1] = tv(v);
+          if (r < MEM_ROWS - 1 && c < MEM_COLS - 1) indices.push(i, i + MEM_COLS, i + 1, i + MEM_COLS, i + MEM_COLS + 1, i + 1);
         }
       }
       const geo = new THREE.BufferGeometry();
-      geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+      const positions = new Float32Array(MEM_N * 3);
+      const normals = new Float32Array(MEM_N * 3);
+      geo.setAttribute('position', new THREE.BufferAttribute(positions, 3).setUsage(THREE.DynamicDrawUsage));
+      geo.setAttribute('normal', new THREE.BufferAttribute(normals, 3).setUsage(THREE.DynamicDrawUsage));
       geo.setAttribute('uv', new THREE.BufferAttribute(uvs, 2));
+      geo.setAttribute('uv1', new THREE.BufferAttribute(uv1, 2));
       geo.setIndex(indices);
-      geo.computeVertexNormals();
       const mesh = new THREE.Mesh(geo, matMembrane);
-      mesh.name = (side < 0 ? 'left' : 'right') + 'WingPanel';
+      mesh.name = label + 'WingPanel';
       mesh.frustumCulled = false;
       torsoGroup.add(mesh);
-      // V3 — Crimson-veined trailing-edge hem: a raised thickened border that
-      // follows the scalloped membrane edge every frame. Only the four
-      // scalloped interdigital/flank panels get one; the propatagium's v=1
-      // row collapses to the wrist so a hem there would be degenerate.
+      // thickened hem following the scalloped trailing edge
       let border = null;
-      if (panelIndex < 4) {
-        const bpos = new Float32Array(MEM_COLS * 3 * 3);
-        const buvs = new Float32Array(MEM_COLS * 3 * 2);
+      if (pi < 4) {
+        const bpos = new Float32Array(MEM_COLS * 9);
+        const buv1 = new Float32Array(MEM_COLS * 6);
         const bidx = [];
         for (let c = 0; c < MEM_COLS; c++) {
           for (let k = 0; k < 3; k++) {
-            const vi = c * 3 + k;
-            buvs[vi * 2] = c / (MEM_COLS - 1);
-            buvs[vi * 2 + 1] = k / 2;
-          }
-        }
-        for (let c = 0; c < MEM_COLS - 1; c++) {
-          const a = c * 3;
-          const b = (c + 1) * 3;
-          for (let k = 0; k < 2; k++) {
-            bidx.push(a + k, b + k, a + k + 1, b + k, b + k + 1, a + k + 1);
+            buv1[(c * 3 + k) * 2] = tu(c / (MEM_COLS - 1));
+            buv1[(c * 3 + k) * 2 + 1] = tv(0.975 + 0.0125 * k);
+            if (c < MEM_COLS - 1 && k < 2) {
+              const a = c * 3 + k;
+              bidx.push(a, a + 3, a + 1, a + 3, a + 4, a + 1);
+            }
           }
         }
         const bgeo = new THREE.BufferGeometry();
-        bgeo.setAttribute('position', new THREE.BufferAttribute(bpos, 3));
-        bgeo.setAttribute('uv', new THREE.BufferAttribute(buvs, 2));
+        bgeo.setAttribute('position', new THREE.BufferAttribute(bpos, 3).setUsage(THREE.DynamicDrawUsage));
+        bgeo.setAttribute('uv', new THREE.BufferAttribute(buv1, 2));
+        bgeo.setAttribute('uv1', new THREE.BufferAttribute(buv1, 2));
         bgeo.setIndex(bidx);
         bgeo.computeVertexNormals();
         const bmesh = new THREE.Mesh(bgeo, matWingEdge);
-        bmesh.name = (side < 0 ? 'left' : 'right') + 'WingEdge' + panelIndex;
+        bmesh.name = label + 'WingEdge' + pi;
         bmesh.frustumCulled = false;
         torsoGroup.add(bmesh);
-        border = { geo: bgeo, positions: bpos };
+        border = { mesh: bmesh, geo: bgeo, positions: bpos };
       }
-      panels.push({ def, geo, positions, border, srcA: [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()], srcB: [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()] });
-    }
-
-    wings.push({
-      side, pivot, elbow, wrist, fingerGroups, fingerJoints, panels, anchorRow, elbowPos,
-      humPts, humR, forePts, foreR,
-      _pa, _pb, _base, _mP, _mE, _mW,
+      w.panels.push({
+        def, mesh, geo, positions, normals, border, srcA: v4(), srcB: v4(),
+        base: new Float32Array(MEM_N * 3),     // rigid surface spanned by the bones
+        prev: new Float32Array(MEM_N * 3),     // same surface one frame ago
+        nrm: new Float32Array(MEM_N * 3),      // unit dorsal normal of `base`
+        h: new Float32Array(MEM_N),            // billow height along nrm  (state)
+        hv: new Float32Array(MEM_N),           // billow velocity          (state)
+        air: new Float32Array(MEM_N),          // normal airflow speed at the sheet
+        push: new Float32Array(MEM_N),         // gravity + gust drive
+        span: new Float32Array(MEM_ROWS),      // current bone-to-bone arc length
+        rest: new Float32Array(MEM_ROWS),      // natural (unstretched) length
+        ku: new Float32Array(MEM_ROWS),        // spanwise tension
+        dorsal: 1, load: 0,
+      });
     });
-  }
 
-  const _pt = new THREE.Vector3();
+    // leading-edge propatagial tendon cord
+    const CORD = 6;
+    const cordGeo = new THREE.BufferGeometry();
+    const cordPos = new Float32Array(MEM_ROWS * (CORD + 1) * 3);
+    const cordIdx = [];
+    for (let r = 0; r < MEM_ROWS - 1; r++) {
+      for (let c = 0; c < CORD; c++) {
+        const a = r * (CORD + 1) + c;
+        cordIdx.push(a, a + 1, a + CORD + 1, a + 1, a + CORD + 2, a + CORD + 1);
+      }
+    }
+    cordGeo.setAttribute('position', new THREE.BufferAttribute(cordPos, 3).setUsage(THREE.DynamicDrawUsage));
+    cordGeo.setIndex(cordIdx);
+    cordGeo.computeVertexNormals();
+    const cord = new THREE.Mesh(cordGeo, matClaw);
+    cord.name = label + 'PropatagialTendon';
+    cord.frustumCulled = false;
+    torsoGroup.add(cord);
+    w.cord = { geo: cordGeo, pos: cordPos, n: CORD };
+    wings.push(w);
+  }
   buildWing(-1);
   buildWing(1);
 
-  /** Per-frame membrane update: FK all joints, rebuild every panel. */
-  function updateWingMembranes(foldAmount, time, ripple) {
-    const rip = ripple || 0;
-    for (const w of wings) {
-      w._mP.compose(w.pivot.position, w.pivot.quaternion, _oneVec);
-      w._mE.compose(w.elbow.position, w.elbow.quaternion, _oneVec);
-      w._mW.compose(w.wrist.position, w.wrist.quaternion, _oneVec);
-      _armElbow.copy(w.elbowPos).applyMatrix4(w._mP);
+  // ------------------------------------------------------------------
+  // WING PHYSICS
+  //
+  // Every panel is a sheet stretched between two bones. Its shape is the rigid
+  // surface spanned by those bones (`base`) plus a simulated billow height h
+  // along the surface normal:
+  //
+  //   h'' = Tu * h_uu + Tv * h_vv + Cp * |Vn - h'| (Vn - h') + g.n + gust
+  //
+  //   Vn  normal component of the airflow in the frame of the moving sheet
+  //       (flight speed + body heave - velocity of the flapping bones). The
+  //       quadratic term both fills the sail and damps it.
+  //   Tu  spanwise tension: strain-stiffening. The sheet has a natural arc
+  //       length; beyond it the tension climbs steeply, so the sail bellies out
+  //       to a taut curve and stops. Bones closing => slack => it sags.
+  //
+  // h = 0 along the bones and the wrist, free at the trailing edge, so the
+  // sheet can never leave the skeleton. Integrated with semi-implicit Euler in
+  // substeps well inside its stability limit (see MEM_K_MAX).
+  // Skin length left over in a folded wing is laid into length-true pleats.
+  // ------------------------------------------------------------------
+  const GRAVITY = 9.81 / DU;           // du / s^2
+  const MEM_CP = 0.26;                 // aerodynamic pressure / area density
+  const MEM_K_SLACK = 260;
+  const MEM_K_STRAIN = 80000;
+  const MEM_K_MAX = 13000;
+  const MEM_KV = 420;                  // chordwise tension
+  const MEM_STEP = 1 / 190;            // 4 * (K_MAX + KV) * dt^2 = 1.5 < 4
+  const airflow = { speed: 0, heave: 0, time: 0, lift: 0 };
 
-      for (const panel of w.panels) {
-        const def = panel.def;
-        def.a(panel.srcA);
-        def.b(panel.srcB);
-        const arr = panel.positions;
-        for (let c = 0; c < MEM_COLS; c++) {
-          const u = c / (MEM_COLS - 1);
-          // chord fraction kept at this column (1 on the bones, 1 - arch mid-span)
-          const su = Math.sin(Math.PI * Math.pow(u, 1 - def.skew));
-          const keep = 1 - def.arch * Math.pow(Math.max(0, su), def.archPow);
-          for (let r = 0; r < MEM_ROWS; r++) {
-            const v = r / (MEM_ROWS - 1);
-            samplePolyline(panel.srcA, v * keep, w._pa);
-            samplePolyline(panel.srcB, v * keep, w._pb);
-            w._base.copy(w._pa).lerp(w._pb, u);
-            if (def.arm) { // leading row hugs the arm bones: wrist -> elbow -> flank
-              const lead = (1 - v) * (1 - v) * (1 - v);
-              _armPt.copy(panel.srcA[0]);
-              if (u < 0.55) _armPt.lerp(_armElbow, u / 0.55);
-              else _armPt.copy(_armElbow).lerp(panel.srcB[0], (u - 0.55) / 0.45);
-              _chordPt.copy(panel.srcA[0]).lerp(panel.srcB[0], u);
-              w._base.addScaledVector(_armPt.sub(_chordPt), lead);
-            }
-            // aerodynamic camber (slight droop across the panel)
-            w._base.y -= def.camber * Math.sin(Math.PI * u) * Math.sin(Math.PI * v) * 0.5;
-            // leathery tension wrinkles radiating from the finger bones
-            w._base.y += def.wrinkle * Math.sin(u * 20) * (1 - v) * 0.5;
-            // V4 — aerodynamic trailing-edge wind ripple (fly only)
-            if (rip > 0.01) {
-              w._base.y += Math.sin(u * 14 + time * 9) * 0.06 * rip * v;
-            }
-            // fold sag
-            w._base.y -= foldAmount * 0.25 * Math.sin(Math.PI * u) * Math.sin(Math.PI * v);
-            const idx = (r * MEM_COLS + c) * 3;
-            arr[idx] = w._base.x;
-            arr[idx + 1] = w._base.y;
-            arr[idx + 2] = w._base.z;
-          }
+  const _cA = new THREE.Vector3();
+  const _cB = new THREE.Vector3();
+  const _cC = new THREE.Vector3();
+  const _fkM = new THREE.Matrix4();
+  const _fkL = new THREE.Matrix4();
+
+  /** Forward kinematics of the whole wing in torso space. */
+  function wingFK(w) {
+    w.mP.compose(w.pivot.position, w.pivot.quaternion, _one3);
+    w.mE.compose(w.elbow.position, w.elbow.quaternion, _one3).premultiply(w.mP);
+    w.mW.compose(w.wrist.position, w.wrist.quaternion, _one3).premultiply(w.mE);
+    w.pElbow.setFromMatrixPosition(w.mE);
+    w.pWrist.setFromMatrixPosition(w.mW);
+    for (const f of w.fingers) {
+      _fkM.copy(w.mW);
+      f.joints[0].copy(w.pWrist);
+      for (let j = 0; j < 3; j++) {
+        const h = f.hinges[j];
+        _fkM.multiply(_fkL.compose(h.position, h.quaternion, _one3));
+        f.joints[j + 1].copy(f.link[j]).applyMatrix4(_fkM);
+      }
+    }
+  }
+
+  /** Unit normals of a grid by central differences: n = dP/dv x dP/du. */
+  function gridNormals(P, out, sign) {
+    const C3 = MEM_COLS * 3;
+    for (let r = 0; r < MEM_ROWS; r++) {
+      const up = r < MEM_ROWS - 1 ? C3 : 0;
+      const dn = r > 0 ? C3 : 0;
+      for (let c = 0; c < MEM_COLS; c++) {
+        let i = (r * MEM_COLS + c) * 3;
+        const o = i;
+        // rows that collapse into one joint have no spanwise tangent: borrow
+        let ri = c < MEM_COLS - 1 ? 3 : 0;
+        let le = c > 0 ? 3 : 0;
+        let ux = P[i + ri] - P[i - le];
+        let uy = P[i + ri + 1] - P[i - le + 1];
+        let uz = P[i + ri + 2] - P[i - le + 2];
+        if (ux * ux + uy * uy + uz * uz < 1e-8) {
+          const q = r === 0 ? i + C3 : i - C3;
+          ux = P[q + ri] - P[q - le]; uy = P[q + ri + 1] - P[q - le + 1]; uz = P[q + ri + 2] - P[q - le + 2];
         }
-        panel.geo.attributes.position.needsUpdate = true;
-        panel.geo.computeVertexNormals();
-        // V3 — rebuild the crimson trailing-edge hem from the last two rows
-        // of the membrane grid (in-plane, so the wingspan stays exact).
-        if (panel.border) {
-          const bp = panel.border.positions;
-          const r1 = (MEM_ROWS - 2) * MEM_COLS;
-          const r2 = (MEM_ROWS - 1) * MEM_COLS;
-          for (let c = 0; c < MEM_COLS; c++) {
-            const i1 = (r1 + c) * 3;
-            const i2 = (r2 + c) * 3;
-            // outward = along the row gradient (wrist -> membrane tip)
-            let ox = arr[i2] - arr[i1];
-            let oy = arr[i2 + 1] - arr[i1 + 1];
-            let oz = arr[i2 + 2] - arr[i1 + 2];
-            const ol = Math.sqrt(ox * ox + oy * oy + oz * oz) || 1;
-            ox /= ol; oy /= ol; oz /= ol;
-            // in-plane surface normal from the row tangent (for the raised crest)
-            const iP = (r2 + Math.max(0, c - 1)) * 3;
-            const iN = (r2 + Math.min(MEM_COLS - 1, c + 1)) * 3;
-            const tx = arr[iN] - arr[iP];
-            const ty = arr[iN + 1] - arr[iP + 1];
-            const tz = arr[iN + 2] - arr[iP + 2];
-            let nx = ty * oz - tz * oy;
-            let ny = tz * ox - tx * oz;
-            let nz = tx * oy - ty * ox;
-            const nl = Math.sqrt(nx * nx + ny * ny + nz * nz) || 1;
-            nx /= nl; ny /= nl; nz /= nl;
-            const px = arr[i2];
-            const py = arr[i2 + 1];
-            const pz = arr[i2 + 2];
-            const o = c * 9;
-            // k=0 inner (on membrane), k=1 raised crest, k=2 edge
-            bp[o]     = px - ox * 0.130 + nx * 0.015;
-            bp[o + 1] = py - oy * 0.130 + ny * 0.015;
-            bp[o + 2] = pz - oz * 0.130 + nz * 0.015;
-            bp[o + 3] = px - ox * 0.055 + nx * 0.055;
-            bp[o + 4] = py - oy * 0.055 + ny * 0.055;
-            bp[o + 5] = pz - oz * 0.055 + nz * 0.055;
-            bp[o + 6] = px + nx * 0.012;
-            bp[o + 7] = py + ny * 0.012;
-            bp[o + 8] = pz + nz * 0.012;
-          }
-          panel.border.geo.attributes.position.needsUpdate = true;
-          panel.border.geo.computeVertexNormals();
+        const vx = P[i + up] - P[i - dn];
+        const vy = P[i + up + 1] - P[i - dn + 1];
+        const vz = P[i + up + 2] - P[i - dn + 2];
+        const nx = vy * uz - vz * uy;
+        const ny = vz * ux - vx * uz;
+        const nz = vx * uy - vy * ux;
+        const l = sign / (Math.sqrt(nx * nx + ny * ny + nz * nz) || 1);
+        out[o] = nx * l; out[o + 1] = ny * l; out[o + 2] = nz * l;
+      }
+    }
+  }
+
+  /** Rigid surface spanned by the two bones, with its concave hem. */
+  function panelBase(w, p) {
+    const def = p.def;
+    def.a(p.srcA);
+    def.b(p.srcB);
+    const B = p.base;
+    for (let c = 0; c < MEM_COLS; c++) {
+      const u = c / (MEM_COLS - 1);
+      const su = Math.max(0, Math.sin(Math.PI * Math.pow(u, 1 - def.skew)));
+      const keep = 1 - def.arch * Math.pow(su, def.archPow);
+      for (let r = 0; r < MEM_ROWS; r++) {
+        const v = r / (MEM_ROWS - 1);
+        samplePolyline(p.srcA, v * keep, _cA);
+        samplePolyline(p.srcB, v * keep, _cB);
+        _cA.lerp(_cB, u);
+        if (def.arm) { // leading row hugs the arm: wrist -> elbow -> flank
+          const lead = (1 - v) * (1 - v) * (1 - v);
+          if (u < 0.55) _cB.copy(p.srcA[0]).lerp(w.pElbow, u / 0.55);
+          else _cB.copy(w.pElbow).lerp(p.srcB[0], (u - 0.55) / 0.45);
+          _cC.copy(p.srcA[0]).lerp(p.srcB[0], u);
+          _cA.addScaledVector(_cB.sub(_cC), lead);
+        }
+        const i = (r * MEM_COLS + c) * 3;
+        B[i] = _cA.x; B[i + 1] = _cA.y; B[i + 2] = _cA.z;
+      }
+    }
+    for (let r = 0; r < MEM_ROWS; r++) {
+      let len = 0;
+      for (let c = 1; c < MEM_COLS; c++) {
+        const i = (r * MEM_COLS + c) * 3;
+        len += Math.hypot(B[i] - B[i - 3], B[i + 1] - B[i - 2], B[i + 2] - B[i - 1]);
+      }
+      p.span[r] = Math.max(0.02, len);
+    }
+    gridNormals(B, p.nrm, p.dorsal);
+  }
+
+  /** Advance the billow of one panel by dt under the current airflow. */
+  function panelSimulate(p, dt) {
+    const B = p.base;
+    const Q = p.prev;
+    const n = p.nrm;
+    const U = airflow.speed;
+    const t = airflow.time;
+    const inv = 1 / dt;
+    const lastRow = p.def.closed ? MEM_ROWS - 1 : MEM_ROWS;
+    for (let i = 0, k = 0; i < MEM_N; i++, k += 3) {
+      const lim = 95; // a pose snap must not read as a hurricane
+      const vx = Math.max(-lim, Math.min(lim, (B[k] - Q[k]) * inv));
+      const vy = Math.max(-lim, Math.min(lim, (B[k + 1] - Q[k + 1]) * inv));
+      const vz = Math.max(-lim, Math.min(lim, (B[k + 2] - Q[k + 2]) * inv));
+      p.air[i] = -vx * n[k] - (vy + airflow.heave) * n[k + 1] - (vz + U) * n[k + 2];
+      // turbulence carried back over the sail by the airstream
+      const v = ((i / MEM_COLS) | 0) / (MEM_ROWS - 1);
+      const eddy = Math.sin(1.05 * (B[k + 2] + U * 0.62 * t) + 0.55 * B[k]) + 0.6 * Math.sin(2.1 * (B[k + 2] + U * 0.5 * t) - 0.9 * B[k] + 1.7);
+      p.push[i] = -GRAVITY * n[k + 1] + eddy * (0.35 + 0.0055 * U * U * v * v);
+    }
+    const steps = Math.max(1, Math.ceil(dt / MEM_STEP));
+    const s = dt / steps;
+    const h = p.h;
+    const hv = p.hv;
+    for (let q = 0; q < steps; q++) {
+      for (let r = 1; r < lastRow; r++) { // strain-stiffening spanwise tension
+        let arc = 0;
+        const o = r * MEM_COLS;
+        for (let c = 1; c < MEM_COLS; c++) { const d = h[o + c] - h[o + c - 1]; arc += d * d; }
+        const L = p.span[r] + arc * (MEM_COLS - 1) / (2 * p.span[r]);
+        const strain = L / p.rest[r] - 1;
+        p.ku[r] = Math.min(MEM_K_MAX, MEM_K_SLACK + MEM_K_STRAIN * Math.max(0, strain));
+      }
+      for (let r = 1; r < lastRow; r++) {
+        const free = r === MEM_ROWS - 1;
+        const ku = p.ku[r];
+        for (let c = 1; c < MEM_COLS - 1; c++) {
+          const i = r * MEM_COLS + c;
+          const lu = h[i - 1] - 2 * h[i] + h[i + 1];
+          const lv = free ? 2 * (h[i - MEM_COLS] - h[i]) : h[i - MEM_COLS] - 2 * h[i] + h[i + MEM_COLS];
+          const rel = p.air[i] - hv[i];
+          hv[i] = (hv[i] + s * (ku * lu + MEM_KV * lv + MEM_CP * rel * Math.abs(rel) + p.push[i])) / (1 + 1.1 * s);
+        }
+      }
+      for (let i = MEM_COLS; i < lastRow * MEM_COLS; i++) h[i] += hv[i] * s;
+    }
+    // what the bones feel: mean pressure on the dorsal normal, and its lift
+    let load = 0;
+    let lift = 0;
+    for (let i = 0; i < MEM_N; i++) {
+      const rel = p.air[i] - hv[i];
+      const f = MEM_CP * rel * Math.abs(rel);
+      load += f;
+      lift += f * n[i * 3 + 1] * p.span[(i / MEM_COLS) | 0];
+    }
+    p.load = load / MEM_N;
+    airflow.lift += lift / MEM_N;
+  }
+
+  /** Bones + billow + pleats -> vertices, normals, hem. */
+  function panelMesh(p) {
+    const B = p.base;
+    const n = p.nrm;
+    const P = p.positions;
+    for (let r = 0; r < MEM_ROWS; r++) {
+      const v = r / (MEM_ROWS - 1);
+      const span = p.span[r];
+      const slack = Math.max(0, p.rest[r] / span - 1);
+      const lim = 0.02 + 0.34 * span;
+      // a sine of k half-waves and height a is longer than its chord by
+      // (pi k a / 2W)^2 — invert that for the skin still to be stowed
+      const k = p.def.pleats;
+      const pleat = Math.min((p.def.pleatCap || 0.13) * span, (2 * span / (Math.PI * k)) * Math.sqrt(slack * 0.45)) * Math.min(1, v * 3.5);
+      for (let c = 0; c < MEM_COLS; c++) {
+        const i = r * MEM_COLS + c;
+        const u = c / (MEM_COLS - 1);
+        const d = lim * Math.tanh(p.h[i] / lim) + pleat * Math.sin(Math.PI * k * u);
+        P[i * 3] = B[i * 3] + n[i * 3] * d;
+        P[i * 3 + 1] = B[i * 3 + 1] + n[i * 3 + 1] * d;
+        P[i * 3 + 2] = B[i * 3 + 2] + n[i * 3 + 2] * d;
+      }
+    }
+    gridNormals(P, p.normals, 1);
+    p.geo.attributes.position.needsUpdate = true;
+    p.geo.attributes.normal.needsUpdate = true;
+    p.geo.boundingBox = p.geo.boundingSphere = null; // cached bounds would go stale
+    if (!p.border) return;
+    p.border.geo.boundingBox = p.border.geo.boundingSphere = null;
+    const bp = p.border.positions;
+    const r1 = (MEM_ROWS - 2) * MEM_COLS;
+    const r2 = (MEM_ROWS - 1) * MEM_COLS;
+    for (let c = 0; c < MEM_COLS; c++) {
+      const i1 = (r1 + c) * 3;
+      const i2 = (r2 + c) * 3;
+      let ox = P[i2] - P[i1];
+      let oy = P[i2 + 1] - P[i1 + 1];
+      let oz = P[i2 + 2] - P[i1 + 2];
+      const ol = Math.sqrt(ox * ox + oy * oy + oz * oz) || 1;
+      ox /= ol; oy /= ol; oz /= ol;
+      const nx = p.normals[i2];
+      const ny = p.normals[i2 + 1];
+      const nz = p.normals[i2 + 2];
+      const o = c * 9;
+      const put = (q, back, lift) => {
+        bp[o + q] = P[i2] - ox * back + nx * lift;
+        bp[o + q + 1] = P[i2 + 1] - oy * back + ny * lift;
+        bp[o + q + 2] = P[i2 + 2] - oz * back + nz * lift;
+      };
+      put(0, 0.17, 0.015);
+      put(3, 0.075, 0.065);
+      put(6, 0, 0.012);
+    }
+    p.border.geo.attributes.position.needsUpdate = true;
+    p.border.geo.computeVertexNormals();
+  }
+
+  function cordMesh(w) {
+    const p = w.panels[4];
+    const { pos, n, geo } = w.cord;
+    for (let r = 0; r < MEM_ROWS; r++) {
+      const i = (r * MEM_COLS + MEM_COLS - 1) * 3;
+      const a = i - (r > 0 ? MEM_COLS * 3 : 0);
+      const b = i + (r < MEM_ROWS - 1 ? MEM_COLS * 3 : 0);
+      const P = p.positions;
+      _cA.set(P[b] - P[a], P[b + 1] - P[a + 1], P[b + 2] - P[a + 2]).normalize();
+      _cB.set(-_cA.y, _cA.x, 0).normalize();
+      _cC.crossVectors(_cA, _cB);
+      const rad = 0.10 + 0.07 * Math.abs(2 * r / (MEM_ROWS - 1) - 1);
+      for (let c = 0; c <= n; c++) {
+        const ang = (c / n) * Math.PI * 2;
+        const cs = Math.cos(ang) * rad;
+        const sn = Math.sin(ang) * rad;
+        const o = (r * (n + 1) + c) * 3;
+        pos[o] = P[i] + _cB.x * cs + _cC.x * sn;
+        pos[o + 1] = P[i + 1] + _cB.y * cs + _cC.y * sn;
+        pos[o + 2] = P[i + 2] + _cB.z * cs + _cC.z * sn;
+      }
+    }
+    geo.attributes.position.needsUpdate = true;
+    geo.computeVertexNormals();
+  }
+
+  // Natural skin lengths are measured once, in the fully spread rest pose
+  for (const w of wings) {
+    wingFK(w);
+    w.restChord = w.pivot.position.distanceTo(w.pWrist);
+    for (const p of w.panels) {
+      panelBase(w, p);
+      let ny = 0;
+      for (let i = 1; i < p.nrm.length; i += 3) ny += p.nrm[i];
+      p.dorsal = ny < 0 ? -1 : 1;
+      for (let r = 0; r < MEM_ROWS; r++) p.rest[r] = p.span[r] * 1.012; // a touch of belly at rest
+    }
+  }
+
+  function updateWingMembranes(dt) {
+    airflow.lift = 0;
+    for (const w of wings) {
+      wingFK(w);
+      for (const p of w.panels) {
+        p.prev.set(p.base);
+        panelBase(w, p);
+        if (dt > 1e-5) panelSimulate(p, dt);
+        panelMesh(p);
+      }
+      cordMesh(w);
+    }
+  }
+
+  // ------------------------------------------------------------------
+  // WING CONTROL — muscles are second-order followers: each joint chases its
+  // target with its own stiffness, so the lag grows from shoulder to finger.
+  // ------------------------------------------------------------------
+  const wingState = {};
+  function follow(name, target, omega, zeta, dt) {
+    const s = wingState[name] || (wingState[name] = { x: target, v: 0 });
+    const n = Math.max(1, Math.ceil(dt * omega * 4));
+    const h = dt / n;
+    for (let i = 0; i < n; i++) {
+      s.v += h * (omega * omega * (target - s.x) - 2 * zeta * omega * s.v);
+      s.x += h * s.v;
+    }
+    return s.x;
+  }
+
+  const DOWN = 0.60; // share of the beat spent on the power stroke
+  const stroke = { q: 1, down: 0, up: 0 };
+  /** q: +1 top .. -1 bottom; down / up: 0..1 intensity of either half-stroke. */
+  function sampleStroke(phase) {
+    const f = phase - Math.floor(phase);
+    if (f < DOWN) {
+      stroke.q = Math.cos(Math.PI * f / DOWN);
+      stroke.down = Math.sin(Math.PI * f / DOWN);
+      stroke.up = 0;
+    } else {
+      const g = (f - DOWN) / (1 - DOWN);
+      stroke.q = -Math.cos(Math.PI * g);
+      stroke.down = 0;
+      stroke.up = Math.sin(Math.PI * g);
+    }
+  }
+
+  const _bM1 = new THREE.Matrix4();
+  const _bM2 = new THREE.Matrix4();
+  const _bx = new THREE.Vector3();
+  const _by = new THREE.Vector3();
+  const _bz = new THREE.Vector3();
+  function frame(dir, up, out) {
+    _bx.copy(dir).normalize();
+    _bz.crossVectors(_bx, up).normalize();
+    _by.crossVectors(_bz, _bx);
+    return out.makeBasis(_bx, _by, _bz);
+  }
+  /** Rotation taking the (dir, up) frame A onto the (dir, up) frame B. */
+  function frameToFrame(dA, uA, dB, uB, q) {
+    frame(dB, uB, _bM1);
+    frame(dA, uA, _bM2).transpose();
+    return q.setFromRotationMatrix(_bM1.multiply(_bM2));
+  }
+
+  // Ground stance: where the wing-knuckles stand (rig space) and how the four
+  // fingers fold back along the forearm, tips up, above the ground.
+  const STANCE = {
+    knuckle: new THREE.Vector3(5.3, 0.52, 5.2),
+    pole: new THREE.Vector3(0.62, 0.42, -0.72),
+    fold: [[0.20, 0.50, -0.84], [0.235, 0.435, -0.87], [0.235, 0.37, -0.90], [0.19, 0.31, -0.93]],
+  };
+  const FAN = [0.34, 0.22, 0.10, 0];           // how far each finger closes on the upstroke
+  const FLEX_SHARE = [0.26, 0.36, 0.38];       // bending spread over the 3 hinges
+  const Y_UP = new THREE.Vector3(0, 1, 0);
+  const Z_FWD = new THREE.Vector3(0, 0, 1);
+  const _e = new THREE.Euler();
+  const _qA = new THREE.Quaternion();
+  const _qB = new THREE.Quaternion();
+  const _qS = new THREE.Quaternion();
+  const _qF = new THREE.Quaternion();
+  const _qW = new THREE.Quaternion();
+  const _qBody = new THREE.Quaternion();
+  const _ikT = new THREE.Vector3();
+  const _ikE = new THREE.Vector3();
+  const _ikD = new THREE.Vector3();
+  const _ikP = new THREE.Vector3();
+  const _ikU = new THREE.Vector3();
+
+  /**
+   * ctl: { plant 0..1, mantle 0..1, amp 0..1, tremble, phase, dt }
+   * Free-flight joint angles come from the stroke; the stance comes from
+   * two-bone IK onto a fixed spot on the ground; `plant` blends the two.
+   */
+  function poseWings(ctl) {
+    const { plant, mantle, amp, dt } = ctl;
+    sampleStroke(ctl.phase);
+    const { q, down, up } = stroke;
+    const m = mantle;
+    // shoulder: flap about Z, sweep about Y (+ = back), pronation about X (+ = nose down)
+    const shZ = follow('shZ', 0.07 + amp * (0.56 * q + 0.10) + m * 0.42, 33, 0.9, dt);
+    const shY = follow('shY', 0.03 + amp * (0.13 * q + 0.20 * up) + m * 0.26, 30, 0.9, dt);
+    const shX = follow('shX', amp * (0.17 * down - 0.24 * up) - m * 0.30, 25, 0.85, dt);
+    // recovery stroke: elbow and wrist flex, the hand folds and trails
+    const elY = follow('elY', -amp * 0.50 * up - m * 0.40, 23, 0.8, dt);
+    const elZ = follow('elZ', amp * (0.05 * down - 0.34 * up) - m * 0.10, 20, 0.75, dt);
+    const wrY = follow('wrY', amp * 0.62 * up + m * 0.52, 18, 0.72, dt);
+    const wrZ = follow('wrZ', amp * (0.04 * down - 0.36 * up) - m * 0.20, 16.5, 0.70, dt);
+    const fan = follow('fan', amp * up + m * 0.25, 14, 0.68, dt);
+
+    for (const w of wings) {
+      const s = w.side;
+      const tr = ctl.tremble * Math.sin(airflow.time * 19 + s);
+      w.pivot.quaternion.setFromEuler(_e.set(shX, s * shY, s * (shZ + 0.012 * tr), 'ZYX'));
+      w.elbow.quaternion.setFromEuler(_e.set(0, s * elY, s * elZ, 'ZYX'));
+      w.wrist.quaternion.setFromEuler(_e.set(0, s * wrY, s * (wrZ + 0.02 * tr), 'ZYX'));
+
+      // stance target, brought from the ground into torso space
+      if (plant > 0.001) {
+        _qBody.copy(bodyPivot.quaternion).invert(); // rig space -> torso space
+        _ikT.copy(STANCE.knuckle);
+        _ikT.x *= s;
+        _ikT.y += 5.0 * plant * (1 - plant); // the hand comes down onto the ground, not up through it
+        _ikT.sub(bodyPivot.position).applyQuaternion(_qBody);
+        _ikD.subVectors(_ikT, w.pivot.position);
+        const reach = (w.L1 + w.L2) * 0.985;
+        const D = Math.min(reach, _ikD.length());
+        _ikD.normalize();
+        const along = (w.L1 * w.L1 + D * D - w.L2 * w.L2) / (2 * D);
+        const lift = Math.sqrt(Math.max(0, w.L1 * w.L1 - along * along));
+        _ikP.copy(STANCE.pole);
+        _ikP.x *= s;
+        _ikP.addScaledVector(_ikD, -_ikP.dot(_ikD)).normalize();
+        _ikE.copy(w.pivot.position).addScaledVector(_ikD, along).addScaledVector(_ikP, lift);
+        _ikT.copy(w.pivot.position).addScaledVector(_ikD, D);
+
+        frameToFrame(w.elbowPos, Y_UP, _ikP.subVectors(_ikE, w.pivot.position), _ikU.set(s * 0.75, 0.66, 0.15), _qS);
+        frameToFrame(w.wristPos, Y_UP, _ikP.subVectors(_ikT, _ikE), _ikU.set(s, 0.25, 0.35), _qF);
+        frameToFrame(Z_FWD, Y_UP, _ikP.set(s * 0.16, -0.04, 1), Y_UP, _qW).premultiply(_qBody);
+        w.pivot.quaternion.slerp(_qS, plant);
+        w.elbow.quaternion.slerp(_qB.copy(_qS).invert().multiply(_qF), plant);
+        w.wrist.quaternion.slerp(_qB.copy(_qF).invert().multiply(_qW), plant);
+      }
+
+      for (let k = 0; k < 4; k++) {
+        const f = w.fingers[k];
+        // finger bones are springy beams: they bend under the pressure their
+        // two neighbouring panels measured last frame
+        const load = k === 0 ? w.panels[3].load : k === 3 ? 0.5 * (w.panels[1].load + 0.5 * w.panels[0].load) : 0.5 * (w.panels[3 - k].load + w.panels[4 - k].load);
+        const goal = Math.max(-0.30, Math.min(0.42, 0.0019 * load)) * (1 - plant);
+        const om = 16 - 1.2 * k;
+        const n = Math.max(1, Math.ceil(dt * 90));
+        for (let i = 0; i < n; i++) {
+          f.flexV += (dt / n) * (om * om * (goal - f.flex) - 2 * 0.42 * om * f.flexV);
+          f.flex += (dt / n) * f.flexV;
+        }
+        const h = f.hinges;
+        h[0].quaternion.setFromEuler(_e.set(0, s * fan * FAN[k], 0, 'ZYX'));
+        if (plant > 0.001) {
+          const d = STANCE.fold[k];
+          frameToFrame(f.tipDir, Y_UP, _ikP.set(s * d[0], d[1], d[2]), _ikU.set(s, 0.30, 0), _qB).premultiply(_qBody);
+          _qA.copy(_qW).invert().multiply(_qB);
+          h[0].quaternion.slerp(_qA, plant);
+        }
+        for (let j = 0; j < 3; j++) {
+          _qA.setFromAxisAngle(f.flexAxis, f.flex * FLEX_SHARE[j]);
+          if (j === 0) h[0].quaternion.multiply(_qA);
+          else h[j].quaternion.copy(_qA);
         }
       }
     }
   }
-  const _oneVec = new THREE.Vector3(1, 1, 1);
-  const _armElbow = new THREE.Vector3();
-  const _armPt = new THREE.Vector3();
-  const _chordPt = new THREE.Vector3();
   // ------------------------------------------------------------------
   // V6 — INSTANCED ARMOR. Osteoderms: faceted, keeled obsidian plates that
   // overlap like roof tiles over the back, shoulders, haunches, neck and
@@ -3034,7 +3378,7 @@ export function createDragon(THREE, options = {}) {
     mesh.frustumCulled = false;
     const c = new THREE.Color();
     for (let i = 0; i < anchors.length; i++) mesh.setColorAt(i, c.setRGB(tints[i][0], tints[i][1], tints[i][2]));
-    group.add(mesh);
+    rig.add(mesh);
     return mesh;
   }
   const osteoMesh = instancedArmor(osteodermGeometry(), matOsteoderm, osteoAnchors, osteoTints, 'osteoderms');
@@ -3063,7 +3407,7 @@ export function createDragon(THREE, options = {}) {
   }
   function updateArmor() {
     group.updateMatrixWorld(true);
-    _rootInv.copy(group.matrixWorld).invert();
+    _rootInv.copy(rig.matrixWorld).invert();
     for (let b = 0; b < spineBones.length; b++) {
       _boneM[b].multiplyMatrices(spineBones[b].matrixWorld, spineSkeleton.boneInverses[b]).premultiply(_rootInv);
     }
@@ -3073,93 +3417,99 @@ export function createDragon(THREE, options = {}) {
   }
 
   // ------------------------------------------------------------------
-  // PHASE 4 — Fire breath emitter (layered cones + pooled ember particles)
-  // inside the mouth (headGroup), aimed along +Z.
+  // FIRE — concussive golden-orange jet with a white-hot core. One pooled plume
+  // of billboards simulated as a jet: puffs leave the mouth at 46 m/s, are braked
+  // by the air, swell, cool and rise. Premultiplied blending lets the same draw
+  // call add light (flame) and take it away (smoke), without sorting.
   // ------------------------------------------------------------------
   const fireGroup = new THREE.Group();
   fireGroup.name = 'fireBreath';
-  fireGroup.position.set(0, -0.55, 3.7);
+  fireGroup.position.set(0, -0.74, 1.95);
   headGroup.add(fireGroup);
 
-  const flameLayers = [];
-  // Layered jagged/twisted turbulent flame ribbon (custom displaced tube along +Z)
-  // with animated vertex-twist / scroll turbulence and additive orange-gold glow.
-  function makeFlameRibbon(length, radius, color, baseOpacity, twistAmp, jagAmp, spinSpeed, segsH, segsR) {
-    const H = segsH || 12;
-    const R = segsR || 10;
-    const count = (H + 1) * (R + 1);
-    const positions = new Float32Array(count * 3);
-    const baseZ = new Float32Array(count);
-    const baseR = new Float32Array(count);
-    const baseA = new Float32Array(count);
-    const indices = [];
-    let v = 0;
-    for (let i = 0; i <= H; i++) {
-      const t = i / H;
-      const z = t * length;
-      // jet profile: narrow at mouth, bell mid, taper at far tip
-      const r = radius * (0.15 + Math.sin(Math.PI * t) * 0.95);
-      for (let j = 0; j <= R; j++) {
-        const a0 = (j / R) * Math.PI * 2;
-        // deterministic jagged turbulence on the radius
-        const hsh = Math.sin(i * 12.9898 + j * 78.233) * 43758.5453;
-        const n = hsh - Math.floor(hsh);
-        const rr = r * (1 + jagAmp * (n - 0.5));
-        baseZ[v] = z;
-        baseR[v] = rr;
-        baseA[v] = a0;
-        positions[v * 3] = Math.cos(a0) * rr;
-        positions[v * 3 + 1] = Math.sin(a0) * rr;
-        positions[v * 3 + 2] = z;
-        v++;
+  const PUFFS = 420;
+  const FIRE_V0 = 46;          // du / s at the lips
+  const FIRE_DRAG = 1.9;       // 1 / s
+  const puffLife = new Float32Array(PUFFS);  // remaining, seconds
+  const puffSpan = new Float32Array(PUFFS).fill(1);
+  const puffVel = new Float32Array(PUFFS * 3);
+  const puffPos = new Float32Array(PUFFS * 3);
+  const puffData = new Float32Array(PUFFS * 4); // size, age 0..1, spin seed, soot 0/1
+  const fireRnd = seededRandom(0xf17e);
+  let puffDebt = 0;
+  const plumeGeo = new THREE.InstancedBufferGeometry();
+  plumeGeo.setAttribute('position', new THREE.Float32BufferAttribute([-0.5, -0.5, 0, 0.5, -0.5, 0, 0.5, 0.5, 0, -0.5, 0.5, 0], 3));
+  plumeGeo.setIndex([0, 1, 2, 0, 2, 3]);
+  const puffPosAttr = new THREE.InstancedBufferAttribute(puffPos, 3).setUsage(THREE.DynamicDrawUsage);
+  const puffDataAttr = new THREE.InstancedBufferAttribute(puffData, 4).setUsage(THREE.DynamicDrawUsage);
+  plumeGeo.setAttribute('puffPos', puffPosAttr);
+  plumeGeo.setAttribute('puffData', puffDataAttr);
+  plumeGeo.instanceCount = PUFFS;
+  const matFire = new THREE.ShaderMaterial({
+    uniforms: { uTime: { value: 0 }, uUnit: { value: DU }, uFire: { value: new THREE.Color(DROGON_META.colors.fire) } },
+    vertexShader: `
+      attribute vec3 puffPos;
+      attribute vec4 puffData;
+      uniform float uUnit;
+      varying vec2 vUv2;
+      varying vec4 vData;
+      void main() {
+        vUv2 = position.xy * 2.0;
+        vData = puffData;
+        vec4 mv = modelViewMatrix * vec4(puffPos, 1.0);
+        float a = puffData.z * 6.2831 + puffData.y * (puffData.z - 0.5) * 3.0;
+        vec2 p = mat2(cos(a), sin(a), -sin(a), cos(a)) * position.xy;
+        mv.xy += p * puffData.x * uUnit;
+        gl_Position = projectionMatrix * mv;
+      }`,
+    fragmentShader: `
+      uniform float uTime;
+      uniform vec3 uFire;
+      varying vec2 vUv2;
+      varying vec4 vData;
+      float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+      float noise(vec2 p) {
+        vec2 i = floor(p), f = fract(p);
+        f = f * f * (3.0 - 2.0 * f);
+        return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y);
       }
-    }
-    for (let i = 0; i < H; i++) {
-      for (let j = 0; j < R; j++) {
-        const a = i * (R + 1) + j;
-        const b = a + R + 1;
-        indices.push(a, b, a + 1, b, b + 1, a + 1);
-      }
-    }
-    const geo = new THREE.BufferGeometry();
-    geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
-    geo.setIndex(indices);
-    const mat = new THREE.MeshBasicMaterial({
-      color,
-      transparent: true,
-      opacity: 0,
-      blending: THREE.AdditiveBlending,
-      depthWrite: false,
-      side: THREE.DoubleSide,
-    });
-    const mesh = new THREE.Mesh(geo, mat);
-    mesh.frustumCulled = false;
-    fireGroup.add(mesh);
-    flameLayers.push({
-      mesh, mat, geo, positions, baseZ, baseR, baseA,
-      baseOpacity, length, twistAmp, spinSpeed,
-    });
-  }
-  makeFlameRibbon(4.5, 0.55, 0xffe3a0, 0.95, 1.2, 0.25, 3.0, 12, 10); // white-gold core
-  makeFlameRibbon(6.5, 1.0, 0xffc46b, 0.80, 1.6, 0.30, 3.4, 12, 10); // inner gold
-  makeFlameRibbon(9.0, 1.8, 0xff8a1e, 0.65, 2.0, 0.35, 3.8, 14, 10); // mid orange
-  makeFlameRibbon(12.0, 3.0, 0xff6a00, 0.50, 2.4, 0.40, 4.2, 14, 12); // outer orange
-  makeFlameRibbon(14.0, 4.5, 0xff6a00, 0.35, 2.8, 0.45, 4.6, 16, 12); // wide ~9 m jet
+      void main() {
+        float age = vData.y;
+        float soot = vData.w * smoothstep(0.30, 0.75, age); // only the cooling end of the jet smokes
+        vec2 q = vUv2 * 1.7 + vData.z * 37.0;
+        float n = 0.55 * noise(q + uTime * 1.3) + 0.30 * noise(q * 2.3 - uTime * 1.9) + 0.15 * noise(q * 5.1 + uTime * 2.4);
+        float body = 1.0 - length(vUv2) - (n - 0.42) * 0.95;
+        float mask = smoothstep(0.02, 0.45, body) * smoothstep(1.0, 0.80, length(vUv2));
+        float fade = smoothstep(0.0, 0.05, age) * (1.0 - smoothstep(0.55, 1.0, age));
+        float heat = clamp((1.0 - age * 1.30) * (0.40 + 0.90 * body) + (n - 0.5) * 0.55, 0.0, 1.0) * (1.0 - 0.88 * soot);
+        vec3 col = uFire * smoothstep(0.06, 0.50, heat) * 0.66;
+        col += vec3(1.0, 0.50, 0.10) * smoothstep(0.38, 0.82, heat) * 0.34;
+        col += vec3(1.0, 0.86, 0.58) * smoothstep(0.82, 1.0, heat) * 0.40;
+        float dark = mix(0.10 + 0.22 * smoothstep(0.40, 0.05, heat), 0.45, soot); // how much background the puff swallows
+        float a = mask * fade;
+        gl_FragColor = vec4(col * a * 0.62 + vec3(0.010, 0.008, 0.009) * a * dark, a * dark);
+        if (a < 0.003) discard;
+        #include <colorspace_fragment>
+      }`,
+    transparent: true,
+    depthWrite: false,
+    side: THREE.DoubleSide,
+    blending: THREE.CustomBlending,
+    blendEquation: THREE.AddEquation,
+    blendSrc: THREE.OneFactor,
+    blendDst: THREE.OneMinusSrcAlphaFactor,
+    toneMapped: false,
+  });
+  const plume = new THREE.Mesh(plumeGeo, matFire);
+  plume.name = 'firePlume';
+  plume.frustumCulled = false;
+  plume.renderOrder = 5;
+  fireGroup.add(plume);
 
-  // Bright orange-gold emissive glow at the flame origin (mouth)
-  const flameGlow = new THREE.Mesh(
-    new THREE.SphereGeometry(0.9, 12, 10),
-    new THREE.MeshBasicMaterial({
-      color: 0xffb347,
-      transparent: true,
-      opacity: 0,
-      blending: THREE.AdditiveBlending,
-      depthWrite: false,
-    })
-  );
-  flameGlow.position.set(0, 0, 0.6);
-  flameGlow.frustumCulled = false;
-  fireGroup.add(flameGlow);
+  // the blaze lights his own jaws, chest and the ground in front of him
+  const fireLight = new THREE.PointLight(DROGON_META.colors.fire, 0, 26 * DU, 2);
+  fireLight.position.set(0, 0, 4.0);
+  fireGroup.add(fireLight);
 
   const EMBER_COUNT = 160;
   const emberPos = new Float32Array(EMBER_COUNT * 3);
@@ -3167,21 +3517,89 @@ export function createDragon(THREE, options = {}) {
   const emberVel = new Float32Array(EMBER_COUNT * 3);
   const emberLife = new Float32Array(EMBER_COUNT);
   const emberGeo = new THREE.BufferGeometry();
-  emberGeo.setAttribute('position', new THREE.BufferAttribute(emberPos, 3));
-  emberGeo.setAttribute('color', new THREE.BufferAttribute(emberCol, 3));
+  emberGeo.setAttribute('position', new THREE.BufferAttribute(emberPos, 3).setUsage(THREE.DynamicDrawUsage));
+  emberGeo.setAttribute('color', new THREE.BufferAttribute(emberCol, 3).setUsage(THREE.DynamicDrawUsage));
   const emberMat = new THREE.PointsMaterial({
-    size: 0.6,
+    size: 0.07 * DU,
     vertexColors: true,
     transparent: true,
-    opacity: 1.0,
     blending: THREE.AdditiveBlending,
     depthWrite: false,
     sizeAttenuation: true,
   });
   const embers = new THREE.Points(emberGeo, emberMat);
+  embers.name = 'fireEmbers';
   embers.frustumCulled = false;
   fireGroup.add(embers);
-  const EMBER_BASE = { r: 1.0, g: 0.416, b: 0.0 }; // #FF6A00
+
+  function updateFire(step) {
+    puffDebt = Math.min(24, puffDebt + step * 330 * (fireIntensity > 0.12 ? fireIntensity : 0));
+    let alive = 0;
+    const brake = Math.exp(-FIRE_DRAG * step);
+    for (let i = 0; i < PUFFS; i++) {
+      const k = i * 3;
+      const d = i * 4;
+      if (puffLife[i] > 0) {
+        puffLife[i] -= step;
+        puffPos[k] += puffVel[k] * step;
+        puffPos[k + 1] += puffVel[k + 1] * step;
+        puffPos[k + 2] += puffVel[k + 2] * step;
+        puffVel[k] *= brake;
+        puffVel[k + 1] = puffVel[k + 1] * brake + 5.5 * step; // hot gas rises
+        puffVel[k + 2] *= brake;
+      } else if (puffDebt >= 1) {
+        puffDebt -= 1;
+        const a = fireRnd() * Math.PI * 2;
+        const r = Math.sqrt(fireRnd()) * 0.24;
+        const v = FIRE_V0 * (0.72 + 0.36 * fireRnd());
+        puffPos[k] = Math.cos(a) * r;
+        puffPos[k + 1] = Math.sin(a) * r * 0.7;
+        puffPos[k + 2] = v * step * fireRnd();      // no pulsing at low frame rates
+        puffVel[k] = Math.cos(a) * r * 9;
+        puffVel[k + 1] = Math.sin(a) * r * 7;
+        puffVel[k + 2] = v;
+        puffSpan[i] = puffLife[i] = 0.70 + 0.55 * fireRnd();
+        puffData[d + 2] = fireRnd();
+        puffData[d + 3] = fireRnd() < 0.20 ? 1 : 0;
+      }
+      const age = puffLife[i] > 0 ? 1 - puffLife[i] / puffSpan[i] : 1;
+      puffData[d] = puffLife[i] > 0 ? (0.62 + 6.0 * Math.pow(age, 0.85)) * (0.85 + 0.35 * puffData[d + 2]) : 0;
+      puffData[d + 1] = age;
+      if (puffLife[i] > 0) alive++;
+    }
+    for (let i = 0; i < EMBER_COUNT; i++) {
+      const k = i * 3;
+      if (emberLife[i] > 0) {
+        emberLife[i] -= step * 0.75;
+        const wob = Math.sin(animTime * 9 + i * 2.4);
+        emberVel[k] += wob * 14 * step;
+        emberVel[k + 1] += 4.0 * step;
+        for (let c = 0; c < 3; c++) { emberVel[k + c] *= Math.exp(-1.3 * step); emberPos[k + c] += emberVel[k + c] * step; }
+        const l = Math.max(0, emberLife[i]) * (0.7 + 0.3 * Math.sin(animTime * 31 + i));
+        emberCol[k] = l; emberCol[k + 1] = l * 0.42; emberCol[k + 2] = l * 0.03;
+        alive++;
+      } else {
+        emberCol[k] = emberCol[k + 1] = emberCol[k + 2] = 0;
+        emberPos[k] = emberPos[k + 1] = emberPos[k + 2] = 0;
+        if (fireIntensity > 0.15 && fireRnd() < step * 6 * fireIntensity) {
+          emberLife[i] = 0.7 + 0.6 * fireRnd();
+          emberVel[k] = (fireRnd() - 0.5) * 9;
+          emberVel[k + 1] = (fireRnd() - 0.35) * 8;
+          emberVel[k + 2] = 16 + fireRnd() * 18;
+        }
+      }
+    }
+    fireGroup.visible = alive > 0;
+    if (alive > 0) {
+      puffPosAttr.needsUpdate = true;
+      puffDataAttr.needsUpdate = true;
+      emberGeo.attributes.position.needsUpdate = true;
+      emberGeo.attributes.color.needsUpdate = true;
+      matFire.uniforms.uTime.value = animTime;
+    }
+    const flick = 0.82 + 0.12 * Math.sin(animTime * 27) + 0.08 * Math.sin(animTime * 43 + 1);
+    fireLight.intensity = fireIntensity * flick * 26 * DU * DU;
+  }
 
   // ------------------------------------------------------------------
   // PHASE 4 — Pose system & procedural animation
@@ -3191,11 +3609,14 @@ export function createDragon(THREE, options = {}) {
   // consecutive differences bend the skinned hide. `headPitch`: absolute skull
   // pitch (negative = looking down). Idle = regal raised S-curve, gaze falling
   // on a 1.8 m human in front of the dragon.
+  // plant: weight on the wing-knuckles; mantle: wings raised and spread in
+  // threat; flapAmp: wingbeat; fly: airborne. The young king of the sky: quick,
+  // proud, head carried high on a raised S-curve.
   const POSE_PARAMS = {
-    idle:   { wingFold: 0.62, flapAmp: 0.05, jawOpen: 0.04, roar: 0.0, bodyPitch: 0.0,   legTuck: 0.0, lunge: 0.0, glow: 0.05, headPitch: -0.27, neck: [0.40, 0.66, 0.70, 0.54, 0.24, -0.06] },
-    fly:    { wingFold: 0.02, flapAmp: 0.60, jawOpen: 0.10, roar: 0.0, bodyPitch: 0.10,  legTuck: 1.0, lunge: 0.0, glow: 0.10, headPitch: -0.04, neck: [0.32, 0.52, 0.50, 0.34, 0.12, -0.04] },
-    roar:   { wingFold: 0.10, flapAmp: 0.12, jawOpen: 1.00, roar: 1.0, bodyPitch: -0.08, legTuck: 0.0, lunge: 0.0, glow: 0.85, headPitch: 0.32,  neck: [0.46, 0.76, 0.84, 0.74, 0.54, 0.36] },
-    attack: { wingFold: 0.30, flapAmp: 0.20, jawOpen: 0.85, roar: 0.3, bodyPitch: 0.0,   legTuck: 0.0, lunge: 1.0, glow: 1.00, headPitch: -0.10, neck: [0.16, 0.18, 0.12, 0.02, -0.08, -0.12] },
+    idle:   { plant: 1, mantle: 0, flapAmp: 0, fly: 0, jawOpen: 0.04, roar: 0.0, bodyPitch: -0.05, lunge: 0.0, glow: 0.05, headPitch: -0.24, neck: [0.36, 0.64, 0.70, 0.52, 0.20, -0.10] },
+    fly:    { plant: 0, mantle: 0, flapAmp: 1, fly: 1, jawOpen: 0.08, roar: 0.0, bodyPitch: -0.02, lunge: 0.0, glow: 0.10, headPitch: -0.06, neck: [0.10, 0.20, 0.21, 0.11, 0.01, -0.05] },
+    roar:   { plant: 0, mantle: 1, flapAmp: 0, fly: 0, jawOpen: 1.00, roar: 1.0, bodyPitch: -0.24, lunge: 0.0, glow: 0.85, headPitch: 0.22,  neck: [0.44, 0.72, 0.80, 0.68, 0.46, 0.28] },
+    attack: { plant: 1, mantle: 0, flapAmp: 0, fly: 0, jawOpen: 0.88, roar: 0.3, bodyPitch: 0.03,  lunge: 1.0, glow: 1.00, headPitch: -0.12, neck: [0.24, 0.34, 0.24, 0.05, -0.09, -0.14] },
   };
   const VALID_POSES = Object.keys(POSE_PARAMS);
 
@@ -3216,16 +3637,22 @@ export function createDragon(THREE, options = {}) {
   }
   function lerp(a, b, t) { return a + (b - a) * t; }
 
+  const FLIGHT_SPEED = 32;    // du / s = 32 m/s
+  const FLIGHT_LEVEL = 9.5;   // du above the standing pose, clear of the wingtips
+  let heave = 0;              // vertical excursion of the body, driven by lift
+  let heaveV = 0;
+  let liftMean = 0;
+  let simReady = false;
+
   function update(dt, state) {
-    const step = Math.min(dt || 0, 0.1);
-    const speed = (state && state.speed) ? state.speed : 1;
+    const speed = (state && state.speed > 0) ? state.speed : 1;
+    const step = Math.min(Math.max(dt || 0, 0), 0.1) * speed;
     if (state && state.pose) setPose(state.pose);
     if (state && state.fire !== undefined) setFireBreath(state.fire);
 
     animTime += step;
     const target = POSE_PARAMS[currentPoseName];
-    const k = 1 - Math.pow(0.001, step);
-    const ease = Math.min(1, k * 3);
+    const ease = 1 - Math.exp(-3.6 * step); // 55 tonnes: quick, but never a snap
     for (const key in target) {
       if (key === 'neck') for (let i = 0; i < NECK_SEGMENTS; i++) cur.neck[i] = lerp(cur.neck[i], target.neck[i], ease);
       else cur[key] = lerp(cur[key], target[key], ease);
@@ -3236,40 +3663,68 @@ export function createDragon(THREE, options = {}) {
     const glowTarget = Math.max(cur.glow, fireIntensity);
     throatGlow = lerp(throatGlow, glowTarget, Math.min(1, step * 5));
 
-    flapPhase += step * Math.PI * 2 * DROGON_META.wingbeatHz * speed;
-    const flap = Math.sin(flapPhase);
-    const flyInfluence = cur.legTuck;
+    const flyInfluence = cur.fly;
+    const grounded = 1 - flyInfluence;
+    flapPhase += step * DROGON_META.wingbeatHz;
+    // he beats a few times, then rides the glide on locked wings
+    const beat = 0.5 + 0.5 * Math.sin(animTime * 0.42 + 0.6);
+    const effort = THREE.MathUtils.smoothstep(beat, 0.08, 0.34);
 
-    // Body: pitches about the hips. V6: the leg pivots counter-rotate and the
-    // body is re-seated on them, so planted talons stay at y = 0 exactly.
-    const pitch = cur.bodyPitch + Math.sin(flapPhase) * 0.03 * flyInfluence;
-    const bob = Math.sin(flapPhase) * 0.35 * flyInfluence;
+    // Body heave: Newton on the lift the membranes produced last frame, held
+    // around the flight level by a soft trim (he flies level on average).
+    if (step > 0) {
+      liftMean += (airflow.lift - liftMean) * (1 - Math.exp(-step * 0.45));
+      const excess = Math.max(-2, Math.min(2.5, airflow.lift / Math.max(8, Math.abs(liftMean)) - 1));
+      const n = Math.max(1, Math.ceil(step * 120));
+      for (let i = 0; i < n; i++) {
+        const h = step / n;
+        heaveV += h * (flyInfluence * 0.50 * GRAVITY * excess - 3.4 * heave - 1.7 * heaveV);
+        heave += h * heaveV;
+      }
+    }
+
+    // Body pitches about the hips; the leg pivots counter-rotate and the body
+    // is re-seated on them, so planted talons stay at y = 0 exactly.
+    const pitch = cur.bodyPitch - heaveV * 0.016 * flyInfluence;
+    const bank = Math.sin(animTime * 0.52) * 0.09 * flyInfluence;
     const cp = Math.cos(pitch);
     const sp = Math.sin(pitch);
-    bodyPivot.rotation.x = pitch;
-    bodyPivot.position.y = bob + HIP_Y - (HIP_Y * cp - HIP_Z * sp);
-    bodyPivot.position.z = cur.lunge * 0.7 + HIP_Z - (HIP_Y * sp + HIP_Z * cp);
+    bodyPivot.rotation.set(pitch, 0, bank);
+    bodyPivot.position.y = (FLIGHT_LEVEL + heave) * flyInfluence + HIP_Y - (HIP_Y * cp - HIP_Z * sp);
+    bodyPivot.position.z = cur.lunge * 1.1 * grounded + HIP_Z - (HIP_Y * sp + HIP_Z * cp);
 
-    // Hind legs tuck in flight, stay vertical while grounded
-    const legX = cur.legTuck * 0.9 - pitch * (1 - flyInfluence);
+    // Hind legs trail in flight, stay vertical while grounded
+    const legX = flyInfluence * (1.50 + 0.03 * Math.sin(flapPhase * Math.PI * 2 - 1.2)) - pitch * grounded;
     leftLegPivot.rotation.x = legX;
     rightLegPivot.rotation.x = legX;
-    leftLegPivot.rotation.z = -cur.legTuck * 0.15;
-    rightLegPivot.rotation.z = cur.legTuck * 0.15;
+    leftLegPivot.rotation.z = -flyInfluence * 0.10;
+    rightLegPivot.rotation.z = flyInfluence * 0.10;
 
-    // Neck: absolute pitch profile per pose + a slow breathing S-sway
-    const swayAmp = 0.035 * (1 - flyInfluence * 0.6);
+    // Wings: control -> bones -> airflow -> membranes
+    airflow.time = animTime;
+    airflow.speed = 3.0 + (FLIGHT_SPEED - 3.0) * flyInfluence + 4.0 * cur.mantle;
+    airflow.heave = heaveV * flyInfluence;
+    poseWings({ plant: cur.plant, mantle: cur.mantle, amp: cur.flapAmp * effort, tremble: cur.roar, phase: flapPhase, dt: step });
+    if (!simReady) { // first frame: no previous surface yet, so no velocity
+      for (const w of wings) { wingFK(w); for (const p of w.panels) panelBase(w, p); }
+      simReady = true;
+    }
+    updateWingMembranes(step);
+
+    // Neck: absolute pitch profile per pose + a slow breathing S-sway. In
+    // flight it counters the heave, keeping the gaze level like a raptor.
+    const swayAmp = 0.032 * (1 - flyInfluence * 0.6);
     let prevPitch = 0;
     for (let i = 0; i < NECK_SEGMENTS; i++) {
-      const p = cur.neck[i] + Math.sin(animTime * 1.1 - i * 0.5) * 0.010;
+      const p = cur.neck[i] + Math.sin(animTime * 1.1 - i * 0.5) * 0.010 - heaveV * 0.012 * flyInfluence * (i / NECK_SEGMENTS);
       neckSegments[i].rotation.x = -(p - prevPitch);
-      neckSegments[i].rotation.y = Math.sin(animTime * 0.9 + i * 0.6) * swayAmp;
+      neckSegments[i].rotation.y = Math.sin(animTime * 0.85 + i * 0.6) * swayAmp;
       prevPitch = p;
     }
 
     // Head: absolute pitch, tremor while roaring; jaw hinge
     headGroup.rotation.x = -(cur.headPitch - prevPitch);
-    headGroup.rotation.z = Math.sin(animTime * 30) * 0.012 * cur.roar;
+    headGroup.rotation.z = Math.sin(animTime * 30) * 0.010 * cur.roar;
     headGroup.rotation.y = Math.sin(animTime * 24) * 0.008 * cur.roar;
     jawPivot.rotation.x = cur.jawOpen * MAX_JAW;
 
@@ -3277,116 +3732,25 @@ export function createDragon(THREE, options = {}) {
     // a travelling S-wave runs down it either way
     for (let i = 0; i < tailSegments.length; i++) {
       const t = i / (tailSegments.length - 1);
-      tailSegments[i].rotation.y = Math.sin(animTime * 1.3 - i * 0.55) * (0.03 + t * 0.06);
+      tailSegments[i].rotation.y = Math.sin(animTime * 1.15 - i * 0.55) * (0.03 + t * 0.06);
       const droop = i < 3 ? -0.085 : 0.052;
-      tailSegments[i].rotation.x = droop * (1 - 0.75 * flyInfluence) + Math.sin(animTime * 1.1 - i * 0.4) * 0.014;
+      tailSegments[i].rotation.x = droop * (1 - 0.75 * flyInfluence) + Math.sin(animTime * 1.0 - i * 0.4) * 0.014
+        + heaveV * 0.010 * flyInfluence * t
+        - (i < 4 ? pitch * grounded * 0.24 : 0); // rearing up must not drive the tail into the ground
     }
-
-    // Wings: fold + flap with secondary wrist/finger lag (tips trail)
-    const fold = cur.wingFold;
-    const amp = cur.flapAmp;
-    for (const w of wings) {
-      const s = w.side;
-      w.pivot.rotation.y = s * fold * 0.85;
-      w.pivot.rotation.z = s * (flap * amp - fold * 0.10);
-      w.elbow.rotation.y = s * fold * 0.45;
-      w.elbow.rotation.z = s * (Math.sin(flapPhase - 0.5) * amp * 0.18 + fold * 0.12);
-      w.elbow.rotation.x = s * Math.sin(flapPhase - 0.5) * amp * 0.22;
-      w.wrist.rotation.y = s * fold * 0.50;
-      w.wrist.rotation.z = s * (Math.sin(flapPhase - 1.0) * amp * 0.12);
-      w.wrist.rotation.x = s * Math.sin(flapPhase - 1.0) * amp * 0.28;
-      for (let f = 0; f < w.fingerGroups.length; f++) {
-        w.fingerGroups[f].rotation.x = s * Math.sin(flapPhase - 1.4 - f * 0.25) * amp * 0.30;
-        w.fingerGroups[f].rotation.y = s * fold * 0.10;
-        w.fingerGroups[f].rotation.z = s * Math.sin(flapPhase - 1.4 - f * 0.25) * amp * 0.06;
-      }
-    }
-    updateWingMembranes(fold, animTime, amp);
 
     updateMouth();
 
     // Idle chest breathing — about the body axis, blended into neck and tail
-    const breath = (Math.sin(animTime * 1.1) * 0.5 + 0.5) * (1 - flyInfluence);
+    const breath = (Math.sin(animTime * 1.1) * 0.5 + 0.5) * grounded;
     chestBone.scale.set(1 + breath * 0.022, 1 + breath * 0.018, 1);
 
     // Deep throat furnace + molten eye pulse
     matPharynx.color.setScalar(throatGlow * 1.15);
-    throatLight.intensity = throatGlow * 3.6;
+    throatLight.intensity = throatGlow * 3.0 * DU * DU;
     matEye.emissiveIntensity = 1.25 + Math.sin(animTime * 2.0) * 0.12 + throatGlow * 0.35;
 
-    // Fire breath rendering
-    const firing = fireIntensity > 0.01;
-    fireGroup.visible = firing;
-    if (firing) {
-      for (let i = 0; i < flameLayers.length; i++) {
-        const L = flameLayers[i];
-        const flick = 0.85 + 0.15 * Math.sin(animTime * 27 + i * 2.1) + 0.08 * Math.sin(animTime * 43 + i);
-        const f = fireIntensity;
-        L.mesh.scale.set(f * flick, f * flick, f * (0.7 + 0.5 * flick));
-        L.mat.opacity = L.baseOpacity * f * flick;
-        // animated vertex-twist / scroll turbulence (jagged ribbons churn)
-        const arr = L.positions;
-        const spin = animTime * L.spinSpeed;
-        const bz = L.baseZ;
-        const br = L.baseR;
-        const ba = L.baseA;
-        for (let vi = 0; vi < bz.length; vi++) {
-          const z = bz[vi];
-          const t = z / L.length;
-          const ang = ba[vi] + L.twistAmp * t * spin + i * 0.7;
-          const rr = br[vi] * (0.85 + 0.3 * Math.sin(animTime * 22 + z * 1.5 + vi * 0.13));
-          arr[vi * 3] = Math.cos(ang) * rr;
-          arr[vi * 3 + 1] = Math.sin(ang) * rr;
-          arr[vi * 3 + 2] = z;
-        }
-        L.geo.attributes.position.needsUpdate = true;
-      }
-      // bright orange-gold emissive glow pulse at the mouth
-      const gf = fireIntensity * (0.8 + 0.3 * Math.sin(animTime * 31));
-      flameGlow.material.opacity = 0.85 * gf;
-      flameGlow.scale.setScalar(0.8 + 0.6 * gf);
-      for (let i = 0; i < EMBER_COUNT; i++) {
-        const i3 = i * 3;
-        if (emberLife[i] > 0) {
-          emberLife[i] -= step * 1.3;
-          emberPos[i3] += emberVel[i3] * step;
-          emberPos[i3 + 1] += emberVel[i3 + 1] * step;
-          emberPos[i3 + 2] += emberVel[i3 + 2] * step;
-          emberVel[i3] *= 1.015;
-          emberVel[i3 + 1] += step * 0.6;
-          const l = Math.max(0, emberLife[i]) * fireIntensity;
-          emberCol[i3] = EMBER_BASE.r * l;
-          emberCol[i3 + 1] = EMBER_BASE.g * l;
-          emberCol[i3 + 2] = EMBER_BASE.b * l;
-          if (emberLife[i] <= 0) { emberCol[i3] = emberCol[i3 + 1] = emberCol[i3 + 2] = 0; }
-        } else if (fireIntensity > 0.15 && Math.random() < fireIntensity * 0.4) {
-          emberLife[i] = 0.5 + Math.random() * 0.6;
-          emberPos[i3] = (Math.random() - 0.5) * 0.6;
-          emberPos[i3 + 1] = (Math.random() - 0.5) * 0.6;
-          emberPos[i3 + 2] = 0.2 + Math.random() * 0.4;
-          emberVel[i3] = (Math.random() - 0.5) * 2.0;
-          emberVel[i3 + 1] = (Math.random() - 0.5) * 2.0;
-          emberVel[i3 + 2] = 9 + Math.random() * 7;
-        }
-      }
-      emberGeo.attributes.position.needsUpdate = true;
-      emberGeo.attributes.color.needsUpdate = true;
-    } else {
-      for (const L of flameLayers) {
-        L.mesh.scale.set(0.0001, 0.0001, 0.0001);
-        L.mat.opacity = 0;
-      }
-      flameGlow.material.opacity = 0;
-      flameGlow.scale.setScalar(0.0001);
-      for (let i = 0; i < EMBER_COUNT; i++) {
-        const i3 = i * 3;
-        emberLife[i] = 0;
-        emberPos[i3] = 0; emberPos[i3 + 1] = 0; emberPos[i3 + 2] = 0;
-        emberCol[i3] = 0; emberCol[i3 + 1] = 0; emberCol[i3 + 2] = 0;
-      }
-      emberGeo.attributes.position.needsUpdate = true;
-      emberGeo.attributes.color.needsUpdate = true;
-    }
+    updateFire(step);
 
     // re-derive instanced armor so plates, fins and thorns ride the hide
     updateArmor();
@@ -3441,7 +3805,7 @@ export function createDragon(THREE, options = {}) {
   }
 
   // ------------------------------------------------------------------
-  // Shadows + initial pose snap
+  // Shadows, meters, initial pose snap
   // ------------------------------------------------------------------
   group.traverse((o) => {
     if (o.isMesh) {
@@ -3449,15 +3813,22 @@ export function createDragon(THREE, options = {}) {
       o.receiveShadow = opts.receiveShadow;
     }
   });
-  for (const L of flameLayers) { L.mesh.castShadow = false; L.mesh.receiveShadow = false; }
+  // Paper-thin two-sided sheets alias against their own shadow map: they cast
+  // shadows on everything else but do not receive any.
+  for (const w of wings) for (const p of w.panels) {
+    p.mesh.receiveShadow = false;
+    if (p.border) p.border.mesh.receiveShadow = false;
+  }
+  plume.castShadow = false;
+  plume.receiveShadow = false;
   // V5.1 — translucent saliva filaments must not cast opaque shadow lines
   for (const st of salivaStrands) st.mesh.castShadow = false;
-  flameGlow.castShadow = false;
-  flameGlow.receiveShadow = false;
   embers.castShadow = false;
   embers.receiveShadow = false;
 
-  update(0);
+  rig.scale.setScalar(DU); // design units -> meters, after every rest-pose bind
+  // Settle the sails before the first frame so they never pop into shape.
+  for (let i = 0; i < 90; i++) update(1 / 45);
 
   return {
     group,
