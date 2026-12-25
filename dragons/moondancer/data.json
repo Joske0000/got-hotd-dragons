@@ -1,0 +1,64 @@
+{
+  "id": "moondancer",
+  "name": "Moondancer",
+  "epithet": "The Slender Swift",
+  "series": [
+    "House of the Dragon"
+  ],
+  "era": "Dance of the Dragons (~12–13 years old)",
+  "status": "Active in HotD S2 (Black Faction)",
+  "riders": [
+    "Lady Baela Targaryen"
+  ],
+  "faction": "The Blacks",
+  "size_tier": "Very Small (Tier 5 - Juvenile Scout)",
+  "skull_breed": "Canine / Razor-Sleek",
+  "dimensions": {
+    "length_m": 14.5,
+    "wingspan_m": 24.0,
+    "height_standing_m": 4.0,
+    "skull_length_m": 1.5,
+    "estimated_weight_tons": 4.2,
+    "scale_note": "Very lean, barely rideable war-horse-sized torso with long swift wings; fastest juvenile scout in HotD S2."
+  },
+  "colors": {
+    "primary_scales": "Pale Mint-Emerald Green with Dark Stripes",
+    "primary_hex": "#6BA375",
+    "secondary_accents": "Pearlescent Ivory Horns, Crest & Belly",
+    "secondary_hex": "#E3E6DC",
+    "wing_membrane": "Pale Translucent Jade-Green",
+    "wing_hex": "#85B88E",
+    "eyes": "Sharp Bright Green-Gold",
+    "eye_hex": "#C8E040",
+    "flame": "Bright sharp orange-yellow",
+    "flame_hex": "#FF801A"
+  },
+  "anatomy": {
+    "build": "Ultra-lean, lithe, falcon-like juvenile body; distinctive subtle dark striping along her pale green hide.",
+    "head_and_horns": "Sharp, crested canine-like head with a striking pale pearlescent mohawk-like dorsal crest.",
+    "neck_and_tail": "Thin, whip-like neck and tail built for extreme banking turns.",
+    "wings": "Pointed, high-speed falcon-like wings ideal for treetop-level pursuit.",
+    "distinctive_traits": "Iconic pale green striped scales + pearl crest; dives like a peregrine falcon (seen chasing Criston Cole's column in S2)."
+  },
+  "combat_profile": {
+    "speed": 9.5,
+    "agility": 10,
+    "armor": 3,
+    "firepower": 4.5,
+    "experience": 3.5,
+    "fighting_style": "Reconnaissance, treetop dive-attacks, extreme agility.",
+    "vocal_signature": "Sharp, piercing, falcon-like screech."
+  },
+  "threejs_hints": {
+    "unit_scale": 1.0,
+    "bounding_box_m": [
+      24.0,
+      4.0,
+      14.5
+    ],
+    "roughness": 0.45,
+    "metalness": 0.18,
+    "emissive_flame": "#FF801A"
+  },
+  "wiki_url": "https://gameofthrones.fandom.com/wiki/Moondancer"
+}

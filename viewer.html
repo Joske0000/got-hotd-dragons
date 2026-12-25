@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GoT & HotD Dragons — Three.js QA & Scale Viewer</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: #0d1016;
+      color: #e6e9ef;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      overflow: hidden;
+    }
+    #canvas-container { width: 100vw; height: 100vh; }
+    #hud {
+      position: fixed;
+      top: 14px;
+      left: 14px;
+      background: rgba(15, 19, 28, 0.86);
+      backdrop-filter: blur(8px);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 10px;
+      padding: 12px 14px;
+      width: 280px;
+      font-size: 13px;
+      z-index: 10;
+    }
+    #hud h1 { font-size: 15px; margin-bottom: 8px; color: #f5c56b; }
+    .row { margin-bottom: 8px; display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+    label { font-size: 11px; color: #9aa4b5; display: block; margin-bottom: 3px; text-transform: uppercase; letter-spacing: 0.04em; }
+    select, button {
+      background: #1b2230;
+      color: #eef2f7;
+      border: 1px solid rgba(255,255,255,0.16);
+      border-radius: 6px;
+      padding: 5px 8px;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    select { width: 100%; }
+    button:hover { background: #293347; }
+    button.active { background: #c98a2c; color: #0b0e14; border-color: #f5c56b; font-weight: 600; }
+    #stats {
+      margin-top: 8px;
+      padding-top: 8px;
+      border-top: 1px solid rgba(255,255,255,0.1);
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 11px;
+      line-height: 1.5;
+      color: #b7c2d4;
+    }
+    #error-box {
+      display: none;
+      position: fixed;
+      bottom: 16px;
+      left: 16px;
+      right: 16px;
+      max-height: 30vh;
+      overflow: auto;
+      background: rgba(140, 22, 22, 0.94);
+      border: 1px solid #ff6b6b;
+      border-radius: 8px;
+      padding: 12px;
+      font-family: ui-monospace, monospace;
+      font-size: 12px;
+      white-space: pre-wrap;
+      z-index: 20;
+    }
+  </style>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://unpkg.com/three@0.170.0/build/three.module.js",
+        "three/addons/": "https://unpkg.com/three@0.170.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <div id="canvas-container"></div>
+  <div id="hud">
+    <h1>Dragons Three.js QA Viewer</h1>
+    <div style="margin-bottom:8px;">
+      <label for="dragon-select">Dragon Module</label>
+      <select id="dragon-select"></select>
+    </div>
+    <div>
+      <label>Pose</label>
+      <div class="row" id="pose-btns">
+        <button data-pose="idle" class="active">Idle</button>
+        <button data-pose="fly">Fly</button>
+        <button data-pose="roar">Roar</button>
+        <button data-pose="attack">Attack</button>
+      </div>
+    </div>
+    <div>
+      <label>Camera Angle</label>
+      <div class="row" id="cam-btns">
+        <button data-angle="hero" class="active">3/4 Hero</button>
+        <button data-angle="head">Head Close-Up</button>
+        <button data-angle="side">Side</button>
+        <button data-angle="front">Front</button>
+        <button data-angle="top">Top</button>
+      </div>
+    </div>
+    <div class="row">
+      <button id="btn-fire">Fire: OFF</button>
+      <button id="btn-bounds">Bounds: OFF</button>
+      <button id="btn-human" class="active">Human 1.8m</button>
+    </div>
+    <div id="stats">Loading catalog...</div>
+  </div>
+  <div id="error-box"></div>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+    const params = new URLSearchParams(location.search);
+    const initialDragon = params.get('dragon') || 'drogon';
+    const initialPose = params.get('pose') || 'idle';
+    const initialAngle = params.get('angle') || 'hero';
+    let fireOn = params.get('fire') === '1';
+    let boundsOn = params.get('bounds') === '1';
+    let showHuman = params.get('human') !== '0';
+    if (params.get('hud') === '0') document.getElementById('hud').style.display = 'none';
+
+    const errorBox = document.getElementById('error-box');
+    function showError(msg) {
+      errorBox.style.display = 'block';
+      errorBox.textContent = msg;
+      console.error(msg);
+    }
+    window.addEventListener('error', (e) => showError(`Runtime Error: ${e.message}\n${e.filename}:${e.lineno}`));
+    window.addEventListener('unhandledrejection', (e) => showError(`Promise Rejection: ${e.reason}`));
+
+    // Scene setup
+    const container = document.getElementById('canvas-container');
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x141923);
+    scene.fog = new THREE.FogExp2(0x141923, 0.0022);
+
+    const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.2, 2000);
+    const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.15;
+    container.appendChild(renderer.domElement);
+
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.07;
+
+    // Lighting (dramatic studio + sky/ground hemisphere)
+    scene.add(new THREE.HemisphereLight(0xcfe0ff, 0x2b2520, 0.85));
+    const keyLight = new THREE.DirectionalLight(0xfff1dc, 2.2);
+    keyLight.position.set(80, 120, 90);
+    keyLight.castShadow = true;
+    keyLight.shadow.mapSize.set(2048, 2048);
+    keyLight.shadow.camera.near = 1;
+    keyLight.shadow.camera.far = 450;
+    const dShadow = 120;
+    keyLight.shadow.camera.left = -dShadow;
+    keyLight.shadow.camera.right = dShadow;
+    keyLight.shadow.camera.top = dShadow;
+    keyLight.shadow.camera.bottom = -dShadow;
+    scene.add(keyLight);
+
+    const rimLight = new THREE.DirectionalLight(0x6ea8ff, 0.9);
+    rimLight.position.set(-90, 50, -80);
+    scene.add(rimLight);
+
+    // Ground + metric grid (1 unit = 1m, major lines every 10m)
+    const ground = new THREE.Mesh(
+      new THREE.PlaneGeometry(800, 800),
+      new THREE.MeshStandardMaterial({ color: 0x1b202b, roughness: 0.92, metalness: 0.05 })
+    );
+    ground.rotation.x = -Math.PI / 2;
+    ground.receiveShadow = true;
+    scene.add(ground);
+
+    const grid = new THREE.GridHelper(300, 30, 0x4b5c7a, 0x283244);
+    grid.position.y = 0.01;
+    scene.add(grid);
+
+    // 1.8m Human scale reference silhouette
+    const humanGroup = new THREE.Group();
+    const humanMat = new THREE.MeshStandardMaterial({ color: 0xffd166, roughness: 0.6 });
+    const hBody = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.18, 1.35, 12), humanMat);
+    hBody.position.y = 0.675;
+    hBody.castShadow = true;
+    const hHead = new THREE.Mesh(new THREE.SphereGeometry(0.14, 12, 12), humanMat);
+    hHead.position.y = 1.56;
+    hHead.castShadow = true;
+    humanGroup.add(hBody, hHead);
+    humanGroup.position.set(5, 0, 5);
+    humanGroup.visible = showHuman;
+    scene.add(humanGroup);
+
+    let catalog = [];
+    let currentDragon = null;
+    let currentMeta = null;
+    let currentPose = initialPose;
+
+    function frameCamera(angle = 'hero') {
+      if (!currentMeta) return;
+      const L = currentMeta.dimensions.length_m;
+      const W = currentMeta.dimensions.wingspan_m;
+      const H = currentMeta.dimensions.height_standing_m;
+      const span = Math.max(L, W * 0.72, H * 2.2);
+      const targetY = H * 0.45;
+      controls.target.set(0, targetY, 0);
+
+      if (angle === 'head') {
+        const headObj = currentDragon?.group?.getObjectByName('headGroup');
+        if (headObj) {
+          headObj.updateMatrixWorld(true);
+          const hp = new THREE.Vector3();
+          headObj.getWorldPosition(hp);
+          const sLen = currentMeta.dimensions.skull_length_m || 4.5;
+          controls.target.set(hp.x, hp.y, hp.z + sLen * 0.45);
+          camera.position.set(hp.x + sLen * 1.45, hp.y + sLen * 0.55, hp.z + sLen * 1.65);
+        }
+      } else if (angle === 'side') {
+        camera.position.set(span * 1.15, H * 0.75, 0);
+      } else if (angle === 'front') {
+        camera.position.set(0, H * 0.85, span * 1.15);
+      } else if (angle === 'top') {
+        camera.position.set(0, span * 1.45, 0.01);
+      } else {
+        camera.position.set(span * 0.78, H * 0.95 + span * 0.25, span * 0.85);
+      }
+      controls.update();
+    }
+
+    async function loadDragon(slug) {
+      errorBox.style.display = 'none';
+      if (currentDragon) {
+        scene.remove(currentDragon.group);
+        if (typeof currentDragon.dispose === 'function') currentDragon.dispose();
+        currentDragon = null;
+      }
+
+      currentMeta = catalog.find(d => d.id === slug) || catalog[0];
+      const statsEl = document.getElementById('stats');
+      statsEl.textContent = `Loading dragons/${slug}/model.js...`;
+
+      try {
+        const mod = await import(`./dragons/${slug}/model.js?t=${Date.now()}`);
+        if (typeof mod.createDragon !== 'function') {
+          throw new Error(`dragons/${slug}/model.js does not export createDragon(THREE, options)`);
+        }
+        currentDragon = mod.createDragon(THREE, {
+          debugBounds: boundsOn,
+          initialPose: currentPose,
+          castShadow: true,
+          receiveShadow: true,
+        });
+        scene.add(currentDragon.group);
+        if (typeof currentDragon.setPose === 'function') currentDragon.setPose(currentPose);
+        if (typeof currentDragon.setFireBreath === 'function') currentDragon.setFireBreath(fireOn);
+
+        // Position 1.8m human reference near right side of dragon
+        const halfW = Math.min(currentMeta.dimensions.wingspan_m * 0.22, 14);
+        humanGroup.position.set(halfW + 3, 0, currentMeta.dimensions.length_m * 0.18);
+
+        // Measure actual Box3
+        currentDragon.group.updateMatrixWorld(true);
+        const box = new THREE.Box3().setFromObject(currentDragon.group);
+        const size = new THREE.Vector3();
+        box.getSize(size);
+
+        const stats = typeof currentDragon.getStats === 'function' ? currentDragon.getStats() : {};
+        statsEl.innerHTML = [
+          `<b>${currentMeta.name}</b> (${currentMeta.epithet})`,
+          `Target: L=${currentMeta.dimensions.length_m}m W=${currentMeta.dimensions.wingspan_m}m H=${currentMeta.dimensions.height_standing_m}m`,
+          `Actual Box3: X=${size.x.toFixed(1)}m Y=${size.y.toFixed(1)}m Z=${size.z.toFixed(1)}m`,
+          `Min Y (ground=0): ${box.min.y.toFixed(2)}m`,
+          `Triangles: ${(stats.triangleCount ?? '?').toLocaleString()}`,
+        ].join('<br/>');
+
+        frameCamera(initialAngle);
+        window.__DRAGON_READY__ = { slug, stats, actualSize: size.toArray(), minY: box.min.y };
+      } catch (err) {
+        showError(`Failed to load dragons/${slug}/model.js:\n${err.stack || err.message}`);
+        statsEl.textContent = `No model.js yet or load error for "${slug}".`;
+      }
+    }
+
+    // Load master catalog
+    const res = await fetch('./data/dragons.json');
+    const data = await res.json();
+    catalog = data.dragons;
+
+    const select = document.getElementById('dragon-select');
+    for (const d of catalog) {
+      const opt = document.createElement('option');
+      opt.value = d.id;
+      opt.textContent = `${d.name} (${d.dimensions.length_m}m / ${d.dimensions.wingspan_m}m)`;
+      if (d.id === initialDragon) opt.selected = true;
+      select.appendChild(opt);
+    }
+    select.addEventListener('change', () => loadDragon(select.value));
+
+    document.querySelectorAll('#pose-btns button').forEach(btn => {
+      if (btn.dataset.pose === currentPose) btn.classList.add('active');
+      else btn.classList.remove('active');
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('#pose-btns button').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        currentPose = btn.dataset.pose;
+        if (currentDragon?.setPose) currentDragon.setPose(currentPose);
+      });
+    });
+
+    document.querySelectorAll('#cam-btns button').forEach(btn => {
+      if (btn.dataset.angle === initialAngle) btn.classList.add('active');
+      else btn.classList.remove('active');
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('#cam-btns button').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        frameCamera(btn.dataset.angle);
+      });
+    });
+
+    const btnFire = document.getElementById('btn-fire');
+    btnFire.textContent = `Fire: ${fireOn ? 'ON' : 'OFF'}`;
+    if (fireOn) btnFire.classList.add('active');
+    btnFire.addEventListener('click', () => {
+      fireOn = !fireOn;
+      btnFire.textContent = `Fire: ${fireOn ? 'ON' : 'OFF'}`;
+      btnFire.classList.toggle('active', fireOn);
+      if (currentDragon?.setFireBreath) currentDragon.setFireBreath(fireOn);
+    });
+
+    const btnBounds = document.getElementById('btn-bounds');
+    btnBounds.textContent = `Bounds: ${boundsOn ? 'ON' : 'OFF'}`;
+    if (boundsOn) btnBounds.classList.add('active');
+    btnBounds.addEventListener('click', () => {
+      boundsOn = !boundsOn;
+      btnBounds.textContent = `Bounds: ${boundsOn ? 'ON' : 'OFF'}`;
+      btnBounds.classList.toggle('active', boundsOn);
+      loadDragon(select.value);
+    });
+
+    const btnHuman = document.getElementById('btn-human');
+    btnHuman.classList.toggle('active', showHuman);
+    btnHuman.addEventListener('click', () => {
+      showHuman = !showHuman;
+      btnHuman.classList.toggle('active', showHuman);
+      humanGroup.visible = showHuman;
+    });
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    await loadDragon(initialDragon);
+
+    const clock = new THREE.Clock();
+    function animate() {
+      requestAnimationFrame(animate);
+      const dt = Math.min(clock.getDelta(), 0.05);
+      if (currentDragon?.update) {
+        currentDragon.update(dt, { pose: currentPose, fire: fireOn });
+      }
+      controls.update();
+      renderer.render(scene, camera);
+    }
+    animate();
+  </script>
+</body>
+</html>

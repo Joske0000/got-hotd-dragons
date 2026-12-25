@@ -1,0 +1,64 @@
+{
+  "id": "drogon",
+  "name": "Drogon",
+  "epithet": "The Winged Shadow / Balerion Reborn",
+  "series": [
+    "Game of Thrones"
+  ],
+  "era": "War of the Five Kings to S8 (~7 years old, magically accelerated growth)",
+  "status": "Alive (flew east after S8)",
+  "riders": [
+    "Daenerys Targaryen"
+  ],
+  "faction": "House Targaryen (Daenerys)",
+  "size_tier": "Medium-Large (Tier 3 - Prime Apex GoT Dragon)",
+  "skull_breed": "Classic Valyrian / Dinosaur-Fierce (Pixomondo GoT Blueprint)",
+  "dimensions": {
+    "length_m": 42.0,
+    "wingspan_m": 64.0,
+    "height_standing_m": 12.5,
+    "skull_length_m": 4.2,
+    "estimated_weight_tons": 55,
+    "scale_note": "GoT S7-S8 practical VFX size ~40–45m length, ~64m wingspan (production cited '747-class' wingspan ~64–68m). Largest of Daenerys's trio."
+  },
+  "colors": {
+    "primary_scales": "Coal Black & Deep Charcoal",
+    "primary_hex": "#1B1B1E",
+    "secondary_accents": "Blood-Red Horn & Spine Highlights",
+    "secondary_hex": "#8A1C1C",
+    "wing_membrane": "Leathery Black-Red with Crimson Veining",
+    "wing_hex": "#4D1616",
+    "eyes": "Fiery Molten Red-Gold",
+    "eye_hex": "#E05A1E",
+    "flame": "Explosive kinetic golden-orange firestream (~9m wide beam) capable of blasting masonry",
+    "flame_hex": "#FF6A00"
+  },
+  "anatomy": {
+    "build": "Iconic muscular, balanced, ferocious war-dragon silhouette; broad chest, powerful talons, razor-sharp dorsal spikes.",
+    "head_and_horns": "Classic fierce triangular GoT skull with swept-back ribbed black horns tipped with crimson-red, sharp cheek-frill spikes.",
+    "neck_and_tail": "Muscular ridged neck with prominent red-tinted spinal fins; whip-strong spiked tail.",
+    "wings": "Massive dark bat-like wings with rich crimson-red translucent membranes when backlit by fire or sunlight.",
+    "distinctive_traits": "Explosive concussive firebreath (melted the Iron Throne & Red Keep towers); black-and-red coloration mirroring Balerion."
+  },
+  "combat_profile": {
+    "speed": 8.5,
+    "agility": 8.5,
+    "armor": 7.5,
+    "firepower": 9.5,
+    "experience": 9,
+    "fighting_style": "Relentless close-air support, devastating low-altitude strafing runs, ruthless precision strikes.",
+    "vocal_signature": "Iconic layered GoT dragon roar (lion, alligator, elephant, tortoise vocal synthesis)."
+  },
+  "threejs_hints": {
+    "unit_scale": 1.0,
+    "bounding_box_m": [
+      64.0,
+      12.5,
+      42.0
+    ],
+    "roughness": 0.62,
+    "metalness": 0.16,
+    "emissive_flame": "#FF6A00"
+  },
+  "wiki_url": "https://gameofthrones.fandom.com/wiki/Drogon"
+}

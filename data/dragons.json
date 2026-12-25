@@ -1,0 +1,1681 @@
+{
+  "version": "1.0.0",
+  "scale_unit": "meters (1 Three.js unit = 1 meter)",
+  "scale_anchor": "Vhagar = 90m length, 150m wingspan (HBO HotD VFX)",
+  "count": 20,
+  "dragons": [
+    {
+      "id": "balerion",
+      "name": "Balerion",
+      "epithet": "The Black Dread",
+      "series": [
+        "House of the Dragon (lore/skull)",
+        "Game of Thrones (skull)"
+      ],
+      "era": "Aegon's Conquest to Viserys I (died 94 AC)",
+      "status": "Deceased (old age, ~208 years old)",
+      "riders": [
+        "Aegon I Targaryen",
+        "Maegor I Targaryen",
+        "Princess Aerea Targaryen",
+        "Viserys I Targaryen"
+      ],
+      "faction": "House Targaryen (Pre-Dance)",
+      "size_tier": "Colossal (Tier 0 - Apex Legend)",
+      "skull_breed": "Dinosaur / Ancient Theropod (Apex)",
+      "dimensions": {
+        "length_m": 125.0,
+        "wingspan_m": 205.0,
+        "height_standing_m": 34.0,
+        "skull_length_m": 11.5,
+        "estimated_weight_tons": 420,
+        "scale_note": "Lore & skull-extrapolated peak size (~35–40% larger than Vhagar). Jaws could swallow a mammoth whole; shadow engulfed entire towns."
+      },
+      "colors": {
+        "primary_scales": "Obsidian Pitch Black",
+        "primary_hex": "#121316",
+        "secondary_accents": "Charred Charcoal & Iron-Gray",
+        "secondary_hex": "#2A2D34",
+        "wing_membrane": "Smoky Dark Slate Black",
+        "wing_hex": "#1A181B",
+        "eyes": "Glowing Molten Amber-Red",
+        "eye_hex": "#D94E1F",
+        "flame": "Black fire shot through with swirling crimson-red",
+        "flame_hex": "#FF2A00"
+      },
+      "anatomy": {
+        "build": "Titanic, barrel-chested, overwhelmingly muscular, prehistoric apex predator.",
+        "head_and_horns": "Enormous heavy-jawed skull (larger than a carriage), thick jagged obsidian horns sweeping back like a crown, massive fang-like black teeth the size of longswords.",
+        "neck_and_tail": "Thick, armored, pillar-like neck; heavy spiked tail capable of shattering stone towers.",
+        "wings": "Monstrous bat-like leathery wings with thick scarred leading edges and massive wing-claws; beats create gale-force windstorms.",
+        "distinctive_traits": "Black bones and teeth infused with high iron content; ancient battle scars from Valyria and his mysterious trip with Aerea."
+      },
+      "combat_profile": {
+        "speed": 4,
+        "agility": 3,
+        "armor": 10,
+        "firepower": 10,
+        "experience": 10,
+        "fighting_style": "Overwhelming brute force, apocalyptic black-flame breath capable of melting Harrenhal's stone towers, crushing aerial dives.",
+        "vocal_signature": "Earth-shaking subterranean bass roar that rattles armor and stone."
+      },
+      "threejs_hints": {
+        "unit_scale": 1.0,
+        "bounding_box_m": [
+          205.0,
+          34.0,
+          125.0
+        ],
+        "roughness": 0.72,
+        "metalness": 0.18,
+        "emissive_flame": "#FF2A00"
+      },
+      "wiki_url": "https://gameofthrones.fandom.com/wiki/Balerion",
+      "reference_images": [
+        "reference-images/balerion/01_main.jpg"
+      ],
+      "image_details": [
+        {
+          "file": "01_main.jpg",
+          "source_url": "https://cdn.mos.cms.futurecdn.net/SQQA7D9T2crsC9U33Edy6R.jpg",
+          "source_page": "https://www.marieclaire.com/culture/tv-shows/all-dragons-house-of-the-dragon-explained/",
+          "alt": "the head of balerion is on display in the red keep in house of the dragon",
+          "size_kb": 2297.3
+        }
+      ]
+    },
+    {
+      "id": "vhagar",
+      "name": "Vhagar",
+      "epithet": "Queen of All Dragons",
+      "series": [
+        "House of the Dragon"
+      ],
+      "era": "Dance of the Dragons (~181 years old)",
+      "status": "Active in HotD (Green Faction)",
+      "riders": [
+        "Visenya Targaryen",
+        "Baelon Targaryen",
+        "Laena Velaryon",
+        "Aemond Targaryen"
+      ],
+      "faction": "The Greens",
+      "size_tier": "Colossal (Tier 1 - Living Titan)",
+      "skull_breed": "Dinosaur / Iguana-Theropod Hybrid",
+      "dimensions": {
+        "length_m": 90.0,
+        "wingspan_m": 150.0,
+        "height_standing_m": 25.0,
+        "skull_length_m": 8.2,
+        "estimated_weight_tons": 240,
+        "scale_note": "Official HBO HotD VFX scale anchor: ~90 m length, ~150 m wingspan (roughly 3x bulk of adult war dragons)."
+      },
+      "colors": {
+        "primary_scales": "Weathered Bronze-Olive & Mossy Dark Green",
+        "primary_hex": "#3B4A37",
+        "secondary_accents": "Muted Copper-Bronze & Ash-Gray",
+        "secondary_hex": "#6E5A44",
+        "wing_membrane": "Tattered Earthy Brown-Olive",
+        "wing_hex": "#4A3F33",
+        "eyes": "Pale Aged Yellow-Green",
+        "eye_hex": "#A8B058",
+        "flame": "Blinding incandescent orange-gold with white-hot core",
+        "flame_hex": "#FF7A1A"
+      },
+      "anatomy": {
+        "build": "Hulking, ancient, heavy-bellied juggernaut with sagging, battle-worn skin and massive muscular shoulders.",
+        "head_and_horns": "Broad, heavy dinosaur-like skull with a pronounced sagging throat pouch (dewlap), worn/blunted osteoderms, minimal broken horns, scarred snout.",
+        "neck_and_tail": "Massive, thick, wrinkled neck with heavy armored plates; long heavy tail scarred from a century of wars.",
+        "wings": "Colossal weathered wings with visible holes, tears, and notched trailing edges from age and combat.",
+        "distinctive_traits": "Iconic hanging throat gullet/dewlap, torn wing membranes, mossy ancient hide, slow menacing wingbeats."
+      },
+      "combat_profile": {
+        "speed": 4,
+        "agility": 3,
+        "armor": 10,
+        "firepower": 9.5,
+        "experience": 10,
+        "fighting_style": "Ambush tactics using cloud cover, devastating bone-crushing bite, unstoppable momentum, massive thermal shockwaves.",
+        "vocal_signature": "Deep, gravelly, foghorn-like ancient bellow mixed with metallic rasp."
+      },
+      "threejs_hints": {
+        "unit_scale": 1.0,
+        "bounding_box_m": [
+          150.0,
+          25.0,
+          90.0
+        ],
+        "roughness": 0.82,
+        "metalness": 0.08,
+        "emissive_flame": "#FF7A1A"
+      },
+      "wiki_url": "https://gameofthrones.fandom.com/wiki/Vhagar",
+      "reference_images": [
+        "reference-images/vhagar/01_main.jpg",
+        "reference-images/vhagar/02_ref_1.png",
+        "reference-images/vhagar/03_ref_2.jpg"
+      ],
+      "image_details": [
+        {
+          "file": "01_main.jpg",
+          "source_url": "https://www.thewrap.com/wp-content/uploads/2024/06/Vhagar-1.jpg?width=1024&height=576&fit=bounds",
+          "source_page": "https://www.thewrap.com/house-of-the-dragon-dragons-explained/",
+          "alt": "",
+          "size_kb": 33.4
+        },
+        {
+          "file": "02_ref_1.png",
+          "source_url": "https://cdn.mos.cms.futurecdn.net/E7A7DCGH9tHqREKXhznkMf.png",
+          "source_page": "https://www.marieclaire.com/culture/tv-shows/all-dragons-house-of-the-dragon-explained/",
+          "alt": "vhagar in house of the dragon",
+          "size_kb": 1087.1
+        },
+        {
+          "file": "03_ref_2.jpg",
+          "source_url": "https://images.production.immediate.co.uk/volatile/sites/3/2024/07/House-of-the-Dragon-63a4c24.jpg?quality=90&fit=700,467",
+          "source_page": "https://www.radiotimes.com/tv/fantasy/dragon-guide-house-of-the-dragon/",
+          "alt": "vhagar roaring in house of the dragon",
+          "size_kb": 49.5
+        }
+      ]
+    },
+    {
+      "id": "vermithor",
+      "name": "Vermithor",
+      "epithet": "The Bronze Fury",
+      "series": [
+        "House of the Dragon"
+      ],
+      "era": "Dance of the Dragons (~95 years old)",
+      "status": "Active in HotD (Black Faction)",
+      "riders": [
+        "King Jaehaerys I Targaryen",
+        "Hugh Hammer"
+      ],
+      "faction": "The Blacks",
+      "size_tier": "Gargantuan (Tier 1 - Ancient Heavyweight)",
+      "skull_breed": "Dinosaur / Armored Theropod",
+      "dimensions": {
+        "length_m": 78.0,
+        "wingspan_m": 130.0,
+        "height_standing_m": 21.5,
+        "skull_length_m": 7.0,
+        "estimated_weight_tons": 185,
+        "scale_note": "Second-largest living dragon in HotD; nearly rivals Vhagar in raw bulk while being significantly faster and in his prime."
+      },
+      "colors": {
+        "primary_scales": "Burnished Metallic Bronze & Deep Umber",
+        "primary_hex": "#7A5230",
+        "secondary_accents": "Tarnished Tan-Gold & Charcoal Underbelly",
+        "secondary_hex": "#A67C52",
+        "wing_membrane": "Leathery Warm Tan-Bronze",
+        "wing_hex": "#6E4F37",
+        "eyes": "Fierce Molten Amber",
+        "eye_hex": "#E89825",
+        "flame": "Roaring furnace-gold and searing bronze-orange",
+        "flame_hex": "#FF8C1A"
+      },
+      "anatomy": {
+        "build": "Powerfully proportioned, broad-shouldered, prime-condition heavyweight war dragon—less sagging than Vhagar, pure dense muscle.",
+        "head_and_horns": "Massive armored dinosaur skull with sweeping heavy brow ridges, jagged jaw-spikes, and prominent chin beard-like osteoderms.",
+        "neck_and_tail": "Thick heavily plated neck with a strong dorsal ridge; muscular whip-like tail.",
+        "wings": "Immense, intact, leathery tan-bronze wings built for sustained high-power flight.",
+        "distinctive_traits": "Internal furnace glow visible in his throat before breathing fire (iconic Dragonmont cavern reveal); metallic bronze sheen."
+      },
+      "combat_profile": {
+        "speed": 6,
+        "agility": 5,
+        "armor": 9.5,
+        "firepower": 9.5,
+        "experience": 9,
+        "fighting_style": "Relentless frontal assault, devastating sweeping firestorms, lethal grappling power.",
+        "vocal_signature": "Thunderous, resonant bronze-bell roar with deep chest rumble."
+      },
+      "threejs_hints": {
+        "unit_scale": 1.0,
+        "bounding_box_m": [
+          130.0,
+          21.5,
+          78.0
+        ],
+        "roughness": 0.58,
+        "metalness": 0.32,
+        "emissive_flame": "#FF8C1A"
+      },
+      "wiki_url": "https://gameofthrones.fandom.com/wiki/Vermithor",
+      "reference_images": [
+        "reference-images/vermithor/01_main.jpg",
+        "reference-images/vermithor/02_ref_1.jpg",
+        "reference-images/vermithor/03_ref_2.jpg"
+      ],
+      "image_details": [
+        {
+          "file": "01_main.jpg",
+          "source_url": "https://www.thewrap.com/wp-content/uploads/2024/06/Vermithor.jpg?width=1024&height=576&fit=bounds",
+          "source_page": "https://www.thewrap.com/house-of-the-dragon-dragons-explained/",
+          "alt": "",
+          "size_kb": 32.6
+        },
+        {
+          "file": "02_ref_1.jpg",
+          "source_url": "https://cdn.mos.cms.futurecdn.net/AyY9vffjFBbreUqm9c4xzN.jpg",
+          "source_page": "https://www.marieclaire.com/culture/tv-shows/all-dragons-house-of-the-dragon-explained/",
+          "alt": "hugh hammer (kieran bew) looks at the dragon vermithor, in &#039;house of the dragon.&#039;",
+          "size_kb": 1561.1
+        },
+        {
+          "file": "03_ref_2.jpg",
+          "source_url": "https://www.denofgeek.com/wp-content/uploads/2024/06/house-of-the-dragon_2.jpg?resize=1024,576",
+          "source_page": "https://www.denofgeek.com/tv/a-guide-to-every-dragon-in-house-of-the-dragon/",
+          "alt": "",
+          "size_kb": 39.1
+        }
+      ]
+    },
+    {
+      "id": "silverwing",
+      "name": "Silverwing",
+      "epithet": "The Silver Queen's Mount",
+      "series": [
+        "House of the Dragon"
+      ],
+      "era": "Dance of the Dragons (~93 years old)",
+      "status": "Active in HotD (Black Faction)",
+      "riders": [
+        "Queen Alysanne Targaryen",
+        "Ulf White"
+      ],
+      "faction": "The Blacks",
+      "size_tier": "Gargantuan (Tier 2 - Ancient Giant)",
+      "skull_breed": "Dinosaur / Sleek Armored",
+      "dimensions": {
+        "length_m": 68.0,
+        "wingspan_m": 115.0,
+        "height_standing_m": 18.5,
+        "skull_length_m": 6.0,
+        "estimated_weight_tons": 135,
+        "scale_note": "Mate of Vermithor; one of the oldest and largest dragons alive, slightly sleeker and smaller than Vermithor."
+      },
+      "colors": {
+        "primary_scales": "Iridescent Pale Silver-Gray",
+        "primary_hex": "#B4BCC4",
+        "secondary_accents": "Cool Pewter & Frosted Pearl",
+        "secondary_hex": "#D8DFE6",
+        "wing_membrane": "Translucent Pale Silver-White",
+        "wing_hex": "#9EA7B0",
+        "eyes": "Bright Pale Silver-Amber",
+        "eye_hex": "#D4C68E",
+        "flame": "Brilliant white-gold core with bright orange edges",
+        "flame_hex": "#FFB347"
+      },
+      "anatomy": {
+        "build": "Large, graceful yet immensely powerful ancient dragon; cleaner, more aerodynamic silhouette than Vhagar.",
+        "head_and_horns": "Regal horned head with smooth silver-plated snout, sweeping symmetrical horns, and expressive intelligent eyes.",
+        "neck_and_tail": "Long, elegant, muscular neck; gracefully tapering spiked tail.",
+        "wings": "Huge silver-toned wings that catch sunlight like polished steel in flight.",
+        "distinctive_traits": "Docile, curious demeanor toward riders; luminous silvery sheen contrasting sharply with Vermithor's bronze."
+      },
+      "combat_profile": {
+        "speed": 7,
+        "agility": 6.5,
+        "armor": 8.5,
+        "firepower": 8.5,
+        "experience": 7.5,
+        "fighting_style": "High-altitude soaring, coordinated flanking alongside Vermithor, sweeping aerial fire passes.",
+        "vocal_signature": "Clear, echoing resonant cry with a melodic metallic undertone."
+      },
+      "threejs_hints": {
+        "unit_scale": 1.0,
+        "bounding_box_m": [
+          115.0,
+          18.5,
+          68.0
+        ],
+        "roughness": 0.42,
+        "metalness": 0.45,
+        "emissive_flame": "#FFB347"
+      },
+      "wiki_url": "https://gameofthrones.fandom.com/wiki/Silverwing",
+      "reference_images": [
+        "reference-images/silverwing/01_main.png"
+      ],
+      "image_details": [
+        {
+          "file": "01_main.png",
+          "source_url": "https://cdn.mos.cms.futurecdn.net/6UrTa4pQxsUgiSD9UNLUbD.png",
+          "source_page": "https://www.marieclaire.com/culture/tv-shows/all-dragons-house-of-the-dragon-explained/",
+          "alt": "silverwing in &#039;house of the dragon&#039;",
+          "size_kb": 774.6
+        }
+      ]
+    },
+    {
+      "id": "caraxes",
+      "name": "Caraxes",
+      "epithet": "The Blood Wyrm",
+      "series": [
+        "House of the Dragon"
+      ],
+      "era": "Dance of the Dragons (~75+ years old)",
+      "status": "Active in HotD (Black Faction)",
+      "riders": [
+        "Aemon Targaryen",
+        "Daemon Targaryen"
+      ],
+      "faction": "The Blacks",
+      "size_tier": "Large-Elongated (Tier 2 - Apex Duelist)",
+      "skull_breed": "Canine / Serpentine Mutant",
+      "dimensions": {
+        "length_m": 66.0,
+        "wingspan_m": 102.0,
+        "height_standing_m": 16.0,
+        "skull_length_m": 4.8,
+        "estimated_weight_tons": 88,
+        "scale_note": "Exceptionally long serpentine neck and tail (~66m total length) with a lean, whip-like torso (~half Vhagar's mass)."
+      },
+      "colors": {
+        "primary_scales": "Deep Blood Crimson & Scarlet",
+        "primary_hex": "#8C1919",
+        "secondary_accents": "Dark Oxblood & Charred Black-Red",
+        "secondary_hex": "#4A0E0E",
+        "wing_membrane": "Veined Dark Crimson-Red",
+        "wing_hex": "#6B1414",
+        "eyes": "Piercing Burning Yellow-Orange",
+        "eye_hex": "#F5A623",
+        "flame": "Intense scorching crimson-orange fire",
+        "flame_hex": "#FF3B00"
+      },
+      "anatomy": {
+        "build": "Unmistakable mutated serpentine physique—hyper-elongated neck, narrow sinuous body, and secondary wing-fins on his hind legs.",
+        "head_and_horns": "Feral canine-like angular skull with dramatic swept-back curved horns and sharp predatory jaws.",
+        "neck_and_tail": "Extraordinarily long, flexible snake-like neck allowing 180-degree strikes; ultra-long whip tail.",
+        "wings": "Large primary bat-like wings PLUS unique smaller stabilizer wing-membranes attached to his hind legs (four-winged silhouette in flight).",
+        "distinctive_traits": "Double-winged hind legs, serpentine neck, high-pitched dolphin/whistle-like screeching roar (deviated trachea)."
+      },
+      "combat_profile": {
+        "speed": 9,
+        "agility": 9.5,
+        "armor": 7.5,
+        "firepower": 9,
+        "experience": 10,
+        "fighting_style": "Hyper-aggressive aerial dogfighter; uses insane maneuverability and long neck to latch onto larger dragons' throats.",
+        "vocal_signature": "Iconic eerie high-pitched metallic screech and wheezing whistle—totally unique among all dragons."
+      },
+      "threejs_hints": {
+        "unit_scale": 1.0,
+        "bounding_box_m": [
+          102.0,
+          16.0,
+          66.0
+        ],
+        "roughness": 0.55,
+        "metalness": 0.15,
+        "emissive_flame": "#FF3B00"
+      },
+      "wiki_url": "https://gameofthrones.fandom.com/wiki/Caraxes",
+      "reference_images": [
+        "reference-images/caraxes/01_main.jpg",
+        "reference-images/caraxes/02_ref_1.png",
+        "reference-images/caraxes/03_ref_2.jpg"
+      ],
+      "image_details": [
+        {
+          "file": "01_main.jpg",
+          "source_url": "https://www.thewrap.com/wp-content/uploads/2024/06/Caraxes.jpg?width=990&height=557&fit=bounds",
+          "source_page": "https://www.thewrap.com/house-of-the-dragon-dragons-explained/",
+          "alt": "",
+          "size_kb": 43.1
+        },
+        {
+          "file": "02_ref_1.png",
+          "source_url": "https://cdn.mos.cms.futurecdn.net/aJmRLmw8A86SFHLLe3cJoY.png",
+          "source_page": "https://www.marieclaire.com/culture/tv-shows/all-dragons-house-of-the-dragon-explained/",
+          "alt": "caraxes house of the dragon",
+          "size_kb": 579.4
+        },
+        {
+          "file": "03_ref_2.jpg",
+          "source_url": "https://www.denofgeek.com/wp-content/uploads/2022/09/house-of-the-dragon-2.jpg?resize=768%2C432",
+          "source_page": "https://www.denofgeek.com/tv/a-guide-to-every-dragon-in-house-of-the-dragon/",
+          "alt": "caraxes on house of the dragon",
+          "size_kb": 44.8
+        }
+      ]
+    },
+    {
+      "id": "dreamfyre",
+      "name": "Dreamfyre",
+      "epithet": "Mother of Daenerys's Eggs (rumored)",
+      "series": [
+        "House of the Dragon"
+      ],
+      "era": "Dance of the Dragons (~97 years old)",
+      "status": "Active in HotD (Green Faction, Dragonpit)",
+      "riders": [
+        "Rhaena Targaryen",
+        "Queen Helaena Targaryen"
+      ],
+      "faction": "The Greens",
+      "size_tier": "Huge (Tier 2 - Ancient Adult)",
+      "skull_breed": "Dinosaur / Classic Valyrian (GoT Ancestral Lineage)",
+      "dimensions": {
+        "length_m": 62.0,
+        "wingspan_m": 105.0,
+        "height_standing_m": 17.5,
+        "skull_length_m": 5.6,
+        "estimated_weight_tons": 115,
+        "scale_note": "Older than Vermithor & Silverwing, though slightly more slender due to decades spent inside the Dragonpit."
+      },
+      "colors": {
+        "primary_scales": "Pale Sky Blue & Glacial Slate-Blue",
+        "primary_hex": "#6A8EAE",
+        "secondary_accents": "Silvery Frost Markings & Pale Underbelly",
+        "secondary_hex": "#C2D1DF",
+        "wing_membrane": "Silvery Blue-Gray",
+        "wing_hex": "#54728C",
+        "eyes": "Bright Pale Blue-Silver",
+        "eye_hex": "#9CD3F5",
+        "flame": "Luminous hot orange-gold with pale blue-white core",
+        "flame_hex": "#FF9436"
+      },
+      "anatomy": {
+        "build": "Classic lithe-yet-massive Valyrian dragon build—direct visual ancestor to Drogon, Rhaegal, and Viserion.",
+        "head_and_horns": "Angular triangular skull with swept-back silver-crested horns and pronounced cheek spikes.",
+        "neck_and_tail": "Well-proportioned muscular neck with neat dorsal spines; long balanced tail.",
+        "wings": "Broad, sweeping pale-blue wings with silver-veined membranes.",
+        "distinctive_traits": "Slender ancient beauty; rarely leaves the cavernous darkness of the King's Landing Dragonpit."
+      },
+      "combat_profile": {
+        "speed": 7.5,
+        "agility": 7,
+        "armor": 8,
+        "firepower": 8.5,
+        "experience": 5,
+        "fighting_style": "Fiercely territorial defensive bursts; massive latent power rarely unleashed in war.",
+        "vocal_signature": "Sharp, echoing cavernous roar that reverberates through stone vaults."
+      },
+      "threejs_hints": {
+        "unit_scale": 1.0,
+        "bounding_box_m": [
+          105.0,
+          17.5,
+          62.0
+        ],
+        "roughness": 0.5,
+        "metalness": 0.25,
+        "emissive_flame": "#FF9436"
+      },
+      "wiki_url": "https://gameofthrones.fandom.com/wiki/Dreamfyre",
+      "reference_images": [
+        "reference-images/dreamfyre/01_main.jpg",
+        "reference-images/dreamfyre/02_ref_1.png"
+      ],
+      "image_details": [
+        {
+          "file": "01_main.jpg",
+          "source_url": "https://www.thewrap.com/wp-content/uploads/2024/06/Dreamfyre.jpg?width=1024&height=576&fit=bounds",
+          "source_page": "https://www.thewrap.com/house-of-the-dragon-dragons-explained/",
+          "alt": "",
+          "size_kb": 54.3
+        },
+        {
+          "file": "02_ref_1.png",
+          "source_url": "https://cdn.mos.cms.futurecdn.net/6DTkEqPohUsAGSkdtN4SLH.png",
+          "source_page": "https://www.marieclaire.com/culture/tv-shows/all-dragons-house-of-the-dragon-explained/",
+          "alt": "dreamfyre house of the dragon",
+          "size_kb": 1153.7
+        }
+      ]
+    },
+    {
+      "id": "meleys",
+      "name": "Meleys",
+      "epithet": "The Red Queen",
+      "series": [
+        "House of the Dragon"
+      ],
+      "era": "Dance of the Dragons (~60–70 years old)",
+      "status": "Killed at Battle of Rook's Rest (HotD S2)",
+      "riders": [
+        "Alyssa Targaryen",
+        "Princess Rhaenys Targaryen"
+      ],
+      "faction": "The Blacks",
+      "size_tier": "Large (Tier 2 - Veteran War Dragon)",
+      "skull_breed": "Horse / Crowned Regal Hybrid",
+      "dimensions": {
+        "length_m": 58.0,
+        "wingspan_m": 96.0,
+        "height_standing_m": 16.5,
+        "skull_length_m": 5.2,
+        "estimated_weight_tons": 98,
+        "scale_note": "Roughly 2/3 Vhagar's length; fastest large dragon in Westeros, capable of matching Vhagar briefly in close combat."
+      },
+      "colors": {
+        "primary_scales": "Rich Scarlet Crimson",
+        "primary_hex": "#A82020",
+        "secondary_accents": "Bright Copper-Gold & Rose-Pink Underside",
+        "secondary_hex": "#C97A4A",
+        "wing_membrane": "Translucent Coral-Pink & Deep Red",
+        "wing_hex": "#B84B4B",
+        "eyes": "Fierce Bright Copper-Gold",
+        "eye_hex": "#F0A830",
+        "flame": "Furious bright scarlet-orange torrent",
+        "flame_hex": "#FF4D12"
+      },
+      "anatomy": {
+        "build": "Athletic, streamlined, deep-chested speedster with powerful wing musculature.",
+        "head_and_horns": "Unmistakable dramatic crown of long, spiky, thorn-like horns radiating around the back of her skull like a royal tiara.",
+        "neck_and_tail": "Graceful, sinewy, spiky neck; agile balanced tail for tight aerial turns.",
+        "wings": "Huge, swept-back aerodynamic wings with glowing coral-pink membranes when backlit by the sun.",
+        "distinctive_traits": "Iconic spiked 'queen's crown' of horns; copper claws and belly plates; legendary top airspeed."
+      },
+      "combat_profile": {
+        "speed": 9.5,
+        "agility": 9,
+        "armor": 8,
+        "firepower": 8.5,
+        "experience": 9,
+        "fighting_style": "High-speed hit-and-run dives, vicious talon rakes, fearless aerial dogfighting even against larger titans.",
+        "vocal_signature": "Fierce, resonant regal shriek-roar."
+      },
+      "threejs_hints": {
+        "unit_scale": 1.0,
+        "bounding_box_m": [
+          96.0,
+          16.5,
+          58.0
+        ],
+        "roughness": 0.48,
+        "metalness": 0.22,
+        "emissive_flame": "#FF4D12"
+      },
+      "wiki_url": "https://gameofthrones.fandom.com/wiki/Meleys",
+      "reference_images": [
+        "reference-images/meleys/01_main.jpg",
+        "reference-images/meleys/02_ref_1.png",
+        "reference-images/meleys/03_ref_2.jpg"
+      ],
+      "image_details": [
+        {
+          "file": "01_main.jpg",
+          "source_url": "https://www.thewrap.com/wp-content/uploads/2024/06/Meleys.jpg?width=1024&height=576&fit=bounds",
+          "source_page": "https://www.thewrap.com/house-of-the-dragon-dragons-explained/",
+          "alt": "",
+          "size_kb": 29.8
+        },
+        {
+          "file": "02_ref_1.png",
+          "source_url": "https://cdn.mos.cms.futurecdn.net/chTTiuZz5oVUAjLYhDmBUf.png",
+          "source_page": "https://www.marieclaire.com/culture/tv-shows/all-dragons-house-of-the-dragon-explained/",
+          "alt": "meleys house of the dragon",
+          "size_kb": 494.5
+        },
+        {
+          "file": "03_ref_2.jpg",
+          "source_url": "https://assets-prd.ignimgs.com/2022/08/30/eve-best-princess-rhaenys-targaryen-1280-1661877423757.jpg",
+          "source_page": "https://pk.ign.com/game-of-thrones-house-of-the-dragon-1/188858/feature/every-dragon-in-game-of-thrones-house-of-the-dragon",
+          "alt": "",
+          "size_kb": 158.8
+        }
+      ]
+    },
+    {
+      "id": "sheepstealer",
+      "name": "Sheepstealer",
+      "epithet": "The Wild Mud-Dragon",
+      "series": [
+        "House of the Dragon"
+      ],
+      "era": "Dance of the Dragons (~80+ years old)",
+      "status": "Active in HotD S2 (Wild, in the Vale)",
+      "riders": [
+        "Unclaimed in S2 (tracked by Rhaena Targaryen; Nettles in book)"
+      ],
+      "faction": "Wild / Unaligned",
+      "size_tier": "Medium-Large (Tier 3 - Rugged Wild Adult)",
+      "skull_breed": "Canine / Feral Scavenger",
+      "dimensions": {
+        "length_m": 44.0,
+        "wingspan_m": 74.0,
+        "height_standing_m": 12.5,
+        "skull_length_m": 4.0,
+        "estimated_weight_tons": 58,
+        "scale_note": "HotD S2 production scale ~145 ft (~44 m) long; lean, rugged, wild-grown build."
+      },
+      "colors": {
+        "primary_scales": "Muddy Earth Brown & Drab Clay",
+        "primary_hex": "#5C4938",
+        "secondary_accents": "Dusty Ochre & Sooty Charcoal",
+        "secondary_hex": "#7D6852",
+        "wing_membrane": "Dull Weathered Bark-Brown",
+        "wing_hex": "#4A3A2C",
+        "eyes": "Wild Piercing Amber-Yellow",
+        "eye_hex": "#D9A426",
+        "flame": "Smoky, hot orange-yellow fire",
+        "flame_hex": "#FF7714"
+      },
+      "anatomy": {
+        "build": "Wiry, rugged, untamed feral physique—never pampered in a pit, covered in dirt, soot, and rock scrapes.",
+        "head_and_horns": "Sharp, jagged, asymmetrical wild horns; wolfish predatory snout stained with soot and blood from livestock.",
+        "neck_and_tail": "Sinewy rough-scaled neck; scarred jagged tail.",
+        "wings": "Broad, rugged, dirt-dusted wings suited for mountain thermals in the Vale.",
+        "distinctive_traits": "Camouflages naturally against rocky cliffs and mud; untamed, unpredictable body language."
+      },
+      "combat_profile": {
+        "speed": 8,
+        "agility": 8,
+        "armor": 7,
+        "firepower": 7.5,
+        "experience": 7.5,
+        "fighting_style": "Cunning, territorial ambush hunter; fights dirty to survive.",
+        "vocal_signature": "Harsh, feral, raspy snarl-roar."
+      },
+      "threejs_hints": {
+        "unit_scale": 1.0,
+        "bounding_box_m": [
+          74.0,
+          12.5,
+          44.0
+        ],
+        "roughness": 0.88,
+        "metalness": 0.05,
+        "emissive_flame": "#FF7714"
+      },
+      "wiki_url": "https://gameofthrones.fandom.com/wiki/Sheepstealer",
+      "reference_images": [
+        "reference-images/sheepstealer/01_main.jpg",
+        "reference-images/sheepstealer/02_ref_1.png"
+      ],
+      "image_details": [
+        {
+          "file": "01_main.jpg",
+          "source_url": "https://images.production.immediate.co.uk/volatile/sites/3/2026/06/025307MAF9020COMPPXOV0013frame18R1-1-5be916b-e1781788121332.jpg?quality=90&resize=980,654",
+          "source_page": "https://www.radiotimes.com/tv/fantasy/dragon-guide-house-of-the-dragon/",
+          "alt": "sheepstealer in house of the dragon",
+          "size_kb": 117.0
+        },
+        {
+          "file": "02_ref_1.png",
+          "source_url": "https://cdn.mos.cms.futurecdn.net/YTwuTfvcxa5zeucoghqVPa.png",
+          "source_page": "https://www.marieclaire.com/culture/tv-shows/all-dragons-house-of-the-dragon-explained/",
+          "alt": "a screenshot from &#039;house of the dragon&#039; season 2, episode 3.",
+          "size_kb": 450.7
+        }
+      ]
+    },
+    {
+      "id": "drogon",
+      "name": "Drogon",
+      "epithet": "The Winged Shadow / Balerion Reborn",
+      "series": [
+        "Game of Thrones"
+      ],
+      "era": "War of the Five Kings to S8 (~7 years old, magically accelerated growth)",
+      "status": "Alive (flew east after S8)",
+      "riders": [
+        "Daenerys Targaryen"
+      ],
+      "faction": "House Targaryen (Daenerys)",
+      "size_tier": "Medium-Large (Tier 3 - Prime Apex GoT Dragon)",
+      "skull_breed": "Classic Valyrian / Dinosaur-Fierce (Pixomondo GoT Blueprint)",
+      "dimensions": {
+        "length_m": 42.0,
+        "wingspan_m": 64.0,
+        "height_standing_m": 12.5,
+        "skull_length_m": 4.2,
+        "estimated_weight_tons": 55,
+        "scale_note": "GoT S7-S8 practical VFX size ~40–45m length, ~64m wingspan (production cited '747-class' wingspan ~64–68m). Largest of Daenerys's trio."
+      },
+      "colors": {
+        "primary_scales": "Coal Black & Deep Charcoal",
+        "primary_hex": "#1B1B1E",
+        "secondary_accents": "Blood-Red Horn & Spine Highlights",
+        "secondary_hex": "#8A1C1C",
+        "wing_membrane": "Leathery Black-Red with Crimson Veining",
+        "wing_hex": "#4D1616",
+        "eyes": "Fiery Molten Red-Gold",
+        "eye_hex": "#E05A1E",
+        "flame": "Explosive kinetic golden-orange firestream (~9m wide beam) capable of blasting masonry",
+        "flame_hex": "#FF6A00"
+      },
+      "anatomy": {
+        "build": "Iconic muscular, balanced, ferocious war-dragon silhouette; broad chest, powerful talons, razor-sharp dorsal spikes.",
+        "head_and_horns": "Classic fierce triangular GoT skull with swept-back ribbed black horns tipped with crimson-red, sharp cheek-frill spikes.",
+        "neck_and_tail": "Muscular ridged neck with prominent red-tinted spinal fins; whip-strong spiked tail.",
+        "wings": "Massive dark bat-like wings with rich crimson-red translucent membranes when backlit by fire or sunlight.",
+        "distinctive_traits": "Explosive concussive firebreath (melted the Iron Throne & Red Keep towers); black-and-red coloration mirroring Balerion."
+      },
+      "combat_profile": {
+        "speed": 8.5,
+        "agility": 8.5,
+        "armor": 7.5,
+        "firepower": 9.5,
+        "experience": 9,
+        "fighting_style": "Relentless close-air support, devastating low-altitude strafing runs, ruthless precision strikes.",
+        "vocal_signature": "Iconic layered GoT dragon roar (lion, alligator, elephant, tortoise vocal synthesis)."
+      },
+      "threejs_hints": {
+        "unit_scale": 1.0,
+        "bounding_box_m": [
+          64.0,
+          12.5,
+          42.0
+        ],
+        "roughness": 0.62,
+        "metalness": 0.16,
+        "emissive_flame": "#FF6A00"
+      },
+      "wiki_url": "https://gameofthrones.fandom.com/wiki/Drogon",
+      "reference_images": [
+        "reference-images/drogon/01_main.jpg"
+      ],
+      "image_details": [
+        {
+          "file": "01_main.jpg",
+          "source_url": "https://hbowatch.com/wp-content/uploads/2012/04/Drogon-Game-of-Thrones.jpg",
+          "source_page": "https://hbowatch.com/a-dragons-guide-to-game-of-thrones/",
+          "alt": "drogon-game-of-thrones-300x250",
+          "size_kb": 128.5
+        }
+      ]
+    },
+    {
+      "id": "syrax",
+      "name": "Syrax",
+      "epithet": "The Golden Queen's Mount",
+      "series": [
+        "House of the Dragon"
+      ],
+      "era": "Dance of the Dragons (~32 years old)",
+      "status": "Active in HotD (Black Faction)",
+      "riders": [
+        "Queen Rhaenyra Targaryen"
+      ],
+      "faction": "The Blacks",
+      "size_tier": "Medium (Tier 3 - Well-Fed Royal Adult)",
+      "skull_breed": "Horse / Equine-Sleek",
+      "dimensions": {
+        "length_m": 38.0,
+        "wingspan_m": 62.0,
+        "height_standing_m": 11.0,
+        "skull_length_m": 3.6,
+        "estimated_weight_tons": 48,
+        "scale_note": "Heavy-bodied, pampered royal mount; sleek equine head with solid mid-tier bulk."
+      },
+      "colors": {
+        "primary_scales": "Warm Mustard-Gold & Rich Yellow",
+        "primary_hex": "#C89D3C",
+        "secondary_accents": "Pale Cream-Gold & Soft Ochre",
+        "secondary_hex": "#E2C374",
+        "wing_membrane": "Warm Translucent Amber-Yellow",
+        "wing_hex": "#B88C34",
+        "eyes": "Expressive Warm Amber",
+        "eye_hex": "#E5A020",
+        "flame": "Bright golden-orange fire",
+        "flame_hex": "#FF8811"
+      },
+      "anatomy": {
+        "build": "Smooth, rounded, heavily built royal dragon; fewer jagged battle scars than war dragons.",
+        "head_and_horns": "Signature smooth horse-like skull with a gentle snout bridge, small swept-back ear-like horns, and prominent jaw ridges.",
+        "neck_and_tail": "Graceful, sleek, golden-scaled neck; smooth tapered tail with subtle dorsal crest.",
+        "wings": "Clean, broad golden-amber wings; fitted with an ornate royal Valyrian saddle.",
+        "distinctive_traits": "Iconic equine skull blueprint; distinctive heart-shaped/shield-like chest scales; deeply bonded to Rhaenyra."
+      },
+      "combat_profile": {
+        "speed": 7.5,
+        "agility": 7.5,
+        "armor": 6.5,
+        "firepower": 7.5,
+        "experience": 5,
+        "fighting_style": "Protective, loyal, swift aerial intimidation; less seasoned in dragon-on-dragon duels.",
+        "vocal_signature": "Deep, expressive, slightly throaty royal roar."
+      },
+      "threejs_hints": {
+        "unit_scale": 1.0,
+        "bounding_box_m": [
+          62.0,
+          11.0,
+          38.0
+        ],
+        "roughness": 0.45,
+        "metalness": 0.28,
+        "emissive_flame": "#FF8811"
+      },
+      "wiki_url": "https://gameofthrones.fandom.com/wiki/Syrax",
+      "reference_images": [
+        "reference-images/syrax/01_main.jpg",
+        "reference-images/syrax/02_ref_1.jpg",
+        "reference-images/syrax/03_ref_2.png"
+      ],
+      "image_details": [
+        {
+          "file": "01_main.jpg",
+          "source_url": "https://www.thewrap.com/wp-content/uploads/2024/06/Syrax.jpg?width=1024&height=576&fit=bounds",
+          "source_page": "https://www.thewrap.com/house-of-the-dragon-dragons-explained/",
+          "alt": "",
+          "size_kb": 48.4
+        },
+        {
+          "file": "02_ref_1.jpg",
+          "source_url": "https://images.production.immediate.co.uk/volatile/sites/3/2022/08/0176HouseOfTheDragonS01-4a8d507.jpg?quality=90&fit=700,349",
+          "source_page": "https://www.radiotimes.com/tv/fantasy/dragon-guide-house-of-the-dragon/",
+          "alt": "syrax in house of the dragon",
+          "size_kb": 80.8
+        },
+        {
+          "file": "03_ref_2.png",
+          "source_url": "https://cdn.mos.cms.futurecdn.net/u7htJEh8B83egraVKdecRP.png",
+          "source_page": "https://www.marieclaire.com/culture/tv-shows/all-dragons-house-of-the-dragon-explained/",
+          "alt": "all the dragons house of the dragon hbo",
+          "size_kb": 1654.8
+        }
+      ]
+    },
+    {
+      "id": "rhaegal",
+      "name": "Rhaegal",
+      "epithet": "The Green Dragon",
+      "series": [
+        "Game of Thrones"
+      ],
+      "era": "War of the Five Kings to S8 (~7 years old)",
+      "status": "Killed by Iron Fleet scorpions (GoT S8)",
+      "riders": [
+        "Jon Snow (Aegon Targaryen)"
+      ],
+      "faction": "House Targaryen / North",
+      "size_tier": "Medium (Tier 3 - Mature GoT Dragon)",
+      "skull_breed": "Classic Valyrian (Pixomondo GoT Blueprint)",
+      "dimensions": {
+        "length_m": 36.0,
+        "wingspan_m": 55.0,
+        "height_standing_m": 10.5,
+        "skull_length_m": 3.6,
+        "estimated_weight_tons": 42,
+        "scale_note": "Second-largest of Daenerys's trio (~85% of Drogon's size; growth slightly slowed during Meereen captivity)."
+      },
+      "colors": {
+        "primary_scales": "Jade & Moss Forest Green",
+        "primary_hex": "#355E3B",
+        "secondary_accents": "Metallic Bronze & Warm Copper Underbelly",
+        "secondary_hex": "#8B693B",
+        "wing_membrane": "Earthy Yellow-Orange & Olive-Green",
+        "wing_hex": "#7D7035",
+        "eyes": "Bright Bronze-Gold",
+        "eye_hex": "#D49B2A",
+        "flame": "Vibrant orange-yellow fire shot with green-gold sparks",
+        "flame_hex": "#FF7700"
+      },
+      "anatomy": {
+        "build": "Athletic, leaner than Drogon, classic agile GoT war-dragon frame.",
+        "head_and_horns": "Classic triangular GoT head with slightly finer swept-back dark bronze horns and sharp cheek spikes.",
+        "neck_and_tail": "Lean muscular green-scaled neck with bronze dorsal spines; agile spiked tail.",
+        "wings": "Strong dark-green wings with warm translucent olive-gold membranes.",
+        "distinctive_traits": "Emerald/jade coloration with bronze chest plates; ferocious aerial fighter at Winterfell against undead Viserion."
+      },
+      "combat_profile": {
+        "speed": 8.5,
+        "agility": 8.5,
+        "armor": 6.5,
+        "firepower": 8.5,
+        "experience": 7.5,
+        "fighting_style": "Swift aerial skirmisher, fierce close-quarters grappling in snowstorms.",
+        "vocal_signature": "Slightly higher, sharper timbre than Drogon's roar."
+      },
+      "threejs_hints": {
+        "unit_scale": 1.0,
+        "bounding_box_m": [
+          55.0,
+          10.5,
+          36.0
+        ],
+        "roughness": 0.55,
+        "metalness": 0.22,
+        "emissive_flame": "#FF7700"
+      },
+      "wiki_url": "https://gameofthrones.fandom.com/wiki/Rhaegal",
+      "reference_images": [
+        "reference-images/rhaegal/01_main.jpg"
+      ],
+      "image_details": [
+        {
+          "file": "01_main.jpg",
+          "source_url": "https://hbowatch.com/wp-content/uploads/2012/04/Rhaegal-Game-of-Thrones.jpg",
+          "source_page": "https://hbowatch.com/a-dragons-guide-to-game-of-thrones/",
+          "alt": "rhaegal-game-of-thrones-300x250",
+          "size_kb": 110.9
+        }
+      ]
+    },
+    {
+      "id": "viserion",
+      "name": "Viserion",
+      "epithet": "The Cream & Gold / Undead Ice-Flame Wight Dragon",
+      "series": [
+        "Game of Thrones"
+      ],
+      "era": "War of the Five Kings to S8 (~6–7 years old)",
+      "status": "Killed by Night King, resurrected as Wight Dragon, destroyed at Winterfell",
+      "riders": [
+        "The Night King (as Wight Dragon)"
+      ],
+      "faction": "House Targaryen -> Army of the Dead",
+      "size_tier": "Medium (Tier 3 - Mature GoT Dragon)",
+      "skull_breed": "Classic Valyrian (Pixomondo GoT Blueprint)",
+      "dimensions": {
+        "length_m": 35.0,
+        "wingspan_m": 54.0,
+        "height_standing_m": 10.2,
+        "skull_length_m": 3.5,
+        "estimated_weight_tons": 40,
+        "scale_note": "Comparable to Rhaegal (~83% of Drogon). Includes both Living (Cream/Gold) and Wight (Frost-Rot/Blue Flame) variants."
+      },
+      "colors": {
+        "primary_scales": "Living: Cream-Ivory & Pale Gold | Wight: Decayed Frost-Gray & Ashen Blue",
+        "primary_hex": "#C8B898",
+        "secondary_accents": "Living: Burnished Gold | Wight: Glowing Ice-Blue Veins",
+        "secondary_hex": "#3898FF",
+        "wing_membrane": "Living: Pale Gold-Tan | Wight: Tattered Frozen Translucent Gray",
+        "wing_hex": "#A69374",
+        "eyes": "Living: Molten Gold | Wight: Blinding Electric Ice-Blue",
+        "eye_hex": "#2EB5FF",
+        "flame": "Living: Pale gold-orange | Wight: Blinding blue magical ice-fire that shattered the Wall",
+        "flame_hex": "#1E90FF"
+      },
+      "anatomy": {
+        "build": "Sleek, agile GoT dragon frame; in Wight form, tattered wings, exposed frozen wounds on neck/jaw, relentless undead stamina.",
+        "head_and_horns": "Classic GoT skull with pale gold horns (frosted and cracked in Wight form) and glowing blue ocular sockets when undead.",
+        "neck_and_tail": "Graceful neck (showing spear-wound scar and leaking blue flame in S8); sharp spiked tail.",
+        "wings": "Sleek cream-gold wings (heavily perforated and shredded in Wight form, yet flying faster than living dragons).",
+        "distinctive_traits": "Dual-state visual icon: majestic pale cream/gold in life, terrifying blue-eyed, blue-flame undead terror in death."
+      },
+      "combat_profile": {
+        "speed": 9,
+        "agility": 8.5,
+        "armor": 6.5,
+        "firepower": 9.5,
+        "experience": 7,
+        "fighting_style": "Relentless, fearless, high-speed dives; blue fire cuts through ancient magic ice and stone walls.",
+        "vocal_signature": "Living: resonant roar; Wight: chilling, hollow, screeching undead shriek."
+      },
+      "threejs_hints": {
+        "unit_scale": 1.0,
+        "bounding_box_m": [
+          54.0,
+          10.2,
+          35.0
+        ],
+        "roughness": 0.52,
+        "metalness": 0.2,
+        "emissive_flame": "#1E90FF"
+      },
+      "wiki_url": "https://gameofthrones.fandom.com/wiki/Viserion",
+      "reference_images": [
+        "reference-images/viserion/01_main.jpg"
+      ],
+      "image_details": [
+        {
+          "file": "01_main.jpg",
+          "source_url": "https://hbowatch.com/wp-content/uploads/2012/04/Viserion-Game-of-Thrones.jpg",
+          "source_page": "https://hbowatch.com/a-dragons-guide-to-game-of-thrones/",
+          "alt": "viserion-game-of-thrones-300x250",
+          "size_kb": 115.8
+        }
+      ]
+    },
+    {
+      "id": "seasmoke",
+      "name": "Seasmoke",
+      "epithet": "The Pale Silver-Gray",
+      "series": [
+        "House of the Dragon"
+      ],
+      "era": "Dance of the Dragons (~28–30 years old)",
+      "status": "Active in HotD (Black Faction)",
+      "riders": [
+        "Laenor Velaryon",
+        "Addam of Hull"
+      ],
+      "faction": "The Blacks",
+      "size_tier": "Medium (Tier 3 - Agile Young Adult)",
+      "skull_breed": "Classic Valyrian / Dinosaur-Agile",
+      "dimensions": {
+        "length_m": 34.0,
+        "wingspan_m": 56.0,
+        "height_standing_m": 9.8,
+        "skull_length_m": 3.4,
+        "estimated_weight_tons": 38,
+        "scale_note": "Mid-sized agile combat dragon; comparable in overall size to Drogon S6/S7 and Sunfyre, built for speed."
+      },
+      "colors": {
+        "primary_scales": "Pale Silver-Gray & Sea-Mist",
+        "primary_hex": "#9BA3AB",
+        "secondary_accents": "Soft Blush-Pink & Pale Pearl Underside",
+        "secondary_hex": "#C4B4B4",
+        "wing_membrane": "Translucent Dusty Rose-Gray",
+        "wing_hex": "#8A838A",
+        "eyes": "Bright Pale Amber-Gold",
+        "eye_hex": "#D9A84E",
+        "flame": "Hot bright orange-yellow flame",
+        "flame_hex": "#FF7A1F"
+      },
+      "anatomy": {
+        "build": "Lean, muscular, athletic war-dragon build; shares anatomical lineage cues with Drogon/Dreamfyre.",
+        "head_and_horns": "Sharp angular skull with neat rows of pale horns and cheek spines; alert, expressive predator posture.",
+        "neck_and_tail": "Flexible athletic neck with sharp dorsal fin-spines; balanced maneuverable tail.",
+        "wings": "Sleek silver-gray wings with subtle rosy translucency in sunlight.",
+        "distinctive_traits": "Restless, proud, combat-tested at the Stepstones; actively chooses his own rider (Addam of Hull)."
+      },
+      "combat_profile": {
+        "speed": 9,
+        "agility": 9,
+        "armor": 6.5,
+        "firepower": 7.5,
+        "experience": 8,
+        "fighting_style": "Acrobatic aerial strafing, canyon weaving, rapid flanking maneuvers.",
+        "vocal_signature": "Crisp, resonant, agile war-cry."
+      },
+      "threejs_hints": {
+        "unit_scale": 1.0,
+        "bounding_box_m": [
+          56.0,
+          9.8,
+          34.0
+        ],
+        "roughness": 0.5,
+        "metalness": 0.25,
+        "emissive_flame": "#FF7A1F"
+      },
+      "wiki_url": "https://gameofthrones.fandom.com/wiki/Seasmoke",
+      "reference_images": [
+        "reference-images/seasmoke/01_main.jpg",
+        "reference-images/seasmoke/02_ref_1.jpg",
+        "reference-images/seasmoke/03_ref_2.jpg"
+      ],
+      "image_details": [
+        {
+          "file": "01_main.jpg",
+          "source_url": "https://www.thewrap.com/wp-content/uploads/2024/06/Seasmoke.jpg?width=1024&height=576&fit=bounds",
+          "source_page": "https://www.thewrap.com/house-of-the-dragon-dragons-explained/",
+          "alt": "",
+          "size_kb": 56.2
+        },
+        {
+          "file": "02_ref_1.jpg",
+          "source_url": "https://cdn.mos.cms.futurecdn.net/tAPZys2D56F2pZ8jAakH2B.jpg",
+          "source_page": "https://www.marieclaire.com/culture/tv-shows/all-dragons-house-of-the-dragon-explained/",
+          "alt": "rhaenyra (emma d&#039;arcy) walks up to addam of hull (clinton liberty) and the dragon seasmoke, on &#039;house of the dragon&#039;",
+          "size_kb": 1047.5
+        },
+        {
+          "file": "03_ref_2.jpg",
+          "source_url": "https://images.production.immediate.co.uk/volatile/sites/3/2024/06/0727HOTDS02-29e5d07.jpg?quality=90&fit=700,467",
+          "source_page": "https://www.radiotimes.com/tv/fantasy/dragon-guide-house-of-the-dragon/",
+          "alt": "emma d'arcy as rhaenyra targaryen and clinton liberty as addam of hull with seasmoke",
+          "size_kb": 48.1
+        }
+      ]
+    },
+    {
+      "id": "sunfyre",
+      "name": "Sunfyre",
+      "epithet": "The Golden",
+      "series": [
+        "House of the Dragon"
+      ],
+      "era": "Dance of the Dragons (~20–25 years old)",
+      "status": "Gravely wounded at Rook's Rest (HotD S2)",
+      "riders": [
+        "King Aegon II Targaryen"
+      ],
+      "faction": "The Greens",
+      "size_tier": "Medium (Tier 3 - Young Adult Royal)",
+      "skull_breed": "Horse / Regal Ornate",
+      "dimensions": {
+        "length_m": 32.0,
+        "wingspan_m": 54.0,
+        "height_standing_m": 9.5,
+        "skull_length_m": 3.2,
+        "estimated_weight_tons": 35,
+        "scale_note": "Roughly 1/3 Vhagar's length and ~half Meleys's bulk; compact, gleaming, fiercely resilient."
+      },
+      "colors": {
+        "primary_scales": "Gleaming Metallic 24k Gold",
+        "primary_hex": "#D4A438",
+        "secondary_accents": "Iridescent Champagne & Rose-Gold",
+        "secondary_hex": "#F0CC70",
+        "wing_membrane": "Luminous Pale Rose-Pink",
+        "wing_hex": "#D98A8A",
+        "eyes": "Radiant Golden Amber",
+        "eye_hex": "#FFBE2E",
+        "flame": "Shimmering golden fire",
+        "flame_hex": "#FFA81A"
+      },
+      "anatomy": {
+        "build": "Widely acclaimed as the most magnificent dragon ever seen—sleek, proud, harmoniously proportioned, gleaming like hammered gold in sunlight.",
+        "head_and_horns": "Refined regal skull with graceful swept-back golden horns and delicate crest ridges.",
+        "neck_and_tail": "Elegant arching golden neck; long graceful tail with bright metallic dorsal ridge.",
+        "wings": "Stunning pale pink wing membranes that glow like stained glass against his metallic gold wing-arms.",
+        "distinctive_traits": "Shimmers like real bullion gold; deeply affectionate and fiercely loyal to Aegon II; extraordinary will to survive."
+      },
+      "combat_profile": {
+        "speed": 8.5,
+        "agility": 8.5,
+        "armor": 6.5,
+        "firepower": 7.5,
+        "experience": 5.5,
+        "fighting_style": "Fearless, scrappy, refuses to back down even against much larger dragons.",
+        "vocal_signature": "Clear, high-spirited, almost playful chirps when calm; fierce ringing roar in combat."
+      },
+      "threejs_hints": {
+        "unit_scale": 1.0,
+        "bounding_box_m": [
+          54.0,
+          9.5,
+          32.0
+        ],
+        "roughness": 0.3,
+        "metalness": 0.65,
+        "emissive_flame": "#FFA81A"
+      },
+      "wiki_url": "https://gameofthrones.fandom.com/wiki/Sunfyre",
+      "reference_images": [
+        "reference-images/sunfyre/01_main.jpg",
+        "reference-images/sunfyre/02_ref_1.jpg"
+      ],
+      "image_details": [
+        {
+          "file": "01_main.jpg",
+          "source_url": "https://www.thewrap.com/wp-content/uploads/2024/06/Sunfyre.jpg?width=1024&height=576&fit=bounds",
+          "source_page": "https://www.thewrap.com/house-of-the-dragon-dragons-explained/",
+          "alt": "",
+          "size_kb": 30.4
+        },
+        {
+          "file": "02_ref_1.jpg",
+          "source_url": "https://cdn.mos.cms.futurecdn.net/dEEPnYDDMPqKJdXLXKzqQi.jpg",
+          "source_page": "https://www.marieclaire.com/culture/tv-shows/all-dragons-house-of-the-dragon-explained/",
+          "alt": "a still of the dragon sunfyre, in the &#039;house of the dragon&#039; season 2 trailer.",
+          "size_kb": 70.3
+        }
+      ]
+    },
+    {
+      "id": "tessarion",
+      "name": "Tessarion",
+      "epithet": "The Blue Queen",
+      "series": [
+        "House of the Dragon"
+      ],
+      "era": "Dance of the Dragons (~16–18 years old)",
+      "status": "Active in HotD S2 Finale (Green Faction, Reach)",
+      "riders": [
+        "Prince Daeron Targaryen"
+      ],
+      "faction": "The Greens",
+      "size_tier": "Small-Medium (Tier 4 - Young Agile War Dragon)",
+      "skull_breed": "Horse / Sleek Agile",
+      "dimensions": {
+        "length_m": 26.0,
+        "wingspan_m": 44.0,
+        "height_standing_m": 7.5,
+        "skull_length_m": 2.6,
+        "estimated_weight_tons": 22,
+        "scale_note": "Young fighting-age dragon (~1/3 the size of Vermithor); trades bulk for blinding speed and agility."
+      },
+      "colors": {
+        "primary_scales": "Vivid Cobalt & Royal Sapphire Blue",
+        "primary_hex": "#234E8E",
+        "secondary_accents": "Bright Burnished Copper Claws, Crest & Belly",
+        "secondary_hex": "#B86B35",
+        "wing_membrane": "Deep Midnight-Cobalt Blue",
+        "wing_hex": "#1B3B6B",
+        "eyes": "Brilliant Copper-Gold",
+        "eye_hex": "#E6942E",
+        "flame": "Distinctive vivid cobalt-blue flame",
+        "flame_hex": "#2E7DFF"
+      },
+      "anatomy": {
+        "build": "Sleek, youthful, hawk-like aerial build—compact torso with wide high-aspect-ratio wings for nimble maneuvering.",
+        "head_and_horns": "Refined sleek head with copper-tinted swept horns and delicate crest.",
+        "neck_and_tail": "Graceful slender cobalt neck; nimble whip-like tail.",
+        "wings": "Deep blue leathery wings with metallic copper leading-edge claws.",
+        "distinctive_traits": "Unique cobalt-blue scales paired with copper belly/claws and cobalt-blue dragonfire."
+      },
+      "combat_profile": {
+        "speed": 9.5,
+        "agility": 9.5,
+        "armor": 5.5,
+        "firepower": 7,
+        "experience": 6,
+        "fighting_style": "High-speed scouting, rapid dive-bombing, agile aerial evasion.",
+        "vocal_signature": "Sharp, piercing, youthful clarion shriek."
+      },
+      "threejs_hints": {
+        "unit_scale": 1.0,
+        "bounding_box_m": [
+          44.0,
+          7.5,
+          26.0
+        ],
+        "roughness": 0.42,
+        "metalness": 0.35,
+        "emissive_flame": "#2E7DFF"
+      },
+      "wiki_url": "https://gameofthrones.fandom.com/wiki/Tessarion",
+      "reference_images": [
+        "reference-images/tessarion/01_main.png",
+        "reference-images/tessarion/02_ref_1.jpg"
+      ],
+      "image_details": [
+        {
+          "file": "01_main.png",
+          "source_url": "https://images.production.immediate.co.uk/volatile/sites/3/2024/07/Screenshot-2024-07-31-at-12.51.38-c837186.png?quality=90&fit=700,397",
+          "source_page": "https://www.radiotimes.com/tv/fantasy/dragon-guide-house-of-the-dragon/",
+          "alt": "a wide shot of an army marching with hightower banners through a rural setting as a blue dragon tessarion flies overhead in house of the dragon season 2.",
+          "size_kb": 109.5
+        },
+        {
+          "file": "02_ref_1.jpg",
+          "source_url": "https://www.denofgeek.com/wp-content/uploads/2024/06/house-of-the-dragon_3.jpg?resize=1024,576",
+          "source_page": "https://www.denofgeek.com/tv/a-guide-to-every-dragon-in-house-of-the-dragon/",
+          "alt": "",
+          "size_kb": 58.7
+        }
+      ]
+    },
+    {
+      "id": "vermax",
+      "name": "Vermax",
+      "epithet": "Jacaerys's Mount",
+      "series": [
+        "House of the Dragon"
+      ],
+      "era": "Dance of the Dragons (~15–16 years old)",
+      "status": "Active in HotD S2 (Black Faction)",
+      "riders": [
+        "Prince Jacaerys Velaryon"
+      ],
+      "faction": "The Blacks",
+      "size_tier": "Small (Tier 4 - Adolescent)",
+      "skull_breed": "Dinosaur / Juvenile Stout",
+      "dimensions": {
+        "length_m": 22.0,
+        "wingspan_m": 36.0,
+        "height_standing_m": 6.2,
+        "skull_length_m": 2.2,
+        "estimated_weight_tons": 14,
+        "scale_note": "Adolescent dragon—fast and capable of long northern flights (Winterfell), still far smaller than adult war dragons."
+      },
+      "colors": {
+        "primary_scales": "Olive-Forest Green",
+        "primary_hex": "#465E3D",
+        "secondary_accents": "Pale Orange-Tan & Warm Ochre Plates",
+        "secondary_hex": "#B57845",
+        "wing_membrane": "Muted Burnt-Orange & Olive",
+        "wing_hex": "#8A5B36",
+        "eyes": "Bright Amber-Yellow",
+        "eye_hex": "#E3A82B",
+        "flame": "Bright fiery orange",
+        "flame_hex": "#FF7315"
+      },
+      "anatomy": {
+        "build": "Stout, energetic adolescent dragon; thicker neck and chest than Moondancer or Arrax.",
+        "head_and_horns": "Short, sturdy juvenile saurian snout with developing ridged horns and pale orange throat plates.",
+        "neck_and_tail": "Compact muscular neck; medium spiked tail.",
+        "wings": "Strong olive-green wings with warm orange-brown membranes.",
+        "distinctive_traits": "Thrives in long-distance flights; dislikes cold/snowy climates; bold, spirited temperament."
+      },
+      "combat_profile": {
+        "speed": 8.5,
+        "agility": 8.5,
+        "armor": 5,
+        "firepower": 6,
+        "experience": 4,
+        "fighting_style": "Low-altitude swift passes, messenger & escort sorties.",
+        "vocal_signature": "Energetic, sharp adolescent roar."
+      },
+      "threejs_hints": {
+        "unit_scale": 1.0,
+        "bounding_box_m": [
+          36.0,
+          6.2,
+          22.0
+        ],
+        "roughness": 0.58,
+        "metalness": 0.14,
+        "emissive_flame": "#FF7315"
+      },
+      "wiki_url": "https://gameofthrones.fandom.com/wiki/Vermax",
+      "reference_images": [
+        "reference-images/vermax/01_main.jpg",
+        "reference-images/vermax/02_ref_1.png",
+        "reference-images/vermax/03_ref_2.jpg"
+      ],
+      "image_details": [
+        {
+          "file": "01_main.jpg",
+          "source_url": "https://www.thewrap.com/wp-content/uploads/2024/06/Vermax.jpg?width=1024&height=576&fit=bounds",
+          "source_page": "https://www.thewrap.com/house-of-the-dragon-dragons-explained/",
+          "alt": "",
+          "size_kb": 61.4
+        },
+        {
+          "file": "02_ref_1.png",
+          "source_url": "https://cdn.mos.cms.futurecdn.net/nEDMh8MjTJZp5Ff6e965PS.png",
+          "source_page": "https://www.marieclaire.com/culture/tv-shows/all-dragons-house-of-the-dragon-explained/",
+          "alt": "vermax in house of the dragon",
+          "size_kb": 694.7
+        },
+        {
+          "file": "03_ref_2.jpg",
+          "source_url": "https://images.production.immediate.co.uk/volatile/sites/3/2024/07/037301VHA9010COMPPXOV0011frame24R1-d05c13a-e1781787782154.jpg?quality=90&fit=700,385",
+          "source_page": "https://www.radiotimes.com/tv/fantasy/dragon-guide-house-of-the-dragon/",
+          "alt": "vermax in house of the dragon season 3",
+          "size_kb": 34.5
+        }
+      ]
+    },
+    {
+      "id": "arrax",
+      "name": "Arrax",
+      "epithet": "The Pearlescent Youngster",
+      "series": [
+        "House of the Dragon"
+      ],
+      "era": "Dance of the Dragons (~13–14 years old)",
+      "status": "Killed by Vhagar over Shipbreaker Bay (HotD S1)",
+      "riders": [
+        "Prince Lucerys Velaryon"
+      ],
+      "faction": "The Blacks",
+      "size_tier": "Small (Tier 4 - Adolescent)",
+      "skull_breed": "Horse / Delicate Juvenile",
+      "dimensions": {
+        "length_m": 18.0,
+        "wingspan_m": 30.0,
+        "height_standing_m": 5.0,
+        "skull_length_m": 1.8,
+        "estimated_weight_tons": 8.5,
+        "scale_note": "Iconic scale reference: ~1/5 the length of Vhagar during the Storm's End storm chase—dwarfed completely by Vhagar's jaws."
+      },
+      "colors": {
+        "primary_scales": "Pearlescent White & Ivory",
+        "primary_hex": "#DDDAD2",
+        "secondary_accents": "Burnished Gold Chest, Horns & Frills",
+        "secondary_hex": "#C8A048",
+        "wing_membrane": "Pale Translucent Ivory-Gold",
+        "wing_hex": "#CFC4A8",
+        "eyes": "Luminous Golden-Yellow",
+        "eye_hex": "#F2C037",
+        "flame": "Bright golden-yellow defensive flame",
+        "flame_hex": "#FF9E1B"
+      },
+      "anatomy": {
+        "build": "Slender, graceful, youthful dragon; delicate bone structure compared to war-hardened veterans.",
+        "head_and_horns": "Delicate smooth equine-like juvenile skull with golden crest ridges and bright golden eyes.",
+        "neck_and_tail": "Slender pearlescent neck; long thin tail.",
+        "wings": "Nimble pearlescent wings built for agile canyon dodging, overwhelmed by heavy storm gales.",
+        "distinctive_traits": "Gleaming pearl-white and gold livery; tragic symbol of the size disparity between young dragons and Vhagar."
+      },
+      "combat_profile": {
+        "speed": 9,
+        "agility": 9.5,
+        "armor": 3.5,
+        "firepower": 5,
+        "experience": 2,
+        "fighting_style": "Evasive darting, tight terrain weaving, defensive flame bursts.",
+        "vocal_signature": "High, panicked, youthful shriek-roar."
+      },
+      "threejs_hints": {
+        "unit_scale": 1.0,
+        "bounding_box_m": [
+          30.0,
+          5.0,
+          18.0
+        ],
+        "roughness": 0.4,
+        "metalness": 0.25,
+        "emissive_flame": "#FF9E1B"
+      },
+      "wiki_url": "https://gameofthrones.fandom.com/wiki/Arrax",
+      "reference_images": [
+        "reference-images/arrax/01_main.jpg",
+        "reference-images/arrax/02_ref_1.png"
+      ],
+      "image_details": [
+        {
+          "file": "01_main.jpg",
+          "source_url": "https://www.thewrap.com/wp-content/uploads/2024/06/Arrax.jpg?width=1024&height=576&fit=bounds",
+          "source_page": "https://www.thewrap.com/house-of-the-dragon-dragons-explained/",
+          "alt": "",
+          "size_kb": 28.1
+        },
+        {
+          "file": "02_ref_1.png",
+          "source_url": "https://cdn.mos.cms.futurecdn.net/CJhtVytjUMhAhGaXvMPyiX.png",
+          "source_page": "https://www.marieclaire.com/culture/tv-shows/all-dragons-house-of-the-dragon-explained/",
+          "alt": "arrax house of the dragon",
+          "size_kb": 763.2
+        }
+      ]
+    },
+    {
+      "id": "moondancer",
+      "name": "Moondancer",
+      "epithet": "The Slender Swift",
+      "series": [
+        "House of the Dragon"
+      ],
+      "era": "Dance of the Dragons (~12–13 years old)",
+      "status": "Active in HotD S2 (Black Faction)",
+      "riders": [
+        "Lady Baela Targaryen"
+      ],
+      "faction": "The Blacks",
+      "size_tier": "Very Small (Tier 5 - Juvenile Scout)",
+      "skull_breed": "Canine / Razor-Sleek",
+      "dimensions": {
+        "length_m": 14.5,
+        "wingspan_m": 24.0,
+        "height_standing_m": 4.0,
+        "skull_length_m": 1.5,
+        "estimated_weight_tons": 4.2,
+        "scale_note": "Very lean, barely rideable war-horse-sized torso with long swift wings; fastest juvenile scout in HotD S2."
+      },
+      "colors": {
+        "primary_scales": "Pale Mint-Emerald Green with Dark Stripes",
+        "primary_hex": "#6BA375",
+        "secondary_accents": "Pearlescent Ivory Horns, Crest & Belly",
+        "secondary_hex": "#E3E6DC",
+        "wing_membrane": "Pale Translucent Jade-Green",
+        "wing_hex": "#85B88E",
+        "eyes": "Sharp Bright Green-Gold",
+        "eye_hex": "#C8E040",
+        "flame": "Bright sharp orange-yellow",
+        "flame_hex": "#FF801A"
+      },
+      "anatomy": {
+        "build": "Ultra-lean, lithe, falcon-like juvenile body; distinctive subtle dark striping along her pale green hide.",
+        "head_and_horns": "Sharp, crested canine-like head with a striking pale pearlescent mohawk-like dorsal crest.",
+        "neck_and_tail": "Thin, whip-like neck and tail built for extreme banking turns.",
+        "wings": "Pointed, high-speed falcon-like wings ideal for treetop-level pursuit.",
+        "distinctive_traits": "Iconic pale green striped scales + pearl crest; dives like a peregrine falcon (seen chasing Criston Cole's column in S2)."
+      },
+      "combat_profile": {
+        "speed": 9.5,
+        "agility": 10,
+        "armor": 3,
+        "firepower": 4.5,
+        "experience": 3.5,
+        "fighting_style": "Reconnaissance, treetop dive-attacks, extreme agility.",
+        "vocal_signature": "Sharp, piercing, falcon-like screech."
+      },
+      "threejs_hints": {
+        "unit_scale": 1.0,
+        "bounding_box_m": [
+          24.0,
+          4.0,
+          14.5
+        ],
+        "roughness": 0.45,
+        "metalness": 0.18,
+        "emissive_flame": "#FF801A"
+      },
+      "wiki_url": "https://gameofthrones.fandom.com/wiki/Moondancer",
+      "reference_images": [
+        "reference-images/moondancer/01_main.jpg",
+        "reference-images/moondancer/02_ref_1.jpg"
+      ],
+      "image_details": [
+        {
+          "file": "01_main.jpg",
+          "source_url": "https://www.thewrap.com/wp-content/uploads/2024/06/Moondancer.jpg?width=1024&height=576&fit=bounds",
+          "source_page": "https://www.thewrap.com/house-of-the-dragon-dragons-explained/",
+          "alt": "",
+          "size_kb": 48.9
+        },
+        {
+          "file": "02_ref_1.jpg",
+          "source_url": "https://cdn.mos.cms.futurecdn.net/h643SVWuEUjWpjykCmDCSH.jpg",
+          "source_page": "https://www.marieclaire.com/culture/tv-shows/all-dragons-house-of-the-dragon-explained/",
+          "alt": "a still from &#039;house of the dragon&#039; season 2 episode 3.",
+          "size_kb": 2160.0
+        }
+      ]
+    },
+    {
+      "id": "tyraxes",
+      "name": "Tyraxes",
+      "epithet": "Joffrey's Young Dragon",
+      "series": [
+        "House of the Dragon"
+      ],
+      "era": "Dance of the Dragons (~6 years old)",
+      "status": "Active in HotD S2 (Sent to the Vale)",
+      "riders": [
+        "Prince Joffrey Velaryon"
+      ],
+      "faction": "The Blacks",
+      "size_tier": "Tiny / Juvenile Hatchling (Tier 5)",
+      "skull_breed": "Dinosaur / Juvenile",
+      "dimensions": {
+        "length_m": 6.0,
+        "wingspan_m": 10.0,
+        "height_standing_m": 1.8,
+        "skull_length_m": 0.65,
+        "estimated_weight_tons": 0.45,
+        "scale_note": "Too small for combat in HotD S2; transported in a travel crate/cage to the Eyrie."
+      },
+      "colors": {
+        "primary_scales": "Dark Olive-Charcoal & Muted Forest Green",
+        "primary_hex": "#3A453B",
+        "secondary_accents": "Muted Plum-Brown & Dark Bronze",
+        "secondary_hex": "#5C474B",
+        "wing_membrane": "Dusky Slate-Brown",
+        "wing_hex": "#453E3C",
+        "eyes": "Bright Amber",
+        "eye_hex": "#E09B2D",
+        "flame": "Short hot orange bursts",
+        "flame_hex": "#FF7A1A"
+      },
+      "anatomy": {
+        "build": "Small, compact juvenile dragon roughly the size of a large pony/elk with proportionately large wings.",
+        "head_and_horns": "Small nubby horns, large expressive juvenile eyes, short snappy snout.",
+        "neck_and_tail": "Thin energetic neck and tail.",
+        "wings": "Delicate juvenile wings capable of short flights.",
+        "distinctive_traits": "Young, fiercely protective of Joffrey, still years away from war-readiness."
+      },
+      "combat_profile": {
+        "speed": 6.5,
+        "agility": 8.5,
+        "armor": 2,
+        "firepower": 3,
+        "experience": 1,
+        "fighting_style": "Defensive snapping and short flame jets; non-combatant in S2.",
+        "vocal_signature": "High-pitched snarling hiss and sharp chirps."
+      },
+      "threejs_hints": {
+        "unit_scale": 1.0,
+        "bounding_box_m": [
+          10.0,
+          1.8,
+          6.0
+        ],
+        "roughness": 0.6,
+        "metalness": 0.1,
+        "emissive_flame": "#FF7A1A"
+      },
+      "wiki_url": "https://gameofthrones.fandom.com/wiki/Tyraxes",
+      "reference_images": [],
+      "image_details": []
+    },
+    {
+      "id": "stormcloud",
+      "name": "Stormcloud",
+      "epithet": "Aegon III's Hatchling",
+      "series": [
+        "House of the Dragon"
+      ],
+      "era": "Dance of the Dragons (~3–4 years old)",
+      "status": "Active in HotD S2 (Sent to the Vale)",
+      "riders": [
+        "Prince Aegon the Younger (Aegon III)"
+      ],
+      "faction": "The Blacks",
+      "size_tier": "Hatchling (Tier 5 - Smallest Shown)",
+      "skull_breed": "Dinosaur / Hatchling",
+      "dimensions": {
+        "length_m": 3.2,
+        "wingspan_m": 5.5,
+        "height_standing_m": 1.0,
+        "skull_length_m": 0.35,
+        "estimated_weight_tons": 0.09,
+        "scale_note": "Smallest dragon in HotD S2; Lady Jeyne Arryn jokes her hunting hounds are larger and fiercer."
+      },
+      "colors": {
+        "primary_scales": "Stormy Dark Charcoal & Slate Black",
+        "primary_hex": "#2B2F36",
+        "secondary_accents": "Ash-Gray & Subtle Silver-Blue Highlights",
+        "secondary_hex": "#5A626E",
+        "wing_membrane": "Smoky Dark Gray",
+        "wing_hex": "#3B4048",
+        "eyes": "Bright Yellow-Amber",
+        "eye_hex": "#E8B535",
+        "flame": "Small fierce sparks and short orange-flame puffs",
+        "flame_hex": "#FF851B"
+      },
+      "anatomy": {
+        "build": "Tiny, hound-sized hatchling with oversized feet, big eyes, and thin agile wings.",
+        "head_and_horns": "Tiny budding horn nubs, expressive puppy-like yet reptilian snout.",
+        "neck_and_tail": "Slender, quick-moving hatchling neck and whip-thin tail.",
+        "wings": "Small leathery wings suited for hopping and short glides.",
+        "distinctive_traits": "Great scale-anchor at the bottom end of the Three.js lineup (~1/40th the length of Balerion!)."
+      },
+      "combat_profile": {
+        "speed": 5.5,
+        "agility": 9,
+        "armor": 1,
+        "firepower": 2,
+        "experience": 1,
+        "fighting_style": "Purely a hatchling; flees threats and puffs defensive fire.",
+        "vocal_signature": "High squeaking chirps and fierce tiny hisses."
+      },
+      "threejs_hints": {
+        "unit_scale": 1.0,
+        "bounding_box_m": [
+          5.5,
+          1.0,
+          3.2
+        ],
+        "roughness": 0.62,
+        "metalness": 0.12,
+        "emissive_flame": "#FF851B"
+      },
+      "wiki_url": "https://gameofthrones.fandom.com/wiki/Stormcloud",
+      "reference_images": [],
+      "image_details": []
+    }
+  ]
+}

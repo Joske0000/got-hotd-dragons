@@ -1,0 +1,64 @@
+{
+  "id": "viserion",
+  "name": "Viserion",
+  "epithet": "The Cream & Gold / Undead Ice-Flame Wight Dragon",
+  "series": [
+    "Game of Thrones"
+  ],
+  "era": "War of the Five Kings to S8 (~6–7 years old)",
+  "status": "Killed by Night King, resurrected as Wight Dragon, destroyed at Winterfell",
+  "riders": [
+    "The Night King (as Wight Dragon)"
+  ],
+  "faction": "House Targaryen -> Army of the Dead",
+  "size_tier": "Medium (Tier 3 - Mature GoT Dragon)",
+  "skull_breed": "Classic Valyrian (Pixomondo GoT Blueprint)",
+  "dimensions": {
+    "length_m": 35.0,
+    "wingspan_m": 54.0,
+    "height_standing_m": 10.2,
+    "skull_length_m": 3.5,
+    "estimated_weight_tons": 40,
+    "scale_note": "Comparable to Rhaegal (~83% of Drogon). Includes both Living (Cream/Gold) and Wight (Frost-Rot/Blue Flame) variants."
+  },
+  "colors": {
+    "primary_scales": "Living: Cream-Ivory & Pale Gold | Wight: Decayed Frost-Gray & Ashen Blue",
+    "primary_hex": "#C8B898",
+    "secondary_accents": "Living: Burnished Gold | Wight: Glowing Ice-Blue Veins",
+    "secondary_hex": "#3898FF",
+    "wing_membrane": "Living: Pale Gold-Tan | Wight: Tattered Frozen Translucent Gray",
+    "wing_hex": "#A69374",
+    "eyes": "Living: Molten Gold | Wight: Blinding Electric Ice-Blue",
+    "eye_hex": "#2EB5FF",
+    "flame": "Living: Pale gold-orange | Wight: Blinding blue magical ice-fire that shattered the Wall",
+    "flame_hex": "#1E90FF"
+  },
+  "anatomy": {
+    "build": "Sleek, agile GoT dragon frame; in Wight form, tattered wings, exposed frozen wounds on neck/jaw, relentless undead stamina.",
+    "head_and_horns": "Classic GoT skull with pale gold horns (frosted and cracked in Wight form) and glowing blue ocular sockets when undead.",
+    "neck_and_tail": "Graceful neck (showing spear-wound scar and leaking blue flame in S8); sharp spiked tail.",
+    "wings": "Sleek cream-gold wings (heavily perforated and shredded in Wight form, yet flying faster than living dragons).",
+    "distinctive_traits": "Dual-state visual icon: majestic pale cream/gold in life, terrifying blue-eyed, blue-flame undead terror in death."
+  },
+  "combat_profile": {
+    "speed": 9,
+    "agility": 8.5,
+    "armor": 6.5,
+    "firepower": 9.5,
+    "experience": 7,
+    "fighting_style": "Relentless, fearless, high-speed dives; blue fire cuts through ancient magic ice and stone walls.",
+    "vocal_signature": "Living: resonant roar; Wight: chilling, hollow, screeching undead shriek."
+  },
+  "threejs_hints": {
+    "unit_scale": 1.0,
+    "bounding_box_m": [
+      54.0,
+      10.2,
+      35.0
+    ],
+    "roughness": 0.52,
+    "metalness": 0.2,
+    "emissive_flame": "#1E90FF"
+  },
+  "wiki_url": "https://gameofthrones.fandom.com/wiki/Viserion"
+}

@@ -1,0 +1,65 @@
+{
+  "id": "vermithor",
+  "name": "Vermithor",
+  "epithet": "The Bronze Fury",
+  "series": [
+    "House of the Dragon"
+  ],
+  "era": "Dance of the Dragons (~95 years old)",
+  "status": "Active in HotD (Black Faction)",
+  "riders": [
+    "King Jaehaerys I Targaryen",
+    "Hugh Hammer"
+  ],
+  "faction": "The Blacks",
+  "size_tier": "Gargantuan (Tier 1 - Ancient Heavyweight)",
+  "skull_breed": "Dinosaur / Armored Theropod",
+  "dimensions": {
+    "length_m": 78.0,
+    "wingspan_m": 130.0,
+    "height_standing_m": 21.5,
+    "skull_length_m": 7.0,
+    "estimated_weight_tons": 185,
+    "scale_note": "Second-largest living dragon in HotD; nearly rivals Vhagar in raw bulk while being significantly faster and in his prime."
+  },
+  "colors": {
+    "primary_scales": "Burnished Metallic Bronze & Deep Umber",
+    "primary_hex": "#7A5230",
+    "secondary_accents": "Tarnished Tan-Gold & Charcoal Underbelly",
+    "secondary_hex": "#A67C52",
+    "wing_membrane": "Leathery Warm Tan-Bronze",
+    "wing_hex": "#6E4F37",
+    "eyes": "Fierce Molten Amber",
+    "eye_hex": "#E89825",
+    "flame": "Roaring furnace-gold and searing bronze-orange",
+    "flame_hex": "#FF8C1A"
+  },
+  "anatomy": {
+    "build": "Powerfully proportioned, broad-shouldered, prime-condition heavyweight war dragon—less sagging than Vhagar, pure dense muscle.",
+    "head_and_horns": "Massive armored dinosaur skull with sweeping heavy brow ridges, jagged jaw-spikes, and prominent chin beard-like osteoderms.",
+    "neck_and_tail": "Thick heavily plated neck with a strong dorsal ridge; muscular whip-like tail.",
+    "wings": "Immense, intact, leathery tan-bronze wings built for sustained high-power flight.",
+    "distinctive_traits": "Internal furnace glow visible in his throat before breathing fire (iconic Dragonmont cavern reveal); metallic bronze sheen."
+  },
+  "combat_profile": {
+    "speed": 6,
+    "agility": 5,
+    "armor": 9.5,
+    "firepower": 9.5,
+    "experience": 9,
+    "fighting_style": "Relentless frontal assault, devastating sweeping firestorms, lethal grappling power.",
+    "vocal_signature": "Thunderous, resonant bronze-bell roar with deep chest rumble."
+  },
+  "threejs_hints": {
+    "unit_scale": 1.0,
+    "bounding_box_m": [
+      130.0,
+      21.5,
+      78.0
+    ],
+    "roughness": 0.58,
+    "metalness": 0.32,
+    "emissive_flame": "#FF8C1A"
+  },
+  "wiki_url": "https://gameofthrones.fandom.com/wiki/Vermithor"
+}

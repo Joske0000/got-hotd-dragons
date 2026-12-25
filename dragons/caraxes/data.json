@@ -1,0 +1,65 @@
+{
+  "id": "caraxes",
+  "name": "Caraxes",
+  "epithet": "The Blood Wyrm",
+  "series": [
+    "House of the Dragon"
+  ],
+  "era": "Dance of the Dragons (~75+ years old)",
+  "status": "Active in HotD (Black Faction)",
+  "riders": [
+    "Aemon Targaryen",
+    "Daemon Targaryen"
+  ],
+  "faction": "The Blacks",
+  "size_tier": "Large-Elongated (Tier 2 - Apex Duelist)",
+  "skull_breed": "Canine / Serpentine Mutant",
+  "dimensions": {
+    "length_m": 66.0,
+    "wingspan_m": 102.0,
+    "height_standing_m": 16.0,
+    "skull_length_m": 4.8,
+    "estimated_weight_tons": 88,
+    "scale_note": "Exceptionally long serpentine neck and tail (~66m total length) with a lean, whip-like torso (~half Vhagar's mass)."
+  },
+  "colors": {
+    "primary_scales": "Deep Blood Crimson & Scarlet",
+    "primary_hex": "#8C1919",
+    "secondary_accents": "Dark Oxblood & Charred Black-Red",
+    "secondary_hex": "#4A0E0E",
+    "wing_membrane": "Veined Dark Crimson-Red",
+    "wing_hex": "#6B1414",
+    "eyes": "Piercing Burning Yellow-Orange",
+    "eye_hex": "#F5A623",
+    "flame": "Intense scorching crimson-orange fire",
+    "flame_hex": "#FF3B00"
+  },
+  "anatomy": {
+    "build": "Unmistakable mutated serpentine physique—hyper-elongated neck, narrow sinuous body, and secondary wing-fins on his hind legs.",
+    "head_and_horns": "Feral canine-like angular skull with dramatic swept-back curved horns and sharp predatory jaws.",
+    "neck_and_tail": "Extraordinarily long, flexible snake-like neck allowing 180-degree strikes; ultra-long whip tail.",
+    "wings": "Large primary bat-like wings PLUS unique smaller stabilizer wing-membranes attached to his hind legs (four-winged silhouette in flight).",
+    "distinctive_traits": "Double-winged hind legs, serpentine neck, high-pitched dolphin/whistle-like screeching roar (deviated trachea)."
+  },
+  "combat_profile": {
+    "speed": 9,
+    "agility": 9.5,
+    "armor": 7.5,
+    "firepower": 9,
+    "experience": 10,
+    "fighting_style": "Hyper-aggressive aerial dogfighter; uses insane maneuverability and long neck to latch onto larger dragons' throats.",
+    "vocal_signature": "Iconic eerie high-pitched metallic screech and wheezing whistle—totally unique among all dragons."
+  },
+  "threejs_hints": {
+    "unit_scale": 1.0,
+    "bounding_box_m": [
+      102.0,
+      16.0,
+      66.0
+    ],
+    "roughness": 0.55,
+    "metalness": 0.15,
+    "emissive_flame": "#FF3B00"
+  },
+  "wiki_url": "https://gameofthrones.fandom.com/wiki/Caraxes"
+}

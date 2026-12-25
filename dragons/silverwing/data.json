@@ -1,0 +1,65 @@
+{
+  "id": "silverwing",
+  "name": "Silverwing",
+  "epithet": "The Silver Queen's Mount",
+  "series": [
+    "House of the Dragon"
+  ],
+  "era": "Dance of the Dragons (~93 years old)",
+  "status": "Active in HotD (Black Faction)",
+  "riders": [
+    "Queen Alysanne Targaryen",
+    "Ulf White"
+  ],
+  "faction": "The Blacks",
+  "size_tier": "Gargantuan (Tier 2 - Ancient Giant)",
+  "skull_breed": "Dinosaur / Sleek Armored",
+  "dimensions": {
+    "length_m": 68.0,
+    "wingspan_m": 115.0,
+    "height_standing_m": 18.5,
+    "skull_length_m": 6.0,
+    "estimated_weight_tons": 135,
+    "scale_note": "Mate of Vermithor; one of the oldest and largest dragons alive, slightly sleeker and smaller than Vermithor."
+  },
+  "colors": {
+    "primary_scales": "Iridescent Pale Silver-Gray",
+    "primary_hex": "#B4BCC4",
+    "secondary_accents": "Cool Pewter & Frosted Pearl",
+    "secondary_hex": "#D8DFE6",
+    "wing_membrane": "Translucent Pale Silver-White",
+    "wing_hex": "#9EA7B0",
+    "eyes": "Bright Pale Silver-Amber",
+    "eye_hex": "#D4C68E",
+    "flame": "Brilliant white-gold core with bright orange edges",
+    "flame_hex": "#FFB347"
+  },
+  "anatomy": {
+    "build": "Large, graceful yet immensely powerful ancient dragon; cleaner, more aerodynamic silhouette than Vhagar.",
+    "head_and_horns": "Regal horned head with smooth silver-plated snout, sweeping symmetrical horns, and expressive intelligent eyes.",
+    "neck_and_tail": "Long, elegant, muscular neck; gracefully tapering spiked tail.",
+    "wings": "Huge silver-toned wings that catch sunlight like polished steel in flight.",
+    "distinctive_traits": "Docile, curious demeanor toward riders; luminous silvery sheen contrasting sharply with Vermithor's bronze."
+  },
+  "combat_profile": {
+    "speed": 7,
+    "agility": 6.5,
+    "armor": 8.5,
+    "firepower": 8.5,
+    "experience": 7.5,
+    "fighting_style": "High-altitude soaring, coordinated flanking alongside Vermithor, sweeping aerial fire passes.",
+    "vocal_signature": "Clear, echoing resonant cry with a melodic metallic undertone."
+  },
+  "threejs_hints": {
+    "unit_scale": 1.0,
+    "bounding_box_m": [
+      115.0,
+      18.5,
+      68.0
+    ],
+    "roughness": 0.42,
+    "metalness": 0.45,
+    "emissive_flame": "#FFB347"
+  },
+  "wiki_url": "https://gameofthrones.fandom.com/wiki/Silverwing"
+}

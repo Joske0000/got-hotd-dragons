@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="hr">
+<head>
+<meta charset="utf-8" />
+<title>Vhagar viewer</title>
+<style>
+  html, body { margin: 0; padding: 0; height: 100%; background: #0e1116; overflow: hidden; }
+  canvas { display: block; }
+</style>
+<script type="importmap">
+  { "imports": { "three": "./node_modules/three/build/three.module.js" } }
+</script>
+</head>
+<body>
+<script type="module">
+import * as THREE from 'three';
+import { createDragon } from '../dragons/vhagar/model.js';
+
+// ---------------------------------------------------------------------------
+// Cisti preglednik zmaja — BEZ ikakvog menija/UI.
+// Parametri URL-a:  ?view=front|side|back34|top|head|flywide|attack&pose=idle|fly|roar|attack
+// ---------------------------------------------------------------------------
+
+const params = new URLSearchParams(location.search);
+const viewName = params.get('view') || 'front';
+const poseName = params.get('pose') || 'idle';
+
+const VIEWS = {
+  front:   { pos: [0, 20, 130],      target: [0, 18, 8],     fov: 42, up: [0, 1, 0] },
+  side:    { pos: [-150, 14, 10],    target: [0, 14, -8],    fov: 42, up: [0, 1, 0] },
+  back34:  { pos: [100, 72, -100],   target: [0, 14, -12],   fov: 45, up: [0, 1, 0] },
+  top:     { pos: [0, 200, -4],      target: [0, 0, -4],     fov: 50, up: [0, 0, -1] },
+  head:    { pos: [21, 32, 70],      target: [0, 24.5, 30],  fov: 42, up: [0, 1, 0] },
+  flywide: { pos: [160, 52, 150],    target: [0, 24, 0],     fov: 45, up: [0, 1, 0] },
+  attack:  { pos: [105, 24, 75],     target: [0, 18, 40],    fov: 45, up: [0, 1, 0] },
+};
+const view = VIEWS[viewName] || VIEWS.front;
+
+// --- renderer ---
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.28;
+document.body.appendChild(renderer.domElement);
+
+// --- scena ---
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x0e1116);
+scene.fog = new THREE.FogExp2(0x0e1116, 0.0014);
+
+// --- svjetla ---
+const hemi = new THREE.HemisphereLight(0x8899aa, 0x33291d, 0.85);
+scene.add(hemi);
+
+const key = new THREE.DirectionalLight(0xfff2dd, 2.8);
+key.position.set(90, 130, 70);
+key.castShadow = true;
+key.shadow.mapSize.set(2048, 2048);
+key.shadow.camera.left = -180;
+key.shadow.camera.right = 180;
+key.shadow.camera.top = 180;
+key.shadow.camera.bottom = -180;
+key.shadow.camera.near = 10;
+key.shadow.camera.far = 520;
+key.shadow.bias = -0.0006;
+scene.add(key);
+
+const fill = new THREE.DirectionalLight(0x6688cc, 0.5);
+fill.position.set(-110, 50, -90);
+scene.add(fill);
+
+const rim = new THREE.DirectionalLight(0xff9955, 0.55);
+rim.position.set(-50, 30, -140);
+scene.add(rim);
+
+const frontFill = new THREE.DirectionalLight(0xbfd4ff, 0.6);
+frontFill.position.set(-20, 45, 170);
+scene.add(frontFill);
+
+// --- tlo (tamno, samo za sjenu) ---
+const ground = new THREE.Mesh(
+  new THREE.CircleGeometry(600, 48),
+  new THREE.MeshStandardMaterial({ color: 0x1d2019, roughness: 0.96, metalness: 0.0 }),
+);
+ground.rotation.x = -Math.PI / 2;
+ground.position.y = -0.02;
+ground.receiveShadow = true;
+scene.add(ground);
+
+// --- kamera ---
+const camera = new THREE.PerspectiveCamera(view.fov, window.innerWidth / window.innerHeight, 0.5, 2000);
+camera.up.set(...view.up);
+camera.position.set(...view.pos);
+camera.lookAt(new THREE.Vector3(...view.target));
+
+// --- zmaj ---
+const dragon = createDragon(THREE, {});
+scene.add(dragon.group);
+if (poseName !== 'idle') dragon.setPose(poseName);
+
+// Stabilizacija poze prije prvog rendera (lerp converira; vatra rampa gore).
+for (let i = 0; i < 300; i++) dragon.update(1 / 60);
+
+window.__vhagarStats = dragon.getStats();
+
+// --- petlja ---
+let last = performance.now();
+function tick(now) {
+  const dt = Math.min((now - last) / 1000, 0.05);
+  last = now;
+  dragon.update(dt);
+  renderer.render(scene, camera);
+  requestAnimationFrame(tick);
+}
+requestAnimationFrame(tick);
+requestAnimationFrame(() => requestAnimationFrame(() => {
+  document.title = 'READY';
+  window.__viewerReady = true;
+}));
+
+window.addEventListener('resize', () => {
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+});
+</script>
+</body>
+</html>

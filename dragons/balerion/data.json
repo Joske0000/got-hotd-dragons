@@ -1,0 +1,68 @@
+{
+  "id": "balerion",
+  "name": "Balerion",
+  "epithet": "The Black Dread",
+  "series": [
+    "House of the Dragon (lore/skull)",
+    "Game of Thrones (skull)"
+  ],
+  "era": "Aegon's Conquest to Viserys I (died 94 AC)",
+  "status": "Deceased (old age, ~208 years old)",
+  "riders": [
+    "Aegon I Targaryen",
+    "Maegor I Targaryen",
+    "Princess Aerea Targaryen",
+    "Viserys I Targaryen"
+  ],
+  "faction": "House Targaryen (Pre-Dance)",
+  "size_tier": "Colossal (Tier 0 - Apex Legend)",
+  "skull_breed": "Dinosaur / Ancient Theropod (Apex)",
+  "dimensions": {
+    "length_m": 125.0,
+    "wingspan_m": 205.0,
+    "height_standing_m": 34.0,
+    "skull_length_m": 11.5,
+    "estimated_weight_tons": 420,
+    "scale_note": "Lore & skull-extrapolated peak size (~35–40% larger than Vhagar). Jaws could swallow a mammoth whole; shadow engulfed entire towns."
+  },
+  "colors": {
+    "primary_scales": "Obsidian Pitch Black",
+    "primary_hex": "#121316",
+    "secondary_accents": "Charred Charcoal & Iron-Gray",
+    "secondary_hex": "#2A2D34",
+    "wing_membrane": "Smoky Dark Slate Black",
+    "wing_hex": "#1A181B",
+    "eyes": "Glowing Molten Amber-Red",
+    "eye_hex": "#D94E1F",
+    "flame": "Black fire shot through with swirling crimson-red",
+    "flame_hex": "#FF2A00"
+  },
+  "anatomy": {
+    "build": "Titanic, barrel-chested, overwhelmingly muscular, prehistoric apex predator.",
+    "head_and_horns": "Enormous heavy-jawed skull (larger than a carriage), thick jagged obsidian horns sweeping back like a crown, massive fang-like black teeth the size of longswords.",
+    "neck_and_tail": "Thick, armored, pillar-like neck; heavy spiked tail capable of shattering stone towers.",
+    "wings": "Monstrous bat-like leathery wings with thick scarred leading edges and massive wing-claws; beats create gale-force windstorms.",
+    "distinctive_traits": "Black bones and teeth infused with high iron content; ancient battle scars from Valyria and his mysterious trip with Aerea."
+  },
+  "combat_profile": {
+    "speed": 4,
+    "agility": 3,
+    "armor": 10,
+    "firepower": 10,
+    "experience": 10,
+    "fighting_style": "Overwhelming brute force, apocalyptic black-flame breath capable of melting Harrenhal's stone towers, crushing aerial dives.",
+    "vocal_signature": "Earth-shaking subterranean bass roar that rattles armor and stone."
+  },
+  "threejs_hints": {
+    "unit_scale": 1.0,
+    "bounding_box_m": [
+      205.0,
+      34.0,
+      125.0
+    ],
+    "roughness": 0.72,
+    "metalness": 0.18,
+    "emissive_flame": "#FF2A00"
+  },
+  "wiki_url": "https://gameofthrones.fandom.com/wiki/Balerion"
+}

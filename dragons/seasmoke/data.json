@@ -1,0 +1,65 @@
+{
+  "id": "seasmoke",
+  "name": "Seasmoke",
+  "epithet": "The Pale Silver-Gray",
+  "series": [
+    "House of the Dragon"
+  ],
+  "era": "Dance of the Dragons (~28–30 years old)",
+  "status": "Active in HotD (Black Faction)",
+  "riders": [
+    "Laenor Velaryon",
+    "Addam of Hull"
+  ],
+  "faction": "The Blacks",
+  "size_tier": "Medium (Tier 3 - Agile Young Adult)",
+  "skull_breed": "Classic Valyrian / Dinosaur-Agile",
+  "dimensions": {
+    "length_m": 34.0,
+    "wingspan_m": 56.0,
+    "height_standing_m": 9.8,
+    "skull_length_m": 3.4,
+    "estimated_weight_tons": 38,
+    "scale_note": "Mid-sized agile combat dragon; comparable in overall size to Drogon S6/S7 and Sunfyre, built for speed."
+  },
+  "colors": {
+    "primary_scales": "Pale Silver-Gray & Sea-Mist",
+    "primary_hex": "#9BA3AB",
+    "secondary_accents": "Soft Blush-Pink & Pale Pearl Underside",
+    "secondary_hex": "#C4B4B4",
+    "wing_membrane": "Translucent Dusty Rose-Gray",
+    "wing_hex": "#8A838A",
+    "eyes": "Bright Pale Amber-Gold",
+    "eye_hex": "#D9A84E",
+    "flame": "Hot bright orange-yellow flame",
+    "flame_hex": "#FF7A1F"
+  },
+  "anatomy": {
+    "build": "Lean, muscular, athletic war-dragon build; shares anatomical lineage cues with Drogon/Dreamfyre.",
+    "head_and_horns": "Sharp angular skull with neat rows of pale horns and cheek spines; alert, expressive predator posture.",
+    "neck_and_tail": "Flexible athletic neck with sharp dorsal fin-spines; balanced maneuverable tail.",
+    "wings": "Sleek silver-gray wings with subtle rosy translucency in sunlight.",
+    "distinctive_traits": "Restless, proud, combat-tested at the Stepstones; actively chooses his own rider (Addam of Hull)."
+  },
+  "combat_profile": {
+    "speed": 9,
+    "agility": 9,
+    "armor": 6.5,
+    "firepower": 7.5,
+    "experience": 8,
+    "fighting_style": "Acrobatic aerial strafing, canyon weaving, rapid flanking maneuvers.",
+    "vocal_signature": "Crisp, resonant, agile war-cry."
+  },
+  "threejs_hints": {
+    "unit_scale": 1.0,
+    "bounding_box_m": [
+      56.0,
+      9.8,
+      34.0
+    ],
+    "roughness": 0.5,
+    "metalness": 0.25,
+    "emissive_flame": "#FF7A1F"
+  },
+  "wiki_url": "https://gameofthrones.fandom.com/wiki/Seasmoke"
+}

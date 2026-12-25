@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Drogon V4 QA harness</title>
+  <style>html,body{margin:0;height:100%;overflow:hidden;background:#0d1016}canvas{display:block}</style>
+  <script type="importmap">{ "imports": { "three": "https://unpkg.com/three@0.170.0/build/three.module.js" } }</script>
+</head>
+<body>
+  <script type="module">
+    import * as THREE from 'three';
+    import { createDragon } from './model.js';
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x0d1016);
+    const camera = new THREE.PerspectiveCamera(45, innerWidth / innerHeight, 0.5, 3000);
+    const renderer = new THREE.WebGLRenderer({ antialias: true });
+    renderer.setSize(innerWidth, innerHeight);
+    renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+    renderer.shadowMap.enabled = true;
+    document.body.appendChild(renderer.domElement);
+    scene.add(new THREE.HemisphereLight(0x9fb4d8, 0x1a1410, 0.85));
+    const key = new THREE.DirectionalLight(0xffe9c4, 2.4);
+    key.position.set(70, 95, 55); key.castShadow = true;
+    key.shadow.mapSize.set(2048, 2048);
+    key.shadow.camera.left = -90; key.shadow.camera.right = 90;
+    key.shadow.camera.top = 90; key.shadow.camera.bottom = -90; key.shadow.camera.far = 400;
+    scene.add(key);
+    const rim = new THREE.DirectionalLight(0x7fa0ff, 1.1); rim.position.set(-65, 45, -75); scene.add(rim);
+    const fill = new THREE.DirectionalLight(0xffd9a0, 0.5); fill.position.set(-20, 18, 80); scene.add(fill);
+    const ground = new THREE.Mesh(new THREE.PlaneGeometry(800, 800), new THREE.ShadowMaterial({ opacity: 0.35 }));
+    ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; scene.add(ground);
+    const grid = new THREE.GridHelper(240, 48, 0x2a3648, 0x1b2432); grid.position.y = 0.02; scene.add(grid);
+    const dragon = createDragon(THREE, { castShadow: true, receiveShadow: true, initialPose: 'idle' });
+    scene.add(dragon.group);
+    const boundsGeo = new THREE.BoxGeometry(64.0, 12.5, 42.0);
+    const boundsEdges = new THREE.EdgesGeometry(boundsGeo);
+    boundsGeo.dispose();
+    const boundsBox = new THREE.LineSegments(
+      boundsEdges,
+      new THREE.LineBasicMaterial({ color: 0x33ff66, transparent: true, opacity: 0.4 })
+    );
+    boundsBox.position.set(0, 6.25, 0);
+    boundsBox.visible = false;
+    scene.add(boundsBox);
+    const DIRS = {
+      hero: new THREE.Vector3(0.62, 0.40, 0.68),
+      side: new THREE.Vector3(1.00, 0.18, 0.05),
+      front: new THREE.Vector3(0.04, 0.25, 1.00),
+      top: new THREE.Vector3(0.10, 1.00, 0.12),
+      rear: new THREE.Vector3(-0.30, 0.35, -1.00),
+      below: new THREE.Vector3(0.35, -0.55, 0.75),
+      closeup: new THREE.Vector3(0.5, 0.25, 0.85),
+    };
+    function fit(angle, margin, target) {
+      const dir = DIRS[angle] || DIRS.hero;
+      dragon.group.updateMatrixWorld(true);
+      const box = new THREE.Box3().setFromObject(dragon.group);
+      const sphere = box.getBoundingSphere(new THREE.Sphere());
+      const c = target ? new THREE.Vector3().copy(target) : sphere.center;
+      const dist = margin || ((sphere.radius * 1.06) / Math.sin(THREE.MathUtils.degToRad(camera.fov / 2)));
+      camera.position.copy(c).addScaledVector(dir.clone().normalize(), dist);
+      camera.lookAt(c);
+    }
+    fit('hero');
+    addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); });
+    let last = performance.now();
+    function loop(now) { const dt = Math.min((now - last) / 1000, 0.05); last = now; dragon.update(dt, {}); renderer.render(scene, camera); requestAnimationFrame(loop); }
+    requestAnimationFrame(loop);
+    window.SHOTS = {
+      ready: true,
+      setPose: (p) => dragon.setPose(p),
+      setFire: (b) => dragon.setFireBreath(b),
+      setCam: (a, m, t) => fit(a, m, t ? new THREE.Vector3(t[0], t[1], t[2]) : null),
+      setBounds: (b) => { boundsBox.visible = !!b; },
+      stats: () => dragon.getStats(),
+      headPos: () => {
+        const v = new THREE.Vector3();
+        dragon.group.getObjectByName('headGroup').getWorldPosition(v);
+        return [v.x, v.y, v.z];
+      },
+    };
+  </script>
+</body>
+</html>

@@ -1,0 +1,64 @@
+{
+  "id": "syrax",
+  "name": "Syrax",
+  "epithet": "The Golden Queen's Mount",
+  "series": [
+    "House of the Dragon"
+  ],
+  "era": "Dance of the Dragons (~32 years old)",
+  "status": "Active in HotD (Black Faction)",
+  "riders": [
+    "Queen Rhaenyra Targaryen"
+  ],
+  "faction": "The Blacks",
+  "size_tier": "Medium (Tier 3 - Well-Fed Royal Adult)",
+  "skull_breed": "Horse / Equine-Sleek",
+  "dimensions": {
+    "length_m": 38.0,
+    "wingspan_m": 62.0,
+    "height_standing_m": 11.0,
+    "skull_length_m": 3.6,
+    "estimated_weight_tons": 48,
+    "scale_note": "Heavy-bodied, pampered royal mount; sleek equine head with solid mid-tier bulk."
+  },
+  "colors": {
+    "primary_scales": "Warm Mustard-Gold & Rich Yellow",
+    "primary_hex": "#C89D3C",
+    "secondary_accents": "Pale Cream-Gold & Soft Ochre",
+    "secondary_hex": "#E2C374",
+    "wing_membrane": "Warm Translucent Amber-Yellow",
+    "wing_hex": "#B88C34",
+    "eyes": "Expressive Warm Amber",
+    "eye_hex": "#E5A020",
+    "flame": "Bright golden-orange fire",
+    "flame_hex": "#FF8811"
+  },
+  "anatomy": {
+    "build": "Smooth, rounded, heavily built royal dragon; fewer jagged battle scars than war dragons.",
+    "head_and_horns": "Signature smooth horse-like skull with a gentle snout bridge, small swept-back ear-like horns, and prominent jaw ridges.",
+    "neck_and_tail": "Graceful, sleek, golden-scaled neck; smooth tapered tail with subtle dorsal crest.",
+    "wings": "Clean, broad golden-amber wings; fitted with an ornate royal Valyrian saddle.",
+    "distinctive_traits": "Iconic equine skull blueprint; distinctive heart-shaped/shield-like chest scales; deeply bonded to Rhaenyra."
+  },
+  "combat_profile": {
+    "speed": 7.5,
+    "agility": 7.5,
+    "armor": 6.5,
+    "firepower": 7.5,
+    "experience": 5,
+    "fighting_style": "Protective, loyal, swift aerial intimidation; less seasoned in dragon-on-dragon duels.",
+    "vocal_signature": "Deep, expressive, slightly throaty royal roar."
+  },
+  "threejs_hints": {
+    "unit_scale": 1.0,
+    "bounding_box_m": [
+      62.0,
+      11.0,
+      38.0
+    ],
+    "roughness": 0.45,
+    "metalness": 0.28,
+    "emissive_flame": "#FF8811"
+  },
+  "wiki_url": "https://gameofthrones.fandom.com/wiki/Syrax"
+}

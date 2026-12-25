@@ -1,0 +1,64 @@
+{
+  "id": "tyraxes",
+  "name": "Tyraxes",
+  "epithet": "Joffrey's Young Dragon",
+  "series": [
+    "House of the Dragon"
+  ],
+  "era": "Dance of the Dragons (~6 years old)",
+  "status": "Active in HotD S2 (Sent to the Vale)",
+  "riders": [
+    "Prince Joffrey Velaryon"
+  ],
+  "faction": "The Blacks",
+  "size_tier": "Tiny / Juvenile Hatchling (Tier 5)",
+  "skull_breed": "Dinosaur / Juvenile",
+  "dimensions": {
+    "length_m": 6.0,
+    "wingspan_m": 10.0,
+    "height_standing_m": 1.8,
+    "skull_length_m": 0.65,
+    "estimated_weight_tons": 0.45,
+    "scale_note": "Too small for combat in HotD S2; transported in a travel crate/cage to the Eyrie."
+  },
+  "colors": {
+    "primary_scales": "Dark Olive-Charcoal & Muted Forest Green",
+    "primary_hex": "#3A453B",
+    "secondary_accents": "Muted Plum-Brown & Dark Bronze",
+    "secondary_hex": "#5C474B",
+    "wing_membrane": "Dusky Slate-Brown",
+    "wing_hex": "#453E3C",
+    "eyes": "Bright Amber",
+    "eye_hex": "#E09B2D",
+    "flame": "Short hot orange bursts",
+    "flame_hex": "#FF7A1A"
+  },
+  "anatomy": {
+    "build": "Small, compact juvenile dragon roughly the size of a large pony/elk with proportionately large wings.",
+    "head_and_horns": "Small nubby horns, large expressive juvenile eyes, short snappy snout.",
+    "neck_and_tail": "Thin energetic neck and tail.",
+    "wings": "Delicate juvenile wings capable of short flights.",
+    "distinctive_traits": "Young, fiercely protective of Joffrey, still years away from war-readiness."
+  },
+  "combat_profile": {
+    "speed": 6.5,
+    "agility": 8.5,
+    "armor": 2,
+    "firepower": 3,
+    "experience": 1,
+    "fighting_style": "Defensive snapping and short flame jets; non-combatant in S2.",
+    "vocal_signature": "High-pitched snarling hiss and sharp chirps."
+  },
+  "threejs_hints": {
+    "unit_scale": 1.0,
+    "bounding_box_m": [
+      10.0,
+      1.8,
+      6.0
+    ],
+    "roughness": 0.6,
+    "metalness": 0.1,
+    "emissive_flame": "#FF7A1A"
+  },
+  "wiki_url": "https://gameofthrones.fandom.com/wiki/Tyraxes"
+}
