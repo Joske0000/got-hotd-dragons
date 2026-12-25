@@ -1854,6 +1854,8 @@ export function createDragon(THREE, options = {}) {
       const fold = Math.exp(-Math.pow((z - 1.35) / 0.95, 2) - Math.pow((y - 0.22) / 0.42, 2)) * THREE.MathUtils.smoothstep(Math.abs(x), 0.55, 0.85);
       tone.lerp(dark, Math.min(0.85, 0.85 * fold + 0.45 * THREE.MathUtils.smoothstep(n, 0.25, 0.75)));
       tone.lerp(pale, 0.50 * THREE.MathUtils.smoothstep(-n, 0.20, 0.70));
+      // the flank of the muzzle is worn pale
+      if (skullOnly) tone.lerp(pale, 0.55 * bump(z, 3.0, 0.75) * bump(y, 0.30, 0.26) * (0.65 + 0.5 * n));
       // the socket and the hollow under the brow are almost black
       const gx = THREE.MathUtils.smoothstep(Math.abs(x), 0.50, 0.72) * (skullOnly ? 1 : 0);
       const line = 0.40 + 0.22 * THREE.MathUtils.smoothstep(1.95 - z, 0, 1.6); // climbs toward the nape
@@ -1876,27 +1878,31 @@ export function createDragon(THREE, options = {}) {
   const broad = (p) => new THREE.Vector3(p[0] * FX(p[2]), p[1] * FY(p[2]), p[2]);
   const broadRing = (r) => ({ ...r, cy: r.cy * FY(r.z), rx: r.rx * FX(r.z), ry: r.ry * FY(r.z), ridge: r.ridge ? r.ridge * 1.15 : 0 });
   const broadStamp = (s) => ({ ...s, a: broad(s.a).toArray(), b: s.b ? broad(s.b).toArray() : undefined, r: s.r * 1.12 });
+  // top(z) -> ring: the lip line stays level while the bridge falls away to a narrow nose
+  const wedge = (z, top, rx, more) => { const ry = (top + 0.375) / 1.67; return { z, cy: top - ry, rx, ry, ...more }; };
   const skullRings = [
-    { z: -0.62, cy: 0.16, rx: 0.95, ry: 0.80, ridge: 0.05, sq: 0.90 },
-    { z: 0.10, cy: 0.237, rx: 1.14, ry: 0.913, ridge: 0.05, vault: 0.10, sq: 0.80 },
-    { z: 0.80, cy: 0.225, rx: 1.14, ry: 0.895, ridge: 0.05, vault: 0.22, sq: 0.76 },
-    { z: 1.45, cy: 0.185, rx: 1.04, ry: 0.835, ridge: 0.05, vault: 0.26, sq: 0.75 },
-    { z: 2.05, cy: 0.128, rx: 0.92, ry: 0.752, ridge: 0.05, vault: 0.26, sq: 0.76 },
-    { z: 2.60, cy: 0.072, rx: 0.82, ry: 0.668, ridge: 0.04, vault: 0.23, sq: 0.77 },
-    { z: 3.05, cy: 0.032, rx: 0.75, ry: 0.608, ridge: 0.03, vault: 0.20, sq: 0.78 },
-    { z: 3.50, cy: -0.004, rx: 0.70, ry: 0.554, vault: 0.16, sq: 0.79 },
-    { z: 3.88, cy: -0.03, rx: 0.67, ry: 0.515, vault: 0.12, sq: 0.76 },
-    { z: 4.16, cy: -0.055, rx: 0.63, ry: 0.475, vault: 0.05, sq: 0.76 },
-    { z: 4.33, cy: -0.09, rx: 0.53, ry: 0.40, sq: 0.80 },
-    { z: 4.38, cy: -0.12, rx: 0.34, ry: 0.26, sq: 0.88 },
+    wedge(-0.62, 0.94, 0.95, { ridge: 0.05, sq: 0.90 }),
+    wedge(0.10, 1.12, 1.13, { ridge: 0.05, vault: 0.10, sq: 0.80 }),
+    wedge(0.80, 1.09, 1.13, { ridge: 0.05, vault: 0.22, sq: 0.76 }),
+    wedge(1.45, 0.98, 1.03, { ridge: 0.05, vault: 0.26, sq: 0.75 }),
+    wedge(2.05, 0.80, 0.88, { ridge: 0.05, vault: 0.26, sq: 0.76 }),
+    wedge(2.50, 0.65, 0.72, { ridge: 0.05, vault: 0.23, sq: 0.77 }),
+    wedge(3.00, 0.53, 0.615, { ridge: 0.05, vault: 0.20, sq: 0.77 }),
+    wedge(3.50, 0.46, 0.530, { ridge: 0.04, vault: 0.16, sq: 0.74 }),
+    wedge(3.86, 0.40, 0.480, { ridge: 0.03, vault: 0.12, sq: 0.72 }),
+    wedge(4.10, 0.27, 0.415, { ridge: 0.02, vault: 0.05, sq: 0.72 }),
+    wedge(4.28, 0.08, 0.330, { sq: 0.76 }),
+    wedge(4.38, -0.11, 0.215, { sq: 0.86 }),
   ].map(broadRing);
   const skullStamps = [
     { a: [0.94, 0.36, 1.95], r: 0.36, amp: -0.27 },                       // deep orbit
     { a: [0.96, 0.02, 1.70], b: [1.10, 0.10, 0.60], r: 0.26, amp: 0.12 }, // cheekbone
     { a: [1.05, -0.04, -0.05], r: 0.56, amp: 0.14 },                      // round jowl
     { a: [0.00, 1.05, 1.30], b: [0.00, 0.80, 2.50], r: 0.26, amp: -0.07 }, // trough between the brows
-    { a: [0.62, 0.22, 2.75], r: 0.34, amp: -0.08 },                       // hollow under the brow
-    { a: [0.38, 0.20, 3.72], r: 0.32, amp: 0.05 },                        // flared nostril
+    { a: [0.62, 0.20, 2.62], b: [0.50, 0.10, 3.45], r: 0.24, amp: -0.075 }, // hollow along the muzzle
+    { a: [0.30, 0.44, 3.62], b: [0.52, 0.62, 2.45], r: 0.17, amp: 0.075 }, // nasal ridge, nostril -> brow
+    { a: [0.98, -0.10, 1.35], b: [1.10, -0.20, 0.55], r: 0.24, amp: -0.03 }, // sunken cheek
+    { a: [0.33, 0.24, 3.86], r: 0.24, amp: 0.085 },                       // flared nostril
     { a: [0.94, -0.34, 1.00], b: [0.60, -0.36, 3.90], r: 0.15, amp: 0.06 }, // full upper lip
   ].map(broadStamp);
   const skullSurface = (z, a, P, N) => stampedSurface(skullRings, skullStamps, z, a, P, N);
@@ -1919,49 +1925,6 @@ export function createDragon(THREE, options = {}) {
   const BROW = [[0.36, 0.42, 3.24], [0.62, 0.56, 2.70], [0.95, 0.62, 2.12], [1.05, 0.78, 1.48], [1.00, 0.98, 0.75], [0.96, 1.05, 0.05]];
   const browR = (t) => profile([[0, 0.04], [0.16, 0.13], [0.40, 0.22], [0.62, 0.25], [0.84, 0.22], [1, 0.06]], t);
   const browCurve = (s) => new THREE.CatmullRomCurve3(BROW.map((p) => broad([s * p[0], p[1], p[2]])), false, 'catmullrom', 0.5);
-  /** Smooth bone knobs swept back along the skin: [{ p, n, size, long, tone }] -> one mesh. */
-  function knobMesh(parent, list, name) {
-    const positions = [];
-    const colors = [];
-    const indices = [];
-    const X = new THREE.Vector3();
-    const Z = new THREE.Vector3();
-    const v = new THREE.Vector3();
-    const RN = 5;
-    const CN = 8;
-    for (const k of list) {
-      Z.set(0, 0.22, -1).addScaledVector(k.n, -k.n.y * 0.22 + k.n.z).normalize();
-      X.crossVectors(k.n, Z).normalize();
-      const off = positions.length / 3;
-      for (let i = 0; i <= RN; i++) {
-        const a = Math.PI * i / RN;                    // 0 = front end .. PI = swept-back tip
-        const w = Math.sin(a) * (1 - 0.30 * i / RN);
-        for (let j = 0; j < CN; j++) {
-          const b = (j / CN) * Math.PI * 2;
-          const up = Math.sin(b) * w;
-          v.copy(k.p).addScaledVector(Z, -Math.cos(a) * k.size * k.long)
-            .addScaledVector(X, Math.cos(b) * w * k.size)
-            .addScaledVector(k.n, (up * 0.85 + 0.35 * (i / RN)) * k.size);
-          positions.push(v.x, v.y, v.z);
-          const t = k.tone * (0.45 + 0.55 * Math.max(0, up)) * (0.90 + 0.25 * i / RN);
-          colors.push(0.235 * t, 0.225 * t, 0.150 * t);
-          if (i < RN) {
-            const j1 = (j + 1) % CN;
-            const q = off + i * CN;
-            indices.push(q + j, q + j1, q + CN + j, q + j1, q + CN + j1, q + CN + j);
-          }
-        }
-      }
-    }
-    const g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
-    g.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
-    g.setIndex(indices);
-    g.computeVertexNormals();
-    const m = new THREE.Mesh(g, matHorn);
-    m.name = name;
-    parent.add(m);
-  }
   for (const s of [-1, 1]) {
     const brow = new THREE.Mesh(tintHead(scaleUv(craggyDisplace(tubeAlongCurve(BROW.map((p) => broad([s * p[0], p[1], p[2]])), browR, 70, 16, null, true, true), 0.022, 4.6, 0.25), 0.40), 1.0), matHead);
     brow.name = (s < 0 ? 'left' : 'right') + 'Brow';
@@ -1969,11 +1932,11 @@ export function createDragon(THREE, options = {}) {
     // nostril: a big slanted teardrop with a raised rim
     const nA = new THREE.Vector3();
     const nB = new THREE.Vector3();
-    skullSurface(3.86, HALF_PI - s * 0.80, nA, nB);
+    skullSurface(3.90, HALF_PI - s * 0.84, nA, nB);
     const along = new THREE.Vector3(0, -0.62, 0.78);
     along.addScaledVector(nB, -along.dot(nB)).normalize();
     const across = new THREE.Vector3().crossVectors(nB, along);
-    const nostril = new THREE.Mesh(new THREE.SphereGeometry(0.185, 20, 14), matNostril);
+    const nostril = new THREE.Mesh(new THREE.SphereGeometry(0.135, 20, 14), matNostril);
     nostril.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(along, across, nB));
     nostril.position.copy(nA).addScaledVector(nB, -0.012);
     nostril.scale.set(1.05, 0.50, 0.22);
@@ -1981,10 +1944,10 @@ export function createDragon(THREE, options = {}) {
     const rimPts = [];
     for (let k = 0; k <= 16; k++) {
       const a = (k / 16) * Math.PI * 2;
-      const e = 0.108 * (1 - 0.30 * Math.cos(a)); // narrower at the lower end
-      rimPts.push(nA.clone().addScaledVector(along, 0.215 * Math.cos(a)).addScaledVector(across, e * Math.sin(a)).addScaledVector(nB, 0.002 - 0.06 * Math.cos(a) * Math.cos(a) - 0.03 * Math.sin(a) * Math.sin(a)));
+      const e = 0.078 * (1 - 0.30 * Math.cos(a)); // narrower at the lower end
+      rimPts.push(nA.clone().addScaledVector(along, 0.158 * Math.cos(a)).addScaledVector(across, e * Math.sin(a)).addScaledVector(nB, 0.002 - 0.06 * Math.cos(a) * Math.cos(a) - 0.03 * Math.sin(a) * Math.sin(a)));
     }
-    cranium.add(new THREE.Mesh(tintHead(scaleUv(craggyDisplace(tubeAlongCurve(rimPts, (t) => 0.056 + 0.008 * Math.sin(t * 19), 44, 10, null, true, true), 0.008, 6.0, 0), 0.3), 1.05), matHead));
+    cranium.add(new THREE.Mesh(tintHead(scaleUv(craggyDisplace(tubeAlongCurve(rimPts, (t) => 0.046 + 0.010 * Math.sin(t * 19), 44, 10, null, true, true), 0.008, 6.0, 0), 0.3), 1.05), matHead));
     // the heavy fold of the lower lid
     cranium.add(new THREE.Mesh(tintHead(scaleUv(craggyDisplace(tubeAlongCurve(
       [[0.74, 0.27, 2.30], [0.87, 0.15, 2.10], [0.95, 0.13, 1.86], [0.99, 0.24, 1.60]].map((p) => broad([s * p[0], p[1], p[2]])),
@@ -1995,8 +1958,8 @@ export function createDragon(THREE, options = {}) {
   const matLid = matScaleHead.clone();
   matLid.color.multiplyScalar(0.42);
   for (const s of [-1, 1]) {
-    const R = 0.185;
-    const eyePos = broad([s * 0.765, 0.345, 1.95]);
+    const R = 0.168;
+    const eyePos = broad([s * 0.745, 0.335, 1.95]);
     const yaw = s * 1.05; // gaze: outward + forward
     const eye = new THREE.Mesh(new THREE.SphereGeometry(R, 24, 18), matEye);
     eye.position.copy(eyePos);
@@ -2018,9 +1981,9 @@ export function createDragon(THREE, options = {}) {
   }
 
   // horn: black-green at the root, then bone-grey: growth rings + carved longitudinal flutes
-  const _hornA = new THREE.Color(0x23231a);
-  const _hornB = new THREE.Color(0x5c5440);
-  const _hornC = new THREE.Color(0xb0a487);
+  const _hornA = new THREE.Color(0x2e2c1e);
+  const _hornB = new THREE.Color(0x776c4e);
+  const _hornC = new THREE.Color(0xcabb95);
   function hornColor(t, col) {
     col.copy(_hornA).lerp(_hornB, THREE.MathUtils.smoothstep(t, 0.02, 0.45));
     col.lerp(_hornC, THREE.MathUtils.smoothstep(t, 0.40, 1.0) * 0.85);
@@ -2029,70 +1992,155 @@ export function createDragon(THREE, options = {}) {
   function hornRadius(base, rings) {
     return (t) => {
       const saw = (t * (rings || 14)) % 1; // stepped growth rings, not beads
-      return base * Math.pow(1 - t, 0.72) * (1 + 0.085 * (1 - saw) * (1 - t)) + 0.010;
+      return base * (0.80 * Math.pow(1 - t, 0.80) + 0.20 * Math.pow(1 - t, 3)) * (1 + 0.030 * (1 - saw) * (1 - t)) + 0.008;
     };
   }
+  let hornSeed = 0;
   const H = (pts, base, segs, rad, rings, parent) => {
-    (parent || cranium).add(new THREE.Mesh(
-      tubeAlongCurve(pts, hornRadius(base, rings), segs, rad, hornColor, true, true, { amp: 0.07, n: Math.floor(rad / 2) }),
-      matHorn
-    ));
+    const geo = tubeAlongCurve(pts, hornRadius(base, rings), segs, rad, hornColor, true, true, { amp: 0.10, n: Math.floor(rad / 2) });
+    // keratin fibres: dark grooves, pale ridges, long streaks that come and go
+    const c = geo.attributes.color;
+    const { stride, rows } = geo.userData.grid;
+    const seed = 40 * ++hornSeed;
+    for (let i = 0; i < rows; i++) {
+      for (let j = 0; j < stride; j++) {
+        const jj = j % (stride - 1);
+        const v = i * stride + j;
+        const f = (jj % 2 ? 0.62 : 1.08) * (0.82 + 0.36 * hash01(seed + jj)) * (0.92 + 0.22 * valueNoise3(jj * 2.7 + seed, i * 0.22, 0.5));
+        c.setXYZ(v, c.getX(v) * f, c.getY(v) * f, c.getZ(v) * f);
+      }
+    }
+    (parent || cranium).add(new THREE.Mesh(geo, matHorn));
   };
   const _hp = new THREE.Vector3();
   const _hn = new THREE.Vector3();
   for (const s of [-1, 1]) {
     const V = (x, y, z) => new THREE.Vector3(s * x, y, z);
-    // two pairs of broad horns splay up and out, a third pair sits on the cheek
-    H([V(0.78, 0.80, 0.62), V(1.02, 1.26, -0.10), V(1.34, 1.74, -0.86), V(1.56, 2.14, -1.62), V(1.62, 2.44, -2.30)], 0.46, 44, 16, 16);
-    H([V(0.92, 0.42, 0.42), V(1.40, 0.68, -0.20), V(1.80, 0.98, -0.78), V(2.02, 1.24, -1.34)], 0.33, 32, 14, 12);
-    H([V(0.95, 0.02, 0.35), V(1.36, 0.08, -0.14), V(1.66, 0.18, -0.58), V(1.82, 0.32, -0.98)], 0.23, 24, 12, 9);
-    // between them, a crown of shorter spikes
-    H([V(0.34, 0.95, 0.35), V(0.46, 1.36, -0.22), V(0.54, 1.68, -0.92), V(0.56, 1.84, -1.52)], 0.185, 32, 12, 11);
-    H([V(0.62, 0.98, 0.10), V(0.84, 1.40, -0.52), V(0.98, 1.74, -1.14)], 0.150, 24, 12, 9);
-    H([V(1.02, 0.62, 0.30), V(1.44, 1.00, -0.34), V(1.66, 1.30, -0.92)], 0.150, 24, 12, 9);
-    H([V(1.00, 0.24, 0.30), V(1.46, 0.36, -0.22), V(1.70, 0.50, -0.70)], 0.135, 22, 12, 8);
-    // the brow spikes: small on the nose, tall over the eye
-    const curve = browCurve(s);
-    const base = new THREE.Vector3();
-    for (let k = 0; k < 11; k++) {
-      const t = 0.05 + 0.90 * (k / 10);
-      curve.getPointAt(t, base);
-      base.y += browR(t) * 0.62;
-      const L = (0.20 + 0.72 * Math.pow(t, 1.2)) * (0.88 + 0.24 * hash01(k * 3.3 + s));
-      const out = 0.10 + 0.28 * t;
-      H([base.clone().add(new THREE.Vector3(0, -0.10, 0.03)), base.clone().add(new THREE.Vector3(s * out * 0.45 * L, 0.52 * L, -0.12 * L)), base.clone().add(new THREE.Vector3(s * out * L, L, -0.42 * L))], 0.065 + 0.180 * L, 14, 10, 4);
-      if (k > 1 && k % 2 === 0) { // a second, lower rank on the inside
-        const m = 0.62 * L;
-        const p = base.clone().add(new THREE.Vector3(-s * (0.13 + 0.14 * t), -0.06, 0.04));
-        H([p.clone().add(new THREE.Vector3(0, -0.08, 0.02)), p.clone().add(new THREE.Vector3(0, 0.5 * m, -0.14 * m)), p.clone().add(new THREE.Vector3(0, m, -0.48 * m))], 0.045 + 0.15 * m, 12, 9, 4);
-      }
-    }
+    // two pairs of broad horns splay up and out, slimmer ones sit on the cheek and between them
+    H([V(0.74, 0.80, 0.62), V(1.00, 1.26, -0.10), V(1.34, 1.70, -0.96), V(1.58, 2.02, -1.92), V(1.62, 2.40, -2.86)], 0.335, 56, 18, 28);
+    H([V(0.88, 0.44, 0.46), V(1.36, 0.68, -0.20), V(1.80, 0.92, -0.92), V(2.06, 1.06, -1.66), V(2.12, 1.34, -2.30)], 0.255, 48, 18, 22);
+    H([V(0.95, 0.10, 0.35), V(1.34, 0.14, -0.16), V(1.64, 0.18, -0.70), V(1.76, 0.32, -1.24)], 0.165, 32, 14, 14);
+    H([V(0.34, 0.92, 0.35), V(0.46, 1.34, -0.24), V(0.54, 1.62, -1.02), V(0.54, 1.84, -1.80)], 0.170, 36, 14, 16);
+    H([V(0.96, -0.10, 0.26), V(1.26, -0.14, -0.16), V(1.46, -0.12, -0.60)], 0.115, 20, 12, 9);
   }
-  { // knobs: fine under the eye, big as boulders at the roots of the horns
+
+  // SCALES OF THE HEAD: every scale is a little swept-back cone. On the muzzle they are low grains, on the
+  // cheek teeth, over the eye and toward the horns they grow into spikes.
+  /** [{ p, n, w: half width, len, rake: 0 upright .. 1 lying, tone, side }] -> one mesh. */
+  const SCALE_TIP = [0.245, 0.285, 0.125];
+  function spikeScales(parent, list, name) {
+    const positions = [];
+    const colors = [];
+    const indices = [];
+    const X = new THREE.Vector3();
+    const Z = new THREE.Vector3();
+    const A = new THREE.Vector3();
+    const v = new THREE.Vector3();
+    for (const k of list) {
+      Z.copy(k.sweep || BACKWARD);
+      Z.addScaledVector(k.n, -Z.dot(k.n)).normalize();
+      X.crossVectors(k.n, Z).normalize();
+      A.copy(k.n).multiplyScalar(1 - k.rake).addScaledVector(Z, k.rake).normalize();
+      const big = k.len > 0.26;
+      const CN = big ? 7 : 5;
+      const rings = big ? [[0, 1, 0.10], [0.34, 0.80, 0.30], [0.70, 0.42, 0.72]] : [[0, 1, 0.12], [0.42, 0.72, 0.50]];
+      const off = positions.length / 3;
+      rings.forEach(([t, r, c], i) => {
+        for (let j = 0; j < CN; j++) {
+          const b = (j / CN) * Math.PI * 2 + Math.PI / 2;
+          v.copy(k.p).addScaledVector(A, t * k.len).addScaledVector(k.n, (i ? 0.30 * k.w : -0.30 * k.w) - 0.10 * k.len * t * t)
+            .addScaledVector(X, Math.cos(b) * r * k.w).addScaledVector(Z, Math.sin(b) * r * k.w * (1.25 - 0.35 * t));
+          positions.push(v.x, v.y, v.z);
+          const q = c * k.tone * (Math.sin(b) > 0.9 ? 0.8 : 1);
+          colors.push(SCALE_TIP[0] * q, SCALE_TIP[1] * q, SCALE_TIP[2] * q);
+          if (i < rings.length - 1) {
+            const a = off + i * CN + j;
+            const a1 = off + i * CN + (j + 1) % CN;
+            indices.push(a, a + CN, a1, a1, a + CN, a1 + CN);
+          }
+        }
+      });
+      const tip = positions.length / 3;
+      v.copy(k.p).addScaledVector(A, k.len).addScaledVector(k.n, 0.02 * k.len); // the point hooks up a little
+      positions.push(v.x, v.y, v.z);
+      colors.push(SCALE_TIP[0] * k.tone, SCALE_TIP[1] * k.tone, SCALE_TIP[2] * k.tone);
+      const last = off + (rings.length - 1) * CN;
+      for (let j = 0; j < CN; j++) indices.push(last + j, tip, last + (j + 1) % CN);
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+    g.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+    g.setIndex(indices);
+    g.computeVertexNormals();
+    const m = new THREE.Mesh(g, matHorn);
+    m.name = name;
+    parent.add(m);
+  }
+  const BACKWARD = new THREE.Vector3(0, 0.10, -1).normalize();
+  {
     const list = [];
     let seed = 900;
     const rnd = () => hash01(seed++);
+    const ss = THREE.MathUtils.smoothstep;
     for (const s of [-1, 1]) {
-      for (let row = 0; row < 9; row++) {
-        const z = 1.62 - row * 0.215;
-        const n = 5 + Math.min(3, row);
-        for (let c = 0; c < n; c++) {
-          const delta = 1.04 + 0.92 * ((c + 0.5 * (row % 2) + 0.3 * (rnd() - 0.5)) / n);
+      const eye = broad([s * 0.80, 0.32, 1.95]);
+      const nose = new THREE.Vector3();
+      const tmpN = new THREE.Vector3();
+      skullSurface(3.90, HALF_PI - s * 0.84, nose, tmpN);
+      let z = 4.33;
+      let row = 0;
+      while (z > -0.35) {
+        const back = 1 - ss(z, 0.0, 2.5);               // 0 muzzle .. 1 at the horns
+        const w = (0.040 + 0.048 * back);
+        const r = ringAtZ(skullRings, z);
+        const step = w * 2.5 / r.rx;
+        for (let d = 0.10 + (row % 2) * step * 0.5; d < 1.96; d += step) {
           const p = new THREE.Vector3();
-          const nrm = new THREE.Vector3();
-          skullSurface(z + 0.08 * (rnd() - 0.5), HALF_PI - s * delta, p, nrm);
-          list.push({ p, n: nrm, size: (0.058 + 0.0135 * row) * (0.75 + 0.5 * rnd()), long: 1.25 + 0.5 * rnd(), tone: 0.75 + 0.5 * rnd() });
+          const n = new THREE.Vector3();
+          skullSurface(z + (rnd() - 0.5) * w, HALF_PI - s * (d + (rnd() - 0.5) * step * 0.4), p, n);
+          const grow = rnd();
+          if (p.distanceTo(eye) < 0.36 || p.distanceTo(nose) < 0.22) continue;
+          const patch = valueNoise3(p.x * 2.6 + 9 * s, p.y * 2.6, p.z * 2.2);
+          if (rnd() < 0.12 + (z > 2.4 && z < 3.8 ? 0.26 : 0) + 0.5 * patch) continue; // worn off in patches
+          const cheek = back * bump(d, 1.45, 0.55);
+          const crest = ss(z, 2.0, 3.9) * 0 + bump(d, 0.42, 0.20) * (1 - back) * ss(4.0 - z, 0, 1.4);
+          const len = w * (1.0 + 1.5 * crest + 1.3 * back + 2.9 * cheek * back) * (0.70 + 0.75 * grow * grow);
+          list.push({ p, n, w: w * (0.62 + 0.70 * rnd()), len, rake: 0.80 - 0.22 * cheek - 0.16 * crest + 0.12 * (rnd() - 0.5), tone: (0.60 + 0.22 * back + 0.28 * rnd()) * (1 + 0.45 * patch) });
         }
+        z -= w * 2.15;
+        row++;
       }
-      for (let k = 0; k < 26; k++) { // and over the crown, between the brows
+      // the brow: ranks of spikes, small at the nose, tall over the eye, leaning into the horns
+      const curve = browCurve(s);
+      for (let k = 0; k < 46; k++) {
+        const t = 0.02 + 0.96 * (k / 45);
+        const rank = k % 3;
+        const p = curve.getPointAt(t);
+        const a = (rank - 1) * 0.75 + 0.30 * (rnd() - 0.5) + 0.25;
+        const n = new THREE.Vector3(s * Math.sin(a), Math.cos(a), 0);
+        p.addScaledVector(n, browR(t) * 0.86);
+        const len = (0.12 + 0.52 * Math.pow(t, 1.3)) * (rank === 1 ? 1.15 : 0.80) * (0.70 + 0.60 * rnd());
+        list.push({ p, n, w: 0.040 + 0.17 * len, len, rake: 0.42 + 0.22 * rnd(), tone: 0.72 + 0.40 * rnd() });
+      }
+      for (let k = 0; k < 40; k++) {
+        const t = 0.05 + 0.90 * ((k + rnd()) / 40);
+        const p = curve.getPointAt(t);
+        const a = 1.05 + 0.55 * rnd();
+        const n = new THREE.Vector3(s * Math.sin(a), Math.cos(a), 0);
+        p.addScaledVector(n, browR(t) * 0.92);
+        const len = 0.05 + 0.13 * t * (0.6 + rnd());
+        list.push({ p, n, w: 0.036 + 0.028 * rnd(), len, rake: 0.78, tone: 0.45 + 0.45 * rnd() });
+      }
+      // and between the roots of the horns
+      for (let k = 0; k < 34; k++) {
         const p = new THREE.Vector3();
-        const nrm = new THREE.Vector3();
-        const z = 1.55 - 1.75 * (k / 25);
-        skullSurface(z, HALF_PI - s * (0.06 + 0.42 * rnd()), p, nrm);
-        list.push({ p, n: nrm, size: 0.055 + 0.045 * (k / 25) + 0.03 * rnd(), long: 1.3 + 0.4 * rnd(), tone: 0.65 + 0.4 * rnd() });
+        const n = new THREE.Vector3();
+        skullSurface(0.85 - 1.25 * rnd(), HALF_PI - s * (0.10 + 1.75 * (k + rnd()) / 34), p, n);
+        const len = 0.30 + 0.42 * rnd();
+        list.push({ p, n, w: 0.045 + 0.15 * len, len, rake: 0.50 + 0.22 * rnd(), tone: 0.70 + 0.45 * rnd() });
       }
     }
-    knobMesh(cranium, list, 'boneKnobs');
+    spikeScales(cranium, list, 'headScales');
   }
 
   // ------------------------------------------------------------------
@@ -2106,13 +2154,13 @@ export function createDragon(THREE, options = {}) {
     { z: -0.38, cy: -0.20, rx: 0.66, ry: 0.30, sq: 0.88 },
     { z: 0.25, cy: -0.27, rx: 0.93, ry: 0.36, keel: 0.04, trough: 0.16, sq: 0.80 },
     { z: 1.00, cy: -0.28, rx: 0.90, ry: 0.46, keel: 0.03, trough: 0.22, sq: 0.80 },
-    { z: 1.75, cy: -0.25, rx: 0.80, ry: 0.46, keel: 0.03, trough: 0.22, sq: 0.82 },
-    { z: 2.50, cy: -0.23, rx: 0.71, ry: 0.44, keel: 0.03, trough: 0.20, sq: 0.84 },
-    { z: 3.15, cy: -0.23, rx: 0.65, ry: 0.44, keel: 0.03, trough: 0.18, sq: 0.86 },
-    { z: 3.62, cy: -0.22, rx: 0.59, ry: 0.42, keel: 0.02, trough: 0.14, sq: 0.88 }, // round chin
-    { z: 3.96, cy: -0.20, rx: 0.49, ry: 0.34, trough: 0.08, sq: 0.92 },
-    { z: 4.14, cy: -0.15, rx: 0.34, ry: 0.22, sq: 0.97 },
-    { z: 4.20, cy: -0.12, rx: 0.16, ry: 0.11, sq: 1.0 },
+    { z: 1.75, cy: -0.25, rx: 0.79, ry: 0.46, keel: 0.03, trough: 0.22, sq: 0.82 },
+    { z: 2.50, cy: -0.23, rx: 0.63, ry: 0.44, keel: 0.03, trough: 0.20, sq: 0.84 },
+    { z: 3.15, cy: -0.23, rx: 0.535, ry: 0.44, keel: 0.03, trough: 0.18, sq: 0.86 },
+    { z: 3.62, cy: -0.205, rx: 0.445, ry: 0.375, keel: 0.03, trough: 0.14, sq: 0.84 },
+    { z: 3.96, cy: -0.165, rx: 0.345, ry: 0.275, trough: 0.08, sq: 0.92 },
+    { z: 4.14, cy: -0.13, rx: 0.235, ry: 0.185, sq: 0.90 },
+    { z: 4.20, cy: -0.12, rx: 0.11, ry: 0.11, sq: 1.0 },
   ].map((r) => ({ ...r, rx: r.rx * FX(r.z + 0.12), ry: r.ry * 1.22, cy: r.cy * 1.08, trough: r.trough ? r.trough * 1.2 : 0 }));
   const jawStamps = [
     { a: [0.86, -0.30, 0.45], r: 0.55, amp: 0.08 },                        // masseter
@@ -2160,12 +2208,41 @@ export function createDragon(THREE, options = {}) {
     g.computeVertexNormals();
     return new THREE.Mesh(tintHead(g, 1), matHead);
   };
-  const noseCap = bluntCap(skullSurface, 4.325, -0.10, 4.415);
+  const noseCap = bluntCap(skullSurface, 4.33, -0.20, 4.40);
   noseCap.name = 'noseCap';
   cranium.add(noseCap);
   const chinCap = bluntCap((z, a, P, N) => stampedSurface(jawRings, jawStamps, z, a, P, N), 4.13, -0.17, 4.235);
   chinCap.name = 'chinCap';
   jawPivot.add(chinCap);
+  {
+    const list = [];
+    let seed = 2900;
+    const rnd = () => hash01(seed++);
+    for (const s of [-1, 1]) {
+      const FAN = new THREE.Vector3(s * 0.42, -0.10, -1).normalize();
+      let z = 4.13;
+      let row = 0;
+      while (z > -0.15) {
+        const back = Math.max(0, 1 - z / 3.85);
+        const w = 0.042 + 0.044 * back;
+        const step = w * 2.5 / ringAtZ(jawRings, z).rx;
+        for (let d = 1.36 + (row % 2) * step * 0.5; d < 2.95; d += step) {
+          const p = new THREE.Vector3();
+          const n = new THREE.Vector3();
+          stampedSurface(jawRings, jawStamps, z + (rnd() - 0.5) * w, HALF_PI - s * (d + (rnd() - 0.5) * step * 0.4), p, n);
+          const patch = valueNoise3(p.x * 2.4 + 5 * s, p.y * 2.4 + 7, p.z * 1.9);
+          if (rnd() < 0.10 + 0.5 * patch) continue;
+          const edge = bump(d, 2.02, 0.34);             // the rank along the jawbone stands out
+          const tall = rnd();
+          const len = w * (1.0 + 1.1 * back + (1.6 + 4.6 * back) * edge * tall);
+          list.push({ p, n, w: w * (0.60 + 0.70 * rnd()) + 0.05 * len, len, rake: 0.76 - 0.26 * edge * tall + 0.12 * (rnd() - 0.5), tone: (0.58 + 0.22 * back + 0.28 * rnd()) * (1 + 0.45 * patch), sweep: FAN });
+        }
+        z -= w * 2.15;
+        row++;
+      }
+    }
+    spikeScales(jawPivot, list, 'jawScales');
+  }
   // Mouth linings: thin wet sheets that follow the bony vault / tongue bed
   const LIP_A = -0.74;                       // upper lip rim angle on the skull
   const LIP_B = 0.74;                        // lower lip rim angle on the jaw
@@ -2241,8 +2318,8 @@ export function createDragon(THREE, options = {}) {
   // recurve and wear from a hash, so left and right never mirror exactly.
   // ------------------------------------------------------------------
   const toothRoot = new THREE.Color(0x6a5a44);
-  const toothMid = new THREE.Color(0xd2bd92);
-  const toothTip = new THREE.Color(0xf3e6c8);
+  const toothMid = new THREE.Color(0xbfa676);
+  const toothTip = new THREE.Color(0xe6d4a8);
   function toothColor(seed) {
     const stain = 0.75 + 0.5 * hash01(seed + 3.3);
     return (t, col) => {
@@ -2253,10 +2330,10 @@ export function createDragon(THREE, options = {}) {
   }
   /** up = -1 hangs from the maxilla, +1 rises from the mandible. */
   function addTooth(parent, base, s, up, len, seed) {
-    const L = len * (0.86 + 0.28 * hash01(seed));
+    const L = len * (0.74 + 0.46 * hash01(seed));
     const outX = s * (0.05 + 0.13 * hash01(seed + 1.7)) * L;
     const zj = (hash01(seed + 2.9) - 0.5) * 0.10 * L;
-    const r = 0.030 + 0.098 * L;
+    const r = 0.024 + 0.080 * L;
     const blunt = hash01(seed + 5.1) < 0.22 ? 0.020 : 0.006; // some tips are worn
     const at = (k, x, z) => new THREE.Vector3(base.x + x, base.y + up * L * k, base.z + z);
     const mesh = new THREE.Mesh(tubeAlongCurve([
@@ -2265,8 +2342,8 @@ export function createDragon(THREE, options = {}) {
     ], (t) => r * Math.pow(1 - t, 0.70) + blunt * t, L > 0.4 ? 18 : 12, L > 0.4 ? 12 : 9, toothColor(seed), true, true), matTooth);
     parent.add(mesh);
   }
-  const UPPER_TEETH = [[3.98, 0.40], [3.80, 0.56], [3.60, 0.34], [3.42, 0.46], [3.22, 0.32], [3.02, 0.52], [2.82, 0.30], [2.62, 0.38], [2.42, 0.28], [2.22, 0.32], [2.02, 0.24], [1.82, 0.22]];
-  const LOWER_TEETH = [[3.80, 0.48], [3.62, 0.34], [3.42, 0.50], [3.22, 0.30], [3.02, 0.36], [2.82, 0.42], [2.62, 0.28], [2.42, 0.32], [2.22, 0.24], [2.02, 0.26], [1.82, 0.20]];
+  const UPPER_TEETH = [[3.98, 0.30], [3.83, 0.52], [3.67, 0.24], [3.52, 0.36], [3.36, 0.22], [3.18, 0.46], [3.01, 0.24], [2.84, 0.32], [2.66, 0.20], [2.47, 0.30], [2.27, 0.18], [2.06, 0.22], [1.84, 0.16]];
+  const LOWER_TEETH = [[3.80, 0.46], [3.66, 0.24], [3.50, 0.36], [3.33, 0.20], [3.15, 0.40], [2.96, 0.22], [2.77, 0.32], [2.57, 0.20], [2.36, 0.26], [2.14, 0.17], [1.92, 0.20]];
   {
     const b = new THREE.Vector3();
     for (const s of [-1, 1]) {
@@ -2282,9 +2359,9 @@ export function createDragon(THREE, options = {}) {
         addTooth(jawPivot, b, s, 1, len, 131 + i * 4.3 + (s > 0 ? 0 : 53));
       });
       addTooth(cranium, b.set(s * 0.09, -0.36, 4.14), s, -1, 0.26, 201 + s);
-      addTooth(cranium, b.set(s * 0.26, -0.37, 4.09), s, -1, 0.30, 221 + s);
+      addTooth(cranium, b.set(s * 0.21, -0.36, 4.09), s, -1, 0.30, 221 + s);
       addTooth(jawPivot, b.set(s * 0.08, -0.08, 3.92), s, 1, 0.22, 211 + s);
-      addTooth(jawPivot, b.set(s * 0.23, -0.08, 3.87), s, 1, 0.25, 231 + s);
+      addTooth(jawPivot, b.set(s * 0.18, -0.08, 3.87), s, 1, 0.25, 231 + s);
     }
   }
   // Wet dark gums: one continuous festooned band per jaw, swelling
@@ -3460,18 +3537,6 @@ export function createDragon(THREE, options = {}) {
         stampedSurface(jawRings, jawStamps, 0.92 + k * 0.132, angAt(s, 1.12), P, N);
         addPlate(jawPivot, P, N, UPW, 0.148, 0.30, [0.86 * t, 0.86 * t, 0.88 * t]);
       }
-      // small scales close the front of the nose and the chin
-      for (let ring = 0; ring < 3; ring++) {
-        const n = [8, 8, 7, 5, 3][ring];
-        for (let k = 0; k < n; k++) {
-          const a = angAt(s, ((k + (ring % 2 ? 0.75 : 0.25)) / n) * Math.PI);
-          const t = 0.60 + 0.16 * rnd();
-          skullSurface([4.23, 4.29, 4.33, 4.358, 4.374][ring], a, P, N);
-          addPlate(cranium, P, N, OUT, 0.165 - 0.010 * ring, 0.12, [0.70 * t, 0.86 * t, 0.80 * t]);
-          stampedSurface(jawRings, jawStamps, [4.05, 4.10, 4.14, 4.17, 4.19][ring], a, P, N);
-          addPlate(jawPivot, P, N, OUT, 0.14 - 0.012 * ring, 0.12, [0.66 * t, 0.82 * t, 0.78 * t]);
-        }
-      }
     }
     // the breast: long, narrow scales that overlap like feathers
     for (let row = 0; row < 22; row++) {
@@ -3648,22 +3713,6 @@ export function createDragon(THREE, options = {}) {
     }
     tintTo(1, 1, 1);
     tintTo(0.8, 0.82, 0.8);
-    // 6. MANE: three ranks of overlapping spikes frame the jaw from chin to hinge
-    for (const s of [-1, 1]) {
-      const FAN = new THREE.Vector3(s * 0.75, -0.25, -1).normalize();
-      for (let rank = 0; rank < 3; rank++) {
-        for (let k = 0; k < 17; k++) {
-          const t = (k + 0.33 * rank) / 17;
-          stampedSurface(jawRings, jawStamps, 3.78 - 3.70 * t, angAt(s, 1.62 + 0.36 * rank + 0.26 * (rnd() - 0.5)), P, N);
-          addThorn(jawPivot, P, N, (0.32 + 0.66 * Math.pow(t, 0.8)) * (1 - 0.12 * rank) * (0.55 + 0.80 * rnd()), 0.44 + 0.32 * rnd(), FAN, 1.50, 1.25);
-        }
-      }
-      // it climbs behind the cheek to the horns
-      for (let k = 0; k < 24; k++) {
-        skullSurface(0.42 - 0.66 * rnd(), angAt(s, 1.12 + 0.86 * (k / 23)), P, N);
-        addThorn(cranium, P, N, 0.62 + 0.40 * rnd(), 0.54 + 0.2 * rnd(), FAN, 1.45, 1.25);
-      }
-    }
     tintTo(0.86, 0.85, 0.82);
     // 7. a fan of quills on the nape
     for (let row = 0; row < 5; row++) {
@@ -3689,7 +3738,7 @@ export function createDragon(THREE, options = {}) {
       for (const s of [-1, 1]) {
         for (let k = 0; k < 7; k++) {
           stampedSurface(jawRings, jawStamps, 3.60 - k * 0.44, angAt(s, 2.86), P, N);
-          addThorn(jawPivot, P, N, 0.26 + 0.05 * k, 0.66, null, 1.2, 1.2);
+          addThorn(jawPivot, P, N, (0.24 + 0.05 * k) * (0.8 + 0.4 * rnd()), 0.70, null, 0.85, 1.0);
         }
       }
     }

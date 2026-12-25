@@ -177,7 +177,7 @@ console.log('--- sklopljena krila i držanje glave ---');
 }
 {
   const count = (n) => { let c = 0; d.group.traverse((o) => { if (o.name === n) c++; }); return c; };
-  check('obrve i koštani čvorovi postoje', count('leftBrow') === 1 && count('rightBrow') === 1 && count('boneKnobs') === 1);
+  check('obrve i šiljate ljuske na glavi i čeljusti postoje', count('leftBrow') === 1 && count('rightBrow') === 1 && count('headScales') === 1 && count('jawScales') === 1);
   { // dugačak rep: barem 47 % cijele duljine zmaja
     const root = at('tailSegment0').z, box = new THREE.Box3().setFromObject(get('tailSegment9')), whole = new THREE.Box3().setFromObject(d.group);
     const share = (root - Math.min(box.min.z, whole.min.z)) / (whole.max.z - whole.min.z);

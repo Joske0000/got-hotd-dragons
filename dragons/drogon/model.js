@@ -561,9 +561,9 @@ export function createDragon(THREE, options = {}) {
   const matHorn = new THREE.MeshPhysicalMaterial({
     color: 0xffffff,
     vertexColors: true,
-    roughness: 0.50,
-    metalness: 0.18,
-    clearcoat: 0.15,
+    roughness: 0.62,
+    metalness: 0.04,
+    clearcoat: 0.05,
     clearcoatRoughness: 0.35,
   });
   // V6 — battle-worn ivory: stained root -> worn tip lives in vertex colors
@@ -1846,22 +1846,39 @@ export function createDragon(THREE, options = {}) {
   }
 
   // V6 — black-obsidian horns: growth rings + carved longitudinal flutes
-  const _hornA = new THREE.Color(0x0d0c0f);
-  const _hornB = new THREE.Color(0x26222a);
-  const _hornC = new THREE.Color(0x7a1a18);
+  const _hornA = new THREE.Color(0x1b1a17);
+  const _hornB = new THREE.Color(0x413c30);
+  const _hornC = new THREE.Color(0xa89c7c);
   function hornColor(t, col) {
-    col.copy(_hornA).lerp(_hornB, 0.35 + 0.35 * Math.sin(t * 46) * (1 - t));
+    col.copy(_hornA).lerp(_hornB, 0.35 + 0.08 * Math.sin(t * 46) * (1 - t));
     col.lerp(_hornC, THREE.MathUtils.smoothstep(t, 0.55, 0.98) * 0.85);
   }
   function hornRadius(base, rings) {
     return (t) => {
       const saw = (t * (rings || 14)) % 1; // stepped growth rings, not beads
-      return base * Math.pow(1 - t, 0.72) * (1 + 0.15 * (1 - saw) * (1 - 0.8 * t)) + 0.010;
+      return base * Math.pow(1 - t, 0.72) * (1 + 0.030 * (1 - saw) * (1 - 0.8 * t)) + 0.010;
     };
+  }
+  /** Keratin fibres on a horn: dark grooves, pale ridges, long streaks that come and go. */
+  let hornSeed = 0;
+  function fibres(geo) {
+    const c = geo.attributes.color;
+    const { stride, rows } = geo.userData.grid;
+    const even = (stride - 1) % 2 === 0;
+    const seed = 40 * ++hornSeed;
+    for (let i = 0; i < rows; i++) {
+      for (let j = 0; j < stride; j++) {
+        const jj = j % (stride - 1);
+        const v = i * stride + j;
+        const f = (even && jj % 2 ? 0.66 : 1.08) * (0.82 + 0.36 * hash01(seed + jj)) * (0.92 + 0.22 * valueNoise3(jj * 2.7 + seed, i * 0.22, 0.5));
+        c.setXYZ(v, c.getX(v) * f, c.getY(v) * f, c.getZ(v) * f);
+      }
+    }
+    return geo;
   }
   const H = (pts, base, segs, rad, rings, parent) => {
     (parent || headGroup).add(new THREE.Mesh(
-      tubeAlongCurve(pts, hornRadius(base, rings), segs, rad, hornColor, true, true, { amp: 0.07, n: Math.floor(rad / 2) }),
+      fibres(tubeAlongCurve(pts, hornRadius(base, rings), segs, rad, hornColor, true, true, { amp: 0.10, n: Math.floor(rad / 2) })),
       matHorn
     ));
   };
@@ -1921,6 +1938,142 @@ export function createDragon(THREE, options = {}) {
     H([V(0.42, -0.50, 2.34), V(0.49, -0.68, 2.18), V(0.52, -0.80, 1.94)], 0.058, 14, 9, 6, jawPivot);
   }
 
+  // ------------------------------------------------------------------
+  // SCALES OF THE HEAD: a coat of small swept-back scales over skull, brow and jaw. On the muzzle
+  // they are low grains; toward the cheek, the horns and the edge of the jaw they grow into spikes.
+  // ------------------------------------------------------------------
+  const SCALE_TIP = [0.150, 0.142, 0.122];
+  const BACKWARD = new THREE.Vector3(0, 0.10, -1).normalize();
+  function spikeScales(parent, list, name) {
+    const positions = [];
+    const colors = [];
+    const indices = [];
+    const X = new THREE.Vector3();
+    const Z = new THREE.Vector3();
+    const A = new THREE.Vector3();
+    const v = new THREE.Vector3();
+    for (const k of list) {
+      Z.copy(k.sweep || BACKWARD);
+      Z.addScaledVector(k.n, -Z.dot(k.n)).normalize();
+      X.crossVectors(k.n, Z).normalize();
+      A.copy(k.n).multiplyScalar(1 - k.rake).addScaledVector(Z, k.rake).normalize();
+      const big = k.len > 0.26;
+      const CN = big ? 7 : 5;
+      const rings = big ? [[0, 1, 0.10], [0.34, 0.80, 0.30], [0.70, 0.42, 0.72]] : [[0, 1, 0.12], [0.42, 0.72, 0.50]];
+      const off = positions.length / 3;
+      rings.forEach(([t, r, c], i) => {
+        for (let j = 0; j < CN; j++) {
+          const b = (j / CN) * Math.PI * 2 + Math.PI / 2;
+          v.copy(k.p).addScaledVector(A, t * k.len).addScaledVector(k.n, (i ? 0.30 * k.w : -0.30 * k.w) - 0.10 * k.len * t * t)
+            .addScaledVector(X, Math.cos(b) * r * k.w).addScaledVector(Z, Math.sin(b) * r * k.w * (1.25 - 0.35 * t));
+          positions.push(v.x, v.y, v.z);
+          const q = c * k.tone * (Math.sin(b) > 0.9 ? 0.8 : 1);
+          colors.push(SCALE_TIP[0] * q, SCALE_TIP[1] * q, SCALE_TIP[2] * q);
+          if (i < rings.length - 1) {
+            const a = off + i * CN + j;
+            const a1 = off + i * CN + (j + 1) % CN;
+            indices.push(a, a + CN, a1, a1, a + CN, a1 + CN);
+          }
+        }
+      });
+      const tip = positions.length / 3;
+      v.copy(k.p).addScaledVector(A, k.len).addScaledVector(k.n, 0.02 * k.len); // the point hooks up a little
+      positions.push(v.x, v.y, v.z);
+      colors.push(SCALE_TIP[0] * k.tone, SCALE_TIP[1] * k.tone, SCALE_TIP[2] * k.tone);
+      const last = off + (rings.length - 1) * CN;
+      for (let j = 0; j < CN; j++) indices.push(last + j, tip, last + (j + 1) % CN);
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+    g.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+    g.setIndex(indices);
+    g.computeVertexNormals();
+    const m = new THREE.Mesh(g, matHorn);
+    m.name = name;
+    parent.add(m);
+  }
+  {
+    const ss = THREE.MathUtils.smoothstep;
+    let seed = 900;
+    const rnd = () => hash01(seed++);
+    const pores = headGroup.children.filter((m) => m.material === matEye || m.material === matNostril)
+      .map((m) => ({ p: m.position, r: m.material === matEye ? 0.36 : 0.23 }));
+    const open = (p) => pores.every((q) => p.distanceTo(q.p) > q.r);
+    const head = [];
+    const Z0 = skullRings[skullRings.length - 1].z;
+    for (const s of [-1, 1]) {
+      let row = 0;
+      for (let z = Z0 - 0.06; z > -0.35; row++) {
+        const back = 1 - ss(z, 0.0, 2.5);               // 0 muzzle .. 1 at the horns
+        const w = (0.040 + 0.048 * back) * 1.0;
+        const step = w * 2.5 / ringAtZ(skullRings, z).rx;
+        for (let d = 0.08 + (row % 2) * step * 0.5; d < 1.96; d += step) {
+          const p = new THREE.Vector3();
+          const n = new THREE.Vector3();
+          skullSurface(z + (rnd() - 0.5) * w, HALF_PI - s * (d + (rnd() - 0.5) * step * 0.4), p, n);
+          const grow = rnd();
+          const patch = valueNoise3(p.x * 2.6 + 9 * s, p.y * 2.6, p.z * 2.2);
+          if (rnd() < 0.12 + 0.5 * patch || d < 0 || !open(p)) continue; // worn off in patches
+          const cheek = back * bump(d, 1.45, 0.55);
+          const len = w * (1.0 + 1.15 * (1.3 * back + 2.9 * cheek * back)) * (0.70 + 0.75 * grow * grow);
+          head.push({ p, n, w: w * (0.62 + 0.70 * rnd()), len, rake: 0.80 - 0.22 * cheek + 0.12 * (rnd() - 0.5), tone: (0.52 + 0.26 * back + 0.36 * rnd()) * (1 + 0.5 * patch) });
+        }
+        z -= w * 2.15;
+      }
+    }
+    // the brow ridges: grains on their flanks, a rank of spikes along the top
+    for (const m of headGroup.children) {
+      const grid = m.geometry && m.geometry.userData.grid;
+      if (!grid || !/^Mesh/.test(m.type) || m.material !== matScaleHead || m.name === 'skull') continue;
+      m.geometry.computeBoundingBox();
+      const b = m.geometry.boundingBox;
+      if (b.max.z - b.min.z < 1.2 || b.min.x * b.max.x < 0) continue;
+      const P = m.geometry.attributes.position;
+      const N = m.geometry.attributes.normal;
+      for (let k = 0; k < 280; k++) {
+        const i = Math.floor(rnd() * grid.rows) * grid.stride + Math.floor(rnd() * grid.stride);
+        const p = new THREE.Vector3().fromBufferAttribute(P, i);
+        const n = new THREE.Vector3().fromBufferAttribute(N, i);
+        if (n.y < -0.1 || !open(p)) continue;
+        const back = 1 - ss(p.z, 0.2, 2.6);
+        const top = ss(n.y, 0.55, 0.95);
+        const len = 0.06 + 0.05 * rnd() + 0.36 * top * (0.25 + 0.75 * back) * (0.45 + 0.55 * rnd());
+        head.push({ p, n, w: 0.036 + 0.020 * rnd() + 0.13 * len, len, rake: 0.72 - 0.24 * top, tone: 0.62 + 0.42 * rnd() });
+      }
+    }
+    spikeScales(headGroup, head, 'headScales');
+    const jaw = [];
+    const J0 = jawRings[jawRings.length - 1].z;
+    for (const s of [-1, 1]) {
+      const FAN = new THREE.Vector3(s * 0.42, -0.10, -1).normalize();
+      let row = 0;
+      for (let z = J0 - 0.06; z > -0.15; row++) {
+        const back = Math.max(0, 1 - z / 3.85);
+        const w = (0.042 + 0.044 * back) * 1.0;
+        const step = w * 2.5 / ringAtZ(jawRings, z).rx;
+        for (let d = 1.36 + (row % 2) * step * 0.5; d < 2.95; d += step) {
+          const p = new THREE.Vector3();
+          const n = new THREE.Vector3();
+          stampedSurface(jawRings, jawStamps, z + (rnd() - 0.5) * w, HALF_PI - s * (d + (rnd() - 0.5) * step * 0.4), p, n);
+          const patch = valueNoise3(p.x * 2.4 + 5 * s, p.y * 2.4 + 7, p.z * 1.9);
+          if (rnd() < 0.12 + 0.5 * patch) continue;
+          const edge = bump(d, 2.02, 0.34);             // the rank along the jawbone stands out
+          const tall = rnd();
+          const len = w * (1.0 + 1.0 * (1.1 * back + (1.6 + 4.6 * back) * edge * tall));
+          jaw.push({ p, n, w: w * (0.60 + 0.70 * rnd()) + 0.05 * len, len, rake: 0.76 - 0.26 * edge * tall + 0.12 * (rnd() - 0.5), tone: (0.50 + 0.26 * back + 0.38 * rnd()) * (1 + 0.5 * patch), sweep: FAN });
+        }
+        z -= w * 2.15;
+      }
+      for (let k = 0; k < 13; k++) {                  // hooked row under the jaw
+        const p = new THREE.Vector3();
+        const n = new THREE.Vector3();
+        stampedSurface(jawRings, jawStamps, 3.35 - k * 0.27, HALF_PI - s * 2.72, p, n);
+        const len = (0.22 + 0.022 * k) * (0.75 + 0.5 * rnd());
+        jaw.push({ p, n, w: 0.045 + 0.13 * len, len, rake: 0.46, tone: 1.0 + 0.3 * rnd() });
+      }
+    }
+    spikeScales(jawPivot, jaw, 'jawScales');
+  }
   // Mouth linings: thin wet sheets that follow the bony vault / tongue bed
   const LIP_A = -0.74;                       // upper lip rim angle on the skull
   const LIP_B = 0.74;                        // lower lip rim angle on the jaw
