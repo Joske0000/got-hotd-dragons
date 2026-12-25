@@ -1,4 +1,5 @@
 import { createKit, createRandom, insidePolygon, walk } from '../shared/kit.js';
+import { createDetail } from './detail.js';
 
 export function createModule(THREE, { layout, terrain, quality = 'medium', seed = 129 } = {}) {
   const kit = createKit(THREE, 'streets-and-houses');
@@ -31,32 +32,68 @@ export function createModule(THREE, { layout, terrain, quality = 'medium', seed 
 
   // ---------- Geometry ----------
   const facade = (storeys) =>
-    kit.texture(128, 128, (ctx, w, h) => {
+    kit.texture(256, 256, (ctx, w, h) => {
       const r = createRandom(storeys * 17);
       ctx.fillStyle = '#efe9de';
       ctx.fillRect(0, 0, w, h);
-      for (let i = 0; i < 700; i++) {
-        ctx.fillStyle = `rgba(90,70,50,${r.range(0.03, 0.12)})`;
-        ctx.fillRect(r() * w, r() * h, r.range(2, 9), r.range(2, 6));
+      // Uneven plaster: soft stains, then fine grain.
+      for (let i = 0; i < 90; i++) {
+        ctx.fillStyle = `rgba(120,95,70,${r.range(0.02, 0.07)})`;
+        ctx.beginPath();
+        ctx.ellipse(r() * w, r() * h, r.range(8, 34), r.range(6, 20), r() * 3, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      for (let i = 0; i < 2600; i++) {
+        ctx.fillStyle = `rgba(90,70,50,${r.range(0.04, 0.16)})`;
+        ctx.fillRect(r() * w, r() * h, r.range(1, 4), r.range(1, 3));
       }
       const floor = h / storeys;
+      const opening = (x, y, width, height) => {
+        ctx.fillStyle = '#7a6450';
+        ctx.fillRect(x - 3, y - 3, width + 6, height + 6);
+        const glass = ctx.createLinearGradient(0, y, 0, y + height);
+        glass.addColorStop(0, '#17110d');
+        glass.addColorStop(1, '#3d3026');
+        ctx.fillStyle = glass;
+        ctx.fillRect(x, y, width, height);
+      };
       for (let s = 0; s < storeys; s++) {
         ctx.fillStyle = 'rgba(70,45,30,0.55)';
-        ctx.fillRect(0, s * floor, w, 3);
-        for (const u of [18, 56, 94]) {
-          ctx.fillStyle = '#2c211a';
-          if (s === storeys - 1 && u === 56) ctx.fillRect(u - 2, s * floor + floor * 0.34, 20, floor * 0.66);
-          else ctx.fillRect(u, s * floor + floor * 0.28, 15, floor * 0.42);
+        ctx.fillRect(0, s * floor, w, 5);
+        for (const u of [36, 112, 188]) {
+          if (s === storeys - 1 && u === 112) opening(u - 4, s * floor + floor * 0.34, 40, floor * 0.66);
+          else opening(u, s * floor + floor * 0.28, 30, floor * 0.42);
+          // Rain streak under the sill.
+          ctx.fillStyle = 'rgba(80,60,40,0.12)';
+          ctx.fillRect(u + 6, s * floor + floor * 0.72, 16, floor * 0.2);
         }
       }
+      ctx.fillStyle = 'rgba(70,55,40,0.35)';
+      ctx.fillRect(0, h - 12, w, 12);
     });
-  const tiles = kit.texture(128, 128, (ctx, w, h) => {
+  // Rows of rounded clay tiles.
+  const tiles = kit.texture(256, 256, (ctx, w, h) => {
     const r = createRandom(3);
-    for (let row = 0; row < 12; row++) {
-      for (let col = 0; col < 16; col++) {
-        const v = Math.floor(r.range(175, 255));
+    const rows = 14;
+    const columns = 20;
+    const tw = w / columns;
+    const th = h / rows;
+    ctx.fillStyle = '#8d8178';
+    ctx.fillRect(0, 0, w, h);
+    for (let row = 0; row < rows; row++) {
+      for (let col = -1; col < columns; col++) {
+        const v = Math.floor(r.range(170, 255));
+        const x = (col + (row % 2) / 2) * tw;
+        const y = row * th;
         ctx.fillStyle = `rgb(${v},${v - 8},${v - 14})`;
-        ctx.fillRect((col * w) / 16, (row * h) / 12, w / 16 - 1, h / 12 - 2);
+        ctx.beginPath();
+        ctx.moveTo(x + 0.6, y);
+        ctx.lineTo(x + tw - 0.6, y);
+        ctx.lineTo(x + tw - 0.6, y + th * 0.6);
+        ctx.quadraticCurveTo(x + tw / 2, y + th * 1.25, x + 0.6, y + th * 0.6);
+        ctx.fill();
+        ctx.fillStyle = 'rgba(255,255,255,0.18)';
+        ctx.fillRect(x + tw * 0.3, y, tw * 0.2, th * 0.8);
       }
     }
   });
@@ -114,7 +151,7 @@ export function createModule(THREE, { layout, terrain, quality = 'medium', seed 
   const slumWall = ['#8d7b62', '#7d6c57', '#998468', '#6f604e'];
   const slumRoof = ['#6e4330', '#5d4434', '#7a5136', '#57402f', '#806040'];
 
-  let houses = 0;
+  const records = [];
   function house(x, z, width, depth, angle, { storeys, slum = false, hip = false } = {}) {
     const c = Math.cos(angle);
     const s = Math.sin(angle);
@@ -130,18 +167,20 @@ export function createModule(THREE, { layout, terrain, quality = 'medium', seed 
     const y = low - 0.4;
     const rise = depth * random.range(0.24, 0.4);
     const wallColor = random.pick(slum ? slumWall : plaster);
+    let roofColor;
     const at = { x, z, ry: angle, tile: TILE };
     kit.add(sides, storeys > 2 ? walls3 : walls2, { ...at, y, sx: width, sy: h + 0.4, sz: depth, color: wallColor });
     if (hip) {
-      kit.add(hipRoof, roofs, { ...at, y: y + h + 0.4, sx: width, sy: rise * 1.2, sz: depth, color: random.pick(terracotta) });
+      kit.add(hipRoof, roofs, { ...at, y: y + h + 0.4, sx: width, sy: rise * 1.2, sz: depth, color: (roofColor = random.pick(terracotta)) });
     } else {
-      kit.add(gableRoof, roofs, { ...at, y: y + h + 0.4, sx: width, sy: rise, sz: depth, color: random.pick(slum ? slumRoof : terracotta) });
+      kit.add(gableRoof, roofs, { ...at, y: y + h + 0.4, sx: width, sy: rise, sz: depth, color: (roofColor = random.pick(slum ? slumRoof : terracotta)) });
       kit.add(gableEnds, plain, { ...at, y: y + h + 0.4, sx: width, sy: rise, sz: depth, color: wallColor, shadow: false });
     }
-    if (random() < 0.16) {
+    const chimney = random() < 0.16;
+    if (chimney) {
       kit.add(kit.box, plain, { ...at, x: x + c * width * 0.3, z: z - s * width * 0.3, y: y + h, sx: 0.9, sy: rise + 1.2, sz: 0.9, color: '#8b7560', shadow: false });
     }
-    houses++;
+    records.push({ x, z, width, depth, angle, y, h, rise, storeys, slum, hip, wallColor, roofColor, chimney: chimney && !hip });
   }
 
   // ---------- Districts: each has its own street direction ----------
@@ -226,7 +265,23 @@ export function createModule(THREE, { layout, terrain, quality = 'medium', seed 
   }
 
   // ---------- Main streets ----------
-  const paving = kit.material({ color: '#b39b78', map: kit.blocks(10, 10) });
+  const cobbles = kit.texture(512, 512, (ctx, w, h) => {
+    const r = createRandom(11);
+    ctx.fillStyle = '#b4aa9a';
+    ctx.fillRect(0, 0, w, h);
+    const cells = 32;
+    const size = w / cells;
+    for (let row = 0; row < cells; row++) {
+      for (let col = -1; col < cells; col++) {
+        const v = Math.floor(r.range(195, 245));
+        ctx.fillStyle = `rgb(${v},${v - 6},${v - 16})`;
+        ctx.beginPath();
+        ctx.ellipse((col + 0.5 + (row % 2) / 2) * size + r.range(-2, 2), (row + 0.5) * size + r.range(-2, 2), size * r.range(0.46, 0.58), size * r.range(0.42, 0.52), r.range(-0.4, 0.4), 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+  });
+  const paving = kit.material({ color: '#b39b78', map: cobbles });
   const p = [];
   const u = [];
   for (const street of layout.streets) {
@@ -243,5 +298,12 @@ export function createModule(THREE, { layout, terrain, quality = 'medium', seed 
   }
   kit.mesh(geometry(p, u), paving).castShadow = false;
 
-  return kit.finish({ houseCount: houses });
+  const detail = createDetail(THREE, kit, terrain, records, { quality, seed });
+
+  return kit.finish({
+    houseCount: records.length,
+    update(dt, { camera } = {}) {
+      if (camera) detail.update(camera);
+    },
+  });
 }
