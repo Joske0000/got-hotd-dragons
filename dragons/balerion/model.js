@@ -1,3804 +1,3874 @@
 /**
- * ============================================================================
- *  BALERION — "The Black Dread" (House of the Dragon / Game of Thrones)
- *  Procedural Three.js wyvern — self-contained ES module
- *  (dragons/balerion/model.js) · V5 FEATURE-FILM CRAGGY & SPIKY TITAN
- * ============================================================================
+ * Balerion — "The Black Dread" (House of the Dragon / Game of Thrones)  [V6]
+ * Self-contained procedural Three.js ES module. No imports, no external assets.
  *
- *  CONTRACT (THREEJS_MODULE_CONTRACT.md) — 100% intact from V1:
- *    export function createDragon(THREE, options = {}) -> {
- *      group, update, setPose, setFireBreath, getStats, dispose
- *    }
- *    - THREE is passed in from outside. NO imports, NO external textures,
- *      NO network calls. Every detail is procedural (offscreen CanvasTexture,
- *      safe fallback when `document` is undefined).
+ * Contract: export function createDragon(THREE, options = {})
+ * Returns { group, update, setPose, setFireBreath, getStats, dispose }
  *
- *  SCALE (1 unit = 1 meter, strict):
- *    - Total length (nose -> tail tip along Z): 125.0 m
- *        breakdown: skull ~11.5 | neck ~27.25 | torso ~32.5 | tail ~53.75
- *    - Total wingspan (tip -> tip along X, spread): 205.0 m (102.5 m / wing)
- *    - Standing height (ground y=0 -> crown/shoulder): 34.0 m
- *    - Facing +Z, tail towards -Z, hind talons resting exactly on y = 0.00.
- *    - Wingbeat frequency ~0.30 Hz (gale-force, earth-shaking strokes).
+ * Scale: 1 unit = 1 meter (at `group`).
+ *   Total length (nose -> tail tip, idle): 125.0 m
+ *   Total wingspan (tip to tip, spread):   205.0 m
+ *   Nominal standing height (withers class): 34.0 m
+ *   Skull length: 11.5 m
+ * Facing +Z, tail towards -Z, talons resting exactly on y = 0.
+ * Strict WYVERN anatomy: 2 digitigrade hind legs + 2 bat-like wings (no front
+ * limbs). On the ground he walks on his folded wing-knuckles, like a bat.
  *
- *  ANATOMY (strict wyvern — GoT / House of the Dragon):
- *    - 2 colossal digitigrade HIND LEGS + 2 Titanic bat-like WINGS.
- *      Absolutely no separate front limbs (never a 6-limbed dragon).
+ * AUTHORING UNITS: everything below `rig` is sculpted in design units (du),
+ * 1 du = 125 / 42 m = 2.976 m; `rig.scale` turns them into meters.
  *
- *  V5 — FEATURE-FILM CRAGGY & SPIKY TITAN (on top of V4):
- *   1. Closed armor scutes, welded seam normals and deterministic
- *      craggyDisplace() hide on torso, neck, tail, haunches and calves
- *      (fades to zero at segment ends).
- *   2. ~800 keeled osteoderms + ~1,200 curved dermal thorns (InstancedMesh),
- *      sampled from the displaced surfaces and parented to animated bones.
- *   3. 68 glossy obsidian fangs, three cheek/jaw spike tiers (30 per side),
- *      fluted + battle-nicked horns, caruncles, furnace-gradient fauces.
- *   4. 24x16 wing panels, deeper f1..f3 chord, elastic propatagial tendon
- *      cords, triple wing-claws.
- *   5. bumpScale 0.20 hide, dedicated membrane height map.
- *   6. 6-8 m billowing fire ribbons; initial pose applied at construction.
- *
- *  V4 — MACRO CINEMA-GRADE UPGRADE (on top of V3 sculpted physique):
- *   1. 100% outward-facing triangle winding audited on sculptedLoft,
- *      tubeAlongCurve, scuteGeometry, crest blades & osteoderm scales.
- *   2. 900 TRUE 3D beveled/keeled obsidian-iron osteoderm armor scales
- *      (InstancedMesh) conformed over skull, brow, snout, neck, pauldrons,
- *      ribcage, haunches & tail dorsal keel for real micro-shadows.
- *   3. Macro face: live 13x11 striated dark-crimson buccal jaw-hinge webs,
- *      deep BackSide pharyngeal furnace tunnel, 512x512 molten amber-red
- *      slit eyes with wet clearcoat-1.0 corneal glass domes, moist
- *      clearcoat-0.65 dark-crimson gums seating glossy obsidian fangs,
- *      6 translucent heat-saliva strands when the jaw opens > 0.25 rad.
- *   4. 2048x2048 synchronized obsidian/iron PBR + dedicated craggier
- *      Valyrian-scarred cranial texture; MeshPhysicalMaterial wing sails
- *      (sheen 0.75 / #6e1a14), ~30% deeper trailing chord, aerodynamic
- *      trailing-edge wind-ripple in flight.
- *   5. Keratin claw-sheath collars on all talons & wing-claws, sculpted
- *      foot-pad cushions, deep healed Valyrian chest/shoulder scars.
- *
- *  V3 — CINEMA-GRADE PROCEDURAL SCULPT (6 UPGRADED AREAS):
- *   1. COLOSSAL APEX TORSO / NECK / TAIL: non-elliptical sculptedLoft with
- *      broad ribcage, deep sternum keel, pinched dorsal ridge, blended
- *      scapulae, deep sternum keel and defined ribcage taper toward the
- *      pelvis (NO round barrel); 4 overlapping swept scapular pauldrons
- *      per side, pectoral muscle bands, 6 curved lateral ribcage ridges
- *      per side, 32 curved chevron ventral scutes; sculpted BACKWARD-
- *      overlapping armored collars with a subtle 1.03x smooth blend
- *      (z: -0.45, ZERO accordion rings / seam gaps), lateral neck tendon
- *      cords, Valyrian battle scars and a CONTINUOUS dense serrated
- *      obsidian dorsal crest (98 curved blades with smoky webbing)
- *      running skull -> neck -> back -> heavy spiked tail-club/spade.
- *   2. MAMMOTH-SWALLOWING 11.5m OBSIDIAN SKULL: one continuous angular
- *      theropod sculptedLoft, overhanging brow shelves, staggered nasal &
- *      forehead armor bosses, flaring nostrils, sculpted gum/lip ridges,
- *      longsword-sized CURVED INTERLOCKING FANGS in dark iron-infused
- *      obsidian black (#18181d, roughness 0.28, metalness 0.45) visible
- *      even when the jaw is closed; crown of 2 titanic swept jagged
- *      primary horns + 2 secondary upper crown horns + 10 swept cheek/jaw
- *      armor spikes per side (tubeAlongCurve with carved growth ridges);
- *      SMALL DEEPLY RECESSED molten amber-red eyes (#D94E1F) in dark
- *      orbital sockets under thick scaly eyelids (256x256 CanvasTexture
- *      vertical slit pupils rotated outward, eye.rotation.y = s * 0.48;
- *      emissiveIntensity 0.9 idle -> 1.8 roar), dark organic buccal /
- *      cheek jaw-hinge membranes (zero hollow gap at 50 degrees open),
- *      sculpted curved palate/jaw lining, muscular forked tongue,
- *      recessed flattened throatCore at z=0.4 deep inside the gullet.
- *   3. TITANIC 205.0m MULTI-PANEL SCALLOPED BAT WINGS: 5 HIGH-RES (20x14)
- *      per-frame FK-deformed BufferGeometry membrane panels per wing
- *      (flank->f3, f3->f2, f2->f1, f1->f0, plus leading-edge propatagium
- *      strictly between shoulder->elbow->wrist chord). FK includes each
- *      fingerGroup's local matrix (_mF) before _mW * _mE * _mP; flankAnchors
- *      strictly FRONT -> REAR to match finger3 (wrist -> rear tip).
- *      Sculpted humerus/forearm, double curved wing-claws, armored elbow
- *      spurs, phalanx knuckle bosses, deep concave scalloped trailing edges
- *      with ancient Valyrian battle-notches.
- *   4. COLOSSAL DIGITIGRADE LEGS: sculpted haunches, calf + Achilles ridge,
- *      overlapping thigh/shin armor, 3-joint toes, curved iron-black
- *      sickle talons resting cleanly on y = 0.00.
- *   5. APOCALYPTIC 50-METER BLACK-AND-CRIMSON FIRE BREATH: 6 layered
- *      animated twisted flame ribbons (45-55 m long, up to 8 m radius)
- *      churning dark obsidian-black smoky-fire intertwined with blinding
- *      molten crimson #FF2A00 + 240 ember sparks + powerful throat
- *      PointLight.
- *   6. 1024x1024 SYNCHRONIZED OBSIDIAN & IRON PBR SET: diamond/hexagonal
- *      scales in #14151a with dry-brushed iron-gray raised keels #3a3e48,
- *      deep #050507 crevices, albedo (SRGBColorSpace) + bump (0.14) +
- *      roughness (0.38 scale crowns vs 0.86 charred ash crevices), subtle
- *      dark-ember sheen (emissive 0x100504, emissiveIntensity 0.16).
- * ============================================================================
+ * V6 — rebuild to the Drogon V6 standard:
+ *   1. TORSO: tail, torso and neck are ONE skinned hide. Deep V-shaped chest
+ *      with pectorals flowing into the shoulder girdle and a tucked waist —
+ *      no barrel belly, no hanging keel, no neck collar.
+ *   2. WING PHYSICS (see "WING PHYSICS" below):
+ *      - membranes are simulated sheets: aerodynamic pressure from the real
+ *        local airflow, strain-stiffening tension, gravity, damping;
+ *      - asymmetric wingbeat (slow power stroke, quick flexed recovery) with
+ *        pronation / supination; fingers bend under the measured load;
+ *      - the body heaves on the lift the membranes actually produce;
+ *      - two-bone IK plants the wing-knuckles on the ground when he stands.
+ *   3. SKULL: broad, blunt theropod skull after the HotD prop — flaring crown
+ *      of thick horns, iron-black fangs, deep-set ember eyes.
+ *   4. HIDE: registered obsidian plate maps, osteoderms and dermal thorns that
+ *      ride the skinned spine; tattered, battle-holed sails.
  */
 
-/* ----------------------------------------------------------------------------
- * Constants & exact metric spec
- * ------------------------------------------------------------------------- */
-
-const TAU = Math.PI * 2;
-
-const SPEC = {
+const BALERION_META = {
   id: 'balerion',
   name: 'Balerion',
-  LENGTH_M: 125.0,
-  WINGSPAN_M: 205.0,
-  HEIGHT_M: 34.0,
-  SKULL_M: 11.5,
-  NECK_M: 27.25,
-  TORSO_M: 32.5,
-  TAIL_M: 53.75,
-  WINGBEAT_HZ: 0.30,          // slow, earth-shaking wingbeats
-  JAW_MAX_RAD: (50 * Math.PI) / 180,
-  ROUGHNESS: 0.72,
-  METALNESS: 0.18,
-  TEX_SIZE: 2048,
-  MEMBRANE_GRID: [24, 16],    // 24x16 quads per panel
-  EMBER_COUNT: 240,
-  COLORS: {
-    primary: 0x14151a,        // Obsidian Pitch Black
-    secondary: 0x2a2d34,      // Charred Charcoal & Iron-Gray
-    keel: 0x3d424d,           // Dry-brushed iron-gray raised scale keels
-    crevice: 0x050507,        // Deep black scale crevices
-    membrane: 0x1a181b,       // Smoky Dark Slate Black
-    eye: 0xd94e1f,            // Glowing Molten Amber-Red
-    flame: 0xff2a00,          // Intense crimson-red black fire
-    flameCore: 0xff5c26,
-    smokeCore: 0x08070a,      // Dark obsidian-black smoky-fire core
-    obsidian: 0x18181d,       // Iron-infused black bones, fangs, horns, claws
-    scar: 0x383a40,
-    tongue: 0x3a1815,
-    mouth: 0x220b09,
-    nostril: 0x070709,
-    pupil: 0x0a0403,
-    crestWeb: 0x0d0b0f,       // Dark smoky crest webbing
+  epithet: 'The Black Dread',
+  length_m: 125.0,
+  wingspan_m: 205.0,
+  height_m: 34.0,
+  skull_length_m: 11.5,
+  wingbeatHz: 0.30,
+  colors: {
+    primary: 0x121316,   // Obsidian Pitch Black
+    accent: 0x2a2d34,    // Charred Charcoal & Iron-Gray
+    membrane: 0x1a181b,  // Smoky Dark Slate Black
+    eye: 0xd94e1f,       // Glowing Molten Amber-Red
+    fire: 0xff2a00,      // Black fire shot through with crimson
+    tooth: 0x18181d,     // iron-infused black fangs
   },
+  roughness: 0.72,
+  metalness: 0.18,
 };
 
-/* ----------------------------------------------------------------------------
- * Deterministic 3D value noise for the craggy hide displacement
- * ------------------------------------------------------------------------- */
+/** Meters per design unit. */
+const DU = BALERION_META.length_m / 42.0;
 
-function hash3(x, y, z) {
-  let h = Math.imul(x, 374761393) ^ Math.imul(y, 668265263) ^ Math.imul(z, 1274126177);
-  h = Math.imul(h ^ (h >>> 13), 1103515245);
-  return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
-}
+// Z layout along the spine (design units): hips z = -5.46, chest +2.5, neck
+// root +5.2, skull 3.86 du; tail 18.06 du => tip ~ -23.5; total ~42 du = 125 m
+const TORSO_REAR_Z = -5.46;
 
-function valueNoise(x, y, z) {
-  const ix = Math.floor(x), iy = Math.floor(y), iz = Math.floor(z);
-  const s = (t) => t * t * (3 - 2 * t);
-  const fx = s(x - ix), fy = s(y - iy), fz = s(z - iz);
-  const mix = (a, b, t) => a + (b - a) * t;
-  const plane = (k) => mix(
-    mix(hash3(ix, iy, k), hash3(ix + 1, iy, k), fx),
-    mix(hash3(ix, iy + 1, k), hash3(ix + 1, iy + 1, k), fx),
-    fy,
-  );
-  return mix(plane(iz), plane(iz + 1), fz);
-}
-
-/** Ridged gnarls + mid lumps + fine pitting, roughly -0.6 .. +0.9. */
-function craggyNoise(x, y, z) {
-  const ridge = 1 - Math.abs(2 * valueNoise(x, y, z) - 1);
-  const mid = valueNoise(x * 2.3 + 11, y * 2.3 + 5, z * 2.3 + 7) - 0.5;
-  const fine = valueNoise(x * 5.1, y * 5.1, z * 5.1) - 0.5;
-  return ridge * ridge * 0.75 + mid * 0.55 + fine * 0.28 - 0.22;
-}
-
-/* ----------------------------------------------------------------------------
- * Deterministic pseudo-random (mulberry32) — stable scars, scales, notches
- * ------------------------------------------------------------------------- */
-
-function makeRng(seed) {
-  let a = seed >>> 0;
-  return function rng() {
-    a |= 0; a = (a + 0x6d2b79f5) | 0;
-    let t = Math.imul(a ^ (a >>> 15), 1 | a);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+export function createDragon(THREE, options = {}) {
+  const opts = {
+    debugBounds: false,
+    castShadow: true,
+    receiveShadow: true,
+    initialPose: 'idle',
+    ...options,
   };
-}
 
-/* ----------------------------------------------------------------------------
- * Color helpers for canvas painting
- * ------------------------------------------------------------------------- */
+  // ------------------------------------------------------------------
+  // Bookkeeping for GPU cleanup
+  // ------------------------------------------------------------------
+  const textures = new Set();
 
-function hexToRgb(hex) {
-  return { r: (hex >> 16) & 255, g: (hex >> 8) & 255, b: hex & 255 };
-}
-
-function mixRgb(c1, c2, t) {
-  return {
-    r: Math.round(c1.r + (c2.r - c1.r) * t),
-    g: Math.round(c1.g + (c2.g - c1.g) * t),
-    b: Math.round(c1.b + (c2.b - c1.b) * t),
-  };
-}
-
-function rgbCss(c, alpha) {
-  return alpha === undefined
-    ? `rgb(${c.r},${c.g},${c.b})`
-    : `rgba(${c.r},${c.g},${c.b},${alpha})`;
-}
-
-function grayCss(v) {
-  const g = Math.max(0, Math.min(255, Math.round(v)));
-  return `rgb(${g},${g},${g})`;
-}
-
-/* ----------------------------------------------------------------------------
- * 1024x1024 OBSIDIAN & IRON PBR TEXTURES
- * ONE shared diamond/hexagonal scale field drives albedo, bump and roughness
- * so the three maps stay perfectly synchronized.
- *   roughness: 0.38 (97/255) metallic obsidian scale crowns
- *              0.86 (219/255) charred ash crevices
- * mode: 'albedo' | 'bump' | 'rough'
- * ------------------------------------------------------------------------- */
-
-function paintScales(ctx, size, baseHex, accentHex, mode) {
-  const rng = makeRng(0x121316);
-  const base = hexToRgb(baseHex);
-  const accent = hexToRgb(accentHex);
-  const keel = hexToRgb(SPEC.COLORS.keel);
-  const crevice = hexToRgb(SPEC.COLORS.crevice);
-  const ironGlow = { r: 88, g: 62, b: 56 };
-  const scarCol = { r: 126, g: 128, b: 138 };
-
-  const ROUGH_CROWN = 97;     // 0.38 — polished iron-infused obsidian
-  const ROUGH_CREVICE = 219;  // 0.86 — charred ash between scales
-
-  if (mode === 'rough') {
-    ctx.fillStyle = grayCss(ROUGH_CREVICE);
-    ctx.fillRect(0, 0, size, size);
-  } else {
-    ctx.fillStyle = mode === 'bump' ? grayCss(46) : rgbCss(crevice);
-    ctx.fillRect(0, 0, size, size);
-  }
-
-  // Diamond / hexagonal overlapping scale tiling (staggered rows).
-  const cellW = size / 44;
-  const cellH = size / 58;
-  let row = 0;
-  for (let y = -cellH; y < size + cellH; y += cellH * 0.86, row++) {
-    const xOff = (row % 2) * cellW * 0.5;
-    for (let x = -cellW; x < size + cellW; x += cellW) {
-      const cx = x + xOff + (rng() - 0.5) * cellW * 0.12;
-      const cy = y + (rng() - 0.5) * cellH * 0.12;
-      const hw = cellW * (0.48 + rng() * 0.08);
-      const hh = cellH * (0.60 + rng() * 0.10);
-      const wear = rng();
-      const polish = rng();
-
-      // Pointed hexagonal / diamond scale silhouette.
-      const hexPath = () => {
-        ctx.beginPath();
-        ctx.moveTo(cx, cy - hh);
-        ctx.lineTo(cx + hw, cy - hh * 0.18);
-        ctx.lineTo(cx + hw * 0.78, cy + hh * 0.62);
-        ctx.lineTo(cx, cy + hh);
-        ctx.lineTo(cx - hw * 0.78, cy + hh * 0.62);
-        ctx.lineTo(cx - hw, cy - hh * 0.18);
-        ctx.closePath();
-      };
-
-      if (mode === 'bump') {
-        const g = ctx.createLinearGradient(cx - hw * 0.4, cy - hh, cx + hw * 0.4, cy + hh);
-        g.addColorStop(0, grayCss(228));
-        g.addColorStop(0.5, grayCss(178));
-        g.addColorStop(1, grayCss(74));
-        hexPath();
-        ctx.fillStyle = g;
-        ctx.fill();
-        // Raised central keel ridge.
-        ctx.strokeStyle = grayCss(242);
-        ctx.lineWidth = size / 620;
-        ctx.beginPath();
-        ctx.moveTo(cx, cy - hh * 0.72);
-        ctx.lineTo(cx, cy + hh * 0.58);
-        ctx.stroke();
-      } else if (mode === 'rough') {
-        const g = ctx.createRadialGradient(cx, cy - hh * 0.15, hw * 0.08, cx, cy, hh * 1.1);
-        g.addColorStop(0, grayCss(ROUGH_CROWN + (1 - polish) * 24));
-        g.addColorStop(0.72, grayCss(ROUGH_CROWN + 42));
-        g.addColorStop(1, grayCss(ROUGH_CREVICE));
-        hexPath();
-        ctx.fillStyle = g;
-        ctx.fill();
-      } else {
-        // Obsidian pitch-black scale body with dry-brushed iron-gray keel.
-        let c = mixRgb(base, accent, wear * 0.52);
-        if (wear > 0.84) c = mixRgb(c, keel, (wear - 0.84) * 2.1);
-        if (wear < 0.10) c = mixRgb(c, crevice, 0.75);
-        hexPath();
-        ctx.fillStyle = rgbCss(c);
-        ctx.fill();
-        ctx.strokeStyle = rgbCss(crevice, 0.92);
-        ctx.lineWidth = size / 560;
-        ctx.stroke();
-        // Dry-brushed raised iron-gray keel (distance from #121316 black).
-        ctx.strokeStyle = rgbCss(mixRgb(accent, keel, 0.45 + polish * 0.45), 0.22 + polish * 0.30);
-        ctx.lineWidth = size / 750;
-        ctx.beginPath();
-        ctx.moveTo(cx, cy - hh * 0.72);
-        ctx.lineTo(cx, cy + hh * 0.56);
-        ctx.stroke();
-        // Subtle dark-ember glint on select iron-rich crowns.
-        if (polish > 0.93) {
-          ctx.fillStyle = rgbCss(ironGlow, 0.22);
-          ctx.beginPath();
-          ctx.arc(cx, cy - hh * 0.28, hw * 0.22, 0, TAU);
-          ctx.fill();
-        }
-      }
+  // ------------------------------------------------------------------
+  // Procedural 2048x2048 CanvasTexture generators (safe w/o `document`)
+  // ------------------------------------------------------------------
+  function makeCanvasTexture(size, draw, repeatX, repeatY) {
+    if (typeof document === 'undefined') return null;
+    let canvas;
+    try {
+      canvas = document.createElement('canvas');
+    } catch (e) {
+      return null;
     }
-  }
-
-  if (mode === 'albedo') {
-    // Soot & charred patches — never flat crushed black.
-    for (let i = 0; i < 72; i++) {
-      const x = rng() * size, y = rng() * size;
-      const r = size * (0.02 + rng() * 0.09);
-      const c = rng() > 0.45 ? mixRgb(accent, keel, rng() * 0.7) : crevice;
-      const g = ctx.createRadialGradient(x, y, 1, x, y, r);
-      g.addColorStop(0, rgbCss(c, 0.26));
-      g.addColorStop(1, rgbCss(c, 0));
-      ctx.fillStyle = g;
-      ctx.beginPath();
-      ctx.arc(x, y, r, 0, TAU);
-      ctx.fill();
-    }
-    // Ancient Valyrian & Aerea battle scars: iron-gray drag-lines.
-    ctx.lineCap = 'round';
-    for (let i = 0; i < 15; i++) {
-      let x = rng() * size, y = rng() * size;
-      let ang = rng() * TAU;
-      ctx.strokeStyle = rgbCss(mixRgb(accent, scarCol, 0.6), 0.30);
-      ctx.lineWidth = size / 480 + rng() * size / 360;
-      ctx.beginPath();
-      ctx.moveTo(x, y);
-      const segs = 4 + Math.floor(rng() * 5);
-      for (let s = 0; s < segs; s++) {
-        ang += (rng() - 0.5) * 0.85;
-        x += Math.cos(ang) * (size * 0.014 + rng() * size * 0.032);
-        y += Math.sin(ang) * (size * 0.014 + rng() * size * 0.032);
-        ctx.lineTo(x, y);
-      }
-      ctx.stroke();
-    }
-    // Fine ash/ember speckle.
-    for (let i = 0; i < 4800; i++) {
-      const x = rng() * size, y = rng() * size;
-      ctx.fillStyle = rng() > 0.55 ? 'rgba(95,100,115,0.07)' : 'rgba(0,0,0,0.10)';
-      ctx.fillRect(x, y, 1.6, 1.6);
-    }
-  } else if (mode === 'rough') {
-    ctx.strokeStyle = grayCss(ROUGH_CREVICE);
-    ctx.lineWidth = size / 520;
-    for (let y = 0; y < size; y += cellH * 0.86) {
-      ctx.beginPath();
-      ctx.moveTo(0, y + cellH * 0.45);
-      ctx.lineTo(size, y + cellH * 0.45);
-      ctx.stroke();
-    }
-  }
-}
-
-/** Craggier Valyrian-scarred cranial scale field (synchronized PBR modes). */
-function paintCranial(ctx, size, mode) {
-  paintScales(ctx, size, SPEC.COLORS.primary, SPEC.COLORS.keel, mode);
-  const rng = makeRng(0x7a11a4);
-  const crevice = hexToRgb(SPEC.COLORS.crevice);
-  const iron = hexToRgb(SPEC.COLORS.keel);
-
-  // Deep carved Valyrian fissures + healed battle gouges across the skull hide.
-  ctx.lineCap = 'round';
-  for (let i = 0; i < 26; i++) {
-    let x = rng() * size, y = rng() * size;
-    let ang = rng() * TAU;
-    const w = size * (0.0025 + rng() * 0.005);
-    ctx.lineWidth = w;
-    ctx.strokeStyle = mode === 'bump' ? grayCss(28)
-      : mode === 'rough' ? grayCss(228)
-        : rgbCss(crevice, 0.85);
-    ctx.beginPath();
-    ctx.moveTo(x, y);
-    const segs = 4 + Math.floor(rng() * 5);
-    for (let s = 0; s < segs; s++) {
-      ang += (rng() - 0.5) * 0.7;
-      x += Math.cos(ang) * (size * 0.02 + rng() * size * 0.05);
-      y += Math.sin(ang) * (size * 0.02 + rng() * size * 0.05);
-      ctx.lineTo(x, y);
-    }
-    ctx.stroke();
-    // Raised iron-gray healed lip alongside the fissure.
-    if (mode === 'albedo' || mode === 'bump') {
-      ctx.lineWidth = w * 0.65;
-      ctx.strokeStyle = mode === 'bump' ? grayCss(220) : rgbCss(mixRgb(iron, { r: 150, g: 152, b: 162 }, 0.45), 0.32);
-      ctx.beginPath();
-      ctx.moveTo(x + w * 1.4, y + w * 1.4);
-      ctx.lineTo(x + w * 1.4 + Math.cos(ang) * size * 0.04, y + w * 1.4 + Math.sin(ang) * size * 0.04);
-      ctx.stroke();
-    }
-  }
-  // Craggy iron-oxide bosses / pitting.
-  for (let i = 0; i < 120; i++) {
-    const x = rng() * size, y = rng() * size;
-    const r = size * (0.003 + rng() * 0.012);
-    const g = ctx.createRadialGradient(x, y, 1, x, y, r);
-    if (mode === 'bump') {
-      g.addColorStop(0, grayCss(238)); g.addColorStop(1, grayCss(90));
-    } else if (mode === 'rough') {
-      g.addColorStop(0, grayCss(100)); g.addColorStop(1, grayCss(216));
-    } else {
-      g.addColorStop(0, rgbCss(mixRgb(iron, { r: 130, g: 132, b: 142 }, 0.4), 0.35));
-      g.addColorStop(1, rgbCss(crevice, 0));
-    }
-    ctx.fillStyle = g;
-    ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fill();
-  }
-}
-
-/* ----------------------------------------------------------------------------
- * 2048x2048 wing membrane: arterial veins + leathery tension creases.
- * Panel UV layout: left/right canvas edges = finger bones, bottom = wrist,
- * top = trailing edge. mode: 'albedo' | 'bump' (same rng -> synchronized).
- * ------------------------------------------------------------------------- */
-
-function paintMembraneVeins(ctx, size, mode) {
-  const rng = makeRng(0x1a181b);
-  const bump = mode === 'bump'; // linear height map
-  const base = bump ? { r: 96, g: 96, b: 96 } : hexToRgb(SPEC.COLORS.membrane);
-  const dark = bump ? { r: 34, g: 34, b: 34 } : { r: 5, g: 4, b: 6 };
-  const ash = bump ? { r: 184, g: 184, b: 184 } : { r: 112, g: 104, b: 110 };
-  const crimson = bump ? { r: 232, g: 232, b: 232 } : { r: 108, g: 24, b: 30 };
-
-  ctx.fillStyle = rgbCss(base);
-  ctx.fillRect(0, 0, size, size);
-  ctx.lineCap = 'round';
-  ctx.lineJoin = 'round';
-
-  const blot = (x, y, r, c, alpha) => {
-    const g = ctx.createRadialGradient(x, y, 1, x, y, r);
-    g.addColorStop(0, rgbCss(c, alpha));
-    g.addColorStop(1, rgbCss(c, 0));
-    ctx.fillStyle = g;
-    ctx.beginPath();
-    ctx.arc(x, y, r, 0, TAU);
-    ctx.fill();
-  };
-  // Smoky leathery mottling.
-  for (let i = 0; i < 120; i++) {
-    blot(rng() * size, rng() * size, size * (0.02 + rng() * 0.08), rng() > 0.52 ? ash : dark, 0.17);
-  }
-
-  // Branching arteries: collect segments first so junctions stay clean.
-  const segments = [];
-  function grow(x, y, ang, len, width, depth) {
-    for (let k = 0; k < 6; k++) {
-      ang += (rng() - 0.5) * 0.55;
-      ang += (-Math.PI / 2 - ang) * 0.08; // drift toward the trailing edge
-      const nx = x + Math.cos(ang) * (len / 6);
-      const ny = y + Math.sin(ang) * (len / 6);
-      segments.push({ x, y, nx, ny, w: width * (1 - 0.09 * k), depth });
-      x = nx;
-      y = ny;
-      if (depth > 0 && (k === 1 || k === 3)) {
-        const turn = (k === 1 ? 1 : -1) * (0.55 + rng() * 0.45);
-        grow(x, y, ang + turn, len * 0.52, width * 0.52, depth - 1);
-      }
-    }
-  }
-  for (let i = 0; i < 5; i++) {
-    grow(size * (0.10 + i * 0.20 + (rng() - 0.5) * 0.08), size, -Math.PI / 2 + (rng() - 0.5) * 0.4,
-      size * (0.62 + rng() * 0.3), size / 40, 2);
-  }
-  for (let i = 0; i < 4; i++) {
-    for (const edge of [0, 1]) {
-      grow(edge * size, size * (0.22 + i * 0.2 + rng() * 0.08),
-        -Math.PI / 2 + (edge ? -1 : 1) * (0.7 + rng() * 0.4), size * (0.26 + rng() * 0.16), size / 90, 1);
-    }
-  }
-  const stroke = (seg, color, alpha, width) => {
-    ctx.strokeStyle = rgbCss(color, alpha);
-    ctx.lineWidth = width;
-    ctx.beginPath();
-    ctx.moveTo(seg.x, seg.y);
-    ctx.lineTo(seg.nx, seg.ny);
-    ctx.stroke();
-  };
-  for (const g of segments) stroke(g, dark, bump ? 0.20 : 0.34, g.w * 2.4); // soft bruised halo
-  for (const g of segments) stroke(g, g.depth > 0 ? crimson : ash, g.depth > 0 ? 0.80 : 0.55, g.w);
-  for (const g of segments) if (g.depth === 2) stroke(g, ash, 0.35, g.w * 0.22);
-
-  // Tension crease = shadowed fold with a lit ridge beside it, fading outward.
-  function crease(x, y, ang, len, width) {
-    const pts = [[x, y]];
-    for (let k = 1; k <= 7; k++) {
-      ang += (rng() - 0.5) * 0.28;
-      x += Math.cos(ang) * (len / 7);
-      y += Math.sin(ang) * (len / 7);
-      pts.push([x, y]);
-    }
-    for (const [color, alpha, shift] of [[dark, 0.78, 0], [ash, 0.40, width * 0.85]]) {
-      for (let k = 0; k < 7; k++) {
-        ctx.strokeStyle = rgbCss(color, alpha * (1 - k * 0.1));
-        ctx.lineWidth = width * (1 - k * 0.11);
-        ctx.beginPath();
-        ctx.moveTo(pts[k][0] + shift, pts[k][1]);
-        ctx.lineTo(pts[k + 1][0] + shift, pts[k + 1][1]);
-        ctx.stroke();
-      }
-    }
-  }
-  // Fan from the wrist (the whole bottom edge collapses onto it) ...
-  for (let i = 0; i < 24; i++) {
-    crease((i + 0.2 + rng() * 0.6) * (size / 24), size, -Math.PI / 2 + (rng() - 0.5) * 0.2,
-      size * (0.35 + rng() * 0.6), size * (0.009 + rng() * 0.012));
-  }
-  // ... and from both finger bones, sweeping toward the trailing edge.
-  for (let i = 0; i < 18; i++) {
-    for (const edge of [0, 1]) {
-      const y = size * (0.08 + (i + rng()) * 0.05);
-      const lean = 0.55 + rng() * 0.45;
-      crease(edge * size, y, -Math.PI / 2 + (edge ? -lean : lean),
-        size * (0.12 + rng() * 0.28), size * (0.007 + rng() * 0.009));
-    }
-  }
-
-  // Ancient Valyrian battle rakes across the leather.
-  for (let i = 0; i < 10; i++) {
-    let x = size * (0.05 + rng() * 0.9), y = size * (0.05 + rng() * 0.9);
-    let ang = rng() * TAU;
-    ctx.strokeStyle = rgbCss(ash, 0.42);
-    ctx.lineWidth = size * (0.002 + rng() * 0.003);
-    ctx.beginPath();
-    ctx.moveTo(x, y);
-    const segs = 3 + Math.floor(rng() * 4);
-    for (let k = 0; k < segs; k++) {
-      ang += (rng() - 0.5) * 0.5;
-      x += Math.cos(ang) * (size * 0.02 + rng() * size * 0.04);
-      y += Math.sin(ang) * (size * 0.02 + rng() * size * 0.04);
-      ctx.lineTo(x, y);
-    }
-    ctx.stroke();
-  }
-
-  // Pebbled hide grain.
-  for (let i = 0; i < 14000; i++) {
-    const x = rng() * size, y = rng() * size;
-    const r = size * (0.0012 + rng() * 0.0022);
-    ctx.fillStyle = rgbCss(rng() > 0.5 ? ash : dark, bump ? 0.35 : 0.14);
-    ctx.beginPath();
-    ctx.arc(x, y, r, 0, TAU);
-    ctx.fill();
-  }
-
-  // Backlit thin spots.
-  if (!bump) {
-    for (let i = 0; i < 30; i++) {
-      blot(rng() * size, rng() * size, size * (0.015 + rng() * 0.045), crimson, 0.14);
-    }
-  }
-}
-
-/* ----------------------------------------------------------------------------
- * Eye texture: molten amber-red iris with vertical slit pupil.
- * Painted at u=0.5, v=0.5; eye mesh rotated outward-forward.
- * ------------------------------------------------------------------------- */
-
-function paintEye(ctx, size) {
-  const rng = makeRng(0xd94e1f);
-  const iris = hexToRgb(SPEC.COLORS.eye);
-  const irisDeep = mixRgb(iris, { r: 58, g: 12, b: 4 }, 0.62);
-  const limbal = { r: 18, g: 8, b: 5 };
-
-  const g = ctx.createRadialGradient(size * 0.5, size * 0.5, size * 0.04,
-    size * 0.5, size * 0.5, size * 0.62);
-  g.addColorStop(0, rgbCss(mixRgb(iris, { r: 255, g: 190, b: 110 }, 0.45)));
-  g.addColorStop(0.42, rgbCss(iris));
-  g.addColorStop(0.82, rgbCss(irisDeep));
-  g.addColorStop(1, rgbCss(limbal));
-  ctx.fillStyle = g;
-  ctx.fillRect(0, 0, size, size);
-
-  // Fiery radial striations.
-  ctx.strokeStyle = rgbCss(irisDeep, 0.55);
-  for (let i = 0; i < 110; i++) {
-    const a = rng() * TAU;
-    const r0 = size * (0.09 + rng() * 0.12);
-    const r1 = size * (0.3 + rng() * 0.28);
-    ctx.lineWidth = size * (0.003 + rng() * 0.006);
-    ctx.beginPath();
-    ctx.moveTo(size * 0.5 + Math.cos(a) * r0, size * 0.5 + Math.sin(a) * r0);
-    ctx.lineTo(size * 0.5 + Math.cos(a) * r1, size * 0.5 + Math.sin(a) * r1);
-    ctx.stroke();
-  }
-
-  // Vertical slit pupil.
-  ctx.fillStyle = '#050202';
-  ctx.beginPath();
-  ctx.ellipse(size * 0.5, size * 0.5, size * 0.055, size * 0.34, 0, 0, TAU);
-  ctx.fill();
-  for (let i = 0; i < 140; i++) {
-    ctx.fillStyle = rng() > 0.5 ? 'rgba(255,210,150,0.05)' : 'rgba(0,0,0,0.09)';
-    ctx.fillRect(rng() * size, rng() * size, 1.4, 1.4);
-  }
-}
-
-/** Pharyngeal furnace emissive gradient: blinding deep (v=0) -> dark at fauces. */
-function paintFurnace(ctx, size) {
-  const rng = makeRng(0xf1ace);
-  const g = ctx.createLinearGradient(0, size, 0, 0);
-  g.addColorStop(0, '#ffd9a0');
-  g.addColorStop(0.3, '#ff5a1c');
-  g.addColorStop(0.65, '#7a1204');
-  g.addColorStop(1, '#120201');
-  ctx.fillStyle = g;
-  ctx.fillRect(0, 0, size, size);
-  for (let i = 0; i < 90; i++) {
-    ctx.fillStyle = `rgba(20,2,0,${0.15 + rng() * 0.35})`;
-    ctx.fillRect(rng() * size, rng() * size, size * 0.03, size * (0.08 + rng() * 0.2));
-  }
-}
-
-function paintSpark(ctx, size) {
-  const c = size / 2;
-  const g = ctx.createRadialGradient(c, c, 0, c, c, c);
-  g.addColorStop(0.0, 'rgba(255,225,180,1)');
-  g.addColorStop(0.22, 'rgba(255,90,30,0.95)');
-  g.addColorStop(0.55, 'rgba(255,42,0,0.60)');
-  g.addColorStop(1.0, 'rgba(120,10,0,0)');
-  ctx.fillStyle = g;
-  ctx.fillRect(0, 0, size, size);
-}
-
-/* ----------------------------------------------------------------------------
- * createScaleTextures(THREE) — 1024x1024 procedural PBR set.
- * Returns null when `document` is unavailable: callers fall back to plain
- * MeshStandardMaterial colors. Caller disposes every returned texture.
- * ------------------------------------------------------------------------- */
-
-function createScaleTextures(THREE) {
-  if (typeof document === 'undefined') return null;
-
-  const S = SPEC.TEX_SIZE;
-  const registry = [];
-  function canvasTexture(size, painter, { srgb = false, repeat = 1 } = {}) {
-    const canvas = document.createElement('canvas');
     canvas.width = size;
     canvas.height = size;
     const ctx = canvas.getContext('2d');
     if (!ctx) return null;
-    painter(ctx, size);
+    draw(ctx, size);
     const tex = new THREE.CanvasTexture(canvas);
     tex.wrapS = THREE.RepeatWrapping;
     tex.wrapT = THREE.RepeatWrapping;
-    tex.repeat.set(repeat, repeat);
-    if (srgb && THREE.SRGBColorSpace !== undefined) tex.colorSpace = THREE.SRGBColorSpace;
-    tex.needsUpdate = true;
-    registry.push(tex);
+    tex.repeat.set(repeatX || 1, repeatY || 1);
+    tex.anisotropy = 8;
+    textures.add(tex);
     return tex;
   }
 
-  const C = SPEC.COLORS;
-  const out = {
-    scaleAlbedoPrimary: canvasTexture(S, (ctx, s) => paintScales(ctx, s, C.primary, C.secondary, 'albedo'), { srgb: true }),
-    scaleBump: canvasTexture(S, (ctx, s) => paintScales(ctx, s, C.primary, C.secondary, 'bump')),
-    scaleRoughness: canvasTexture(S, (ctx, s) => paintScales(ctx, s, C.primary, C.secondary, 'rough')),
-    scaleAlbedoSecondary: canvasTexture(S, (ctx, s) => paintScales(ctx, s, C.secondary, C.keel, 'albedo'), { srgb: true }),
-    scaleRoughnessSecondary: canvasTexture(S, (ctx, s) => paintScales(ctx, s, C.secondary, C.keel, 'rough')),
-    cranialAlbedo: canvasTexture(S, (ctx, s) => paintCranial(ctx, s, 'albedo'), { srgb: true }),
-    cranialBump: canvasTexture(S, (ctx, s) => paintCranial(ctx, s, 'bump')),
-    cranialRoughness: canvasTexture(S, (ctx, s) => paintCranial(ctx, s, 'rough')),
-    membraneAlbedo: canvasTexture(S, (ctx, s) => paintMembraneVeins(ctx, s, 'albedo'), { srgb: true }),
-    membraneBump: canvasTexture(S, (ctx, s) => paintMembraneVeins(ctx, s, 'bump')),
-    furnace: canvasTexture(128, paintFurnace, { srgb: true }),
-    eye: canvasTexture(512, paintEye, { srgb: true }),
-    spark: canvasTexture(64, paintSpark, { srgb: true }),
-  };
-  // Keep the veins crisp at grazing view angles.
-  for (const t of [out.membraneAlbedo, out.membraneBump]) if (t) t.anisotropy = 8;
-  out.__registry = registry;
-  if (!out.scaleAlbedoPrimary || !out.scaleRoughness || !out.membraneAlbedo) return null;
-  return out;
-}
-
-/* ----------------------------------------------------------------------------
- * createDragon — main factory (V3 ultra-detail, Phases 1-4 fused)
- * ------------------------------------------------------------------------- */
-
-export function createDragon(THREE, options = {}) {
-  const opts = {
-    debugBounds: options.debugBounds === true,
-    castShadow: options.castShadow !== false,
-    receiveShadow: options.receiveShadow !== false,
-    initialPose: typeof options.initialPose === 'string' ? options.initialPose : 'idle',
-    variant: options.variant || null,
-  };
-
-  const rng = makeRng(0x8a1e0);
-
-  // GPU resource registries for a leak-free dispose().
-  const geometries = new Set();
-  const materials = new Set();
-  const textures = new Set();
-
-  function G(geo) { geometries.add(geo); return geo; }
-  function M(mat) { materials.add(mat); return mat; }
-  function T(tex) { if (tex) textures.add(tex); return tex; }
-
-  const tex = createScaleTextures(THREE);
-  if (tex) tex.__registry.forEach(T);
-
-  const C = SPEC.COLORS;
-
-  /* ------------------------------------------------------------------ *
-   * Materials — 1024 synchronized PBR + dark-ember sheen (V3 AREA 6)
-   * roughnessMap encodes absolute roughness (0.38 crown .. 0.86 crevice),
-   * so material.roughness = 1.0 lets the map rule when textures exist.
-   * ------------------------------------------------------------------ */
-
-  function hideMaterial(albedo, rough) {
-    return M(new THREE.MeshStandardMaterial({
-      color: tex ? 0xffffff : C.primary,
-      map: tex ? T(albedo) : null,
-      bumpMap: tex ? T(tex.scaleBump) : null,
-      bumpScale: 0.20,
-      roughnessMap: tex ? T(rough) : null,
-      roughness: tex ? 1.0 : SPEC.ROUGHNESS,
-      metalness: SPEC.METALNESS,
-      emissive: 0x100504,
-      emissiveIntensity: 0.16,
-    }));
+  // V5.1 — deterministic PRNG: every map is reproducible, and the albedo /
+  // bump / roughness maps of one material always describe the SAME features.
+  function seededRandom(seed) {
+    let st = seed >>> 0;
+    return () => {
+      st = (st + 0x6d2b79f5) >>> 0;
+      let t = st;
+      t = Math.imul(t ^ (t >>> 15), t | 1);
+      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
   }
 
-  const scaleMatPrimary = hideMaterial(tex ? tex.scaleAlbedoPrimary : null, tex ? tex.scaleRoughness : null);
-  const scaleMatSecondary = hideMaterial(tex ? tex.scaleAlbedoSecondary : null, tex ? tex.scaleRoughnessSecondary : null);
-  if (!tex) scaleMatSecondary.color.setHex(C.secondary);
+  /**
+   * V6 — Bold interlocking obsidian armor plates.
+   * One tileable Voronoi plate field drives three registered 2048px maps:
+   *   albedo : #0b0c0e crevices -> #22242a obsidian / #3a3e47 iron plates
+   *   bump   : beveled crowns, raised axial keels, overlap tilt, pitting
+   *   rough  : 0.32 polished crowns vs 0.86 crevices
+   * `cells` plates per tile edge; `irregular` 0..1 jitters plate size/shape.
+   */
+  function makePlateMaps(size, seed, cells, irregular) {
+    const none = { map: null, bump: null, rough: null };
+    if (typeof document === 'undefined') return none;
+    const rnd = seededRandom(seed);
+    const n = cells;
+    const px = new Float32Array(n * n);
+    const py = new Float32Array(n * n);
+    const tint = new Float32Array(n * n);   // 0 obsidian .. 1 iron-gray
+    const tone = new Float32Array(n * n);   // per-plate brightness
+    const lift = new Float32Array(n * n);   // per-plate height
+    const lean = new Float32Array(n * n);   // keel skew
+    for (let i = 0; i < n * n; i++) {
+      px[i] = 0.5 + (rnd() - 0.5) * irregular;
+      py[i] = 0.5 + (rnd() - 0.5) * irregular;
+      const k = rnd();
+      tint[i] = k > 0.66 ? 0.45 + 0.55 * rnd() : 0.22 * k;
+      tone[i] = 0.70 + 0.52 * rnd();
+      lift[i] = 0.82 + 0.18 * rnd();
+      lean[i] = (rnd() - 0.5) * 0.7;
+    }
+    // tileable value-noise lattice for pitting / worn mottling
+    const G = 256;
+    const lat = new Float32Array(G * G);
+    for (let i = 0; i < G * G; i++) lat[i] = rnd();
+    const noise = (x, y) => {
+      const xi = Math.floor(x);
+      const yi = Math.floor(y);
+      const fx = x - xi;
+      const fy = y - yi;
+      const x0 = xi & 255;
+      const y0 = (yi & 255) << 8;
+      const x1 = (xi + 1) & 255;
+      const y1 = ((yi + 1) & 255) << 8;
+      const a = lat[y0 + x0] + (lat[y0 + x1] - lat[y0 + x0]) * fx;
+      const b = lat[y1 + x0] + (lat[y1 + x1] - lat[y1 + x0]) * fx;
+      return a + (b - a) * fy;
+    };
+    const ss = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+    const draw = [null, null, null].map(() => new Uint8ClampedArray(size * size * 4));
+    const TAU = Math.PI * 2;
+    const cdx = new Float32Array(9);
+    const cdy = new Float32Array(9);
+    for (let y = 0; y < size; y++) {
+      const v = y / size;
+      for (let x = 0; x < size; x++) {
+        const u = x / size;
+        // periodic domain warp -> chipped, non-straight plate borders
+        const wu = u + 0.0060 * Math.sin(TAU * (v * 5 + 0.13)) + 0.0035 * Math.sin(TAU * (v * 13 + u * 6));
+        const wv = v + 0.0060 * Math.sin(TAU * (u * 5 + 0.41)) + 0.0035 * Math.sin(TAU * (u * 12 - v * 7));
+        const gx = wu * n + n;
+        const gy = wv * n + n;
+        const ix = Math.floor(gx);
+        const iy = Math.floor(gy);
+        let best = 1e9;
+        let bi = 0;
+        let bk = 0;
+        for (let k = 0; k < 9; k++) {
+          const cx = ix + (k % 3) - 1;
+          const cy = iy + ((k / 3) | 0) - 1;
+          const id = (cy % n) * n + (cx % n);
+          const dx = cx + px[id] - gx;
+          const dy = cy + py[id] - gy;
+          cdx[k] = dx;
+          cdy[k] = dy;
+          const d = dx * dx + dy * dy;
+          if (d < best) { best = d; bi = id; bk = k; }
+        }
+        // exact distance to the nearest plate border
+        let e = 1e9;
+        for (let k = 0; k < 9; k++) {
+          if (k === bk) continue;
+          const ex = cdx[k] - cdx[bk];
+          const ey = cdy[k] - cdy[bk];
+          const l = Math.sqrt(ex * ex + ey * ey) || 1;
+          const d = ((cdx[k] + cdx[bk]) * ex + (cdy[k] + cdy[bk]) * ey) / (2 * l);
+          if (d < e) e = d;
+        }
+        const lx = -cdx[bk];                       // plate-local, + = right
+        const ly = -cdy[bk];                       // plate-local, + = tailward
+        const fine = noise(u * 256, v * 256);
+        const mid = noise(u * 64 + 7, v * 64 + 3);
+        const bevel = ss(0.008, 0.072, e);
+        const crown = ss(0.05, 0.40, e);
+        const kd = (lx - ly * lean[bi]) / 0.050;
+        const keel = Math.exp(-kd * kd) * ss(0.06, 0.20, e);
+        const worn = ss(0.045, 0.075, e) * (1 - ss(0.075, 0.15, e)); // chipped rim
+        const pit = fine < 0.16 ? (0.16 - fine) * 1.6 : 0;
+        let h = bevel * lift[bi] * (0.46 + 0.22 * crown + 0.24 * ly + 0.26 * keel)
+          + bevel * (0.09 * (mid - 0.5) + 0.05 * (fine - 0.5) - pit * 0.35);
+        h = Math.max(0, Math.min(1, h));
+        const o = (y * size + x) * 4;
+        // albedo
+        const lit = tone[bi] * (0.76 + 0.66 * h) * (0.90 + 0.20 * mid);
+        const tk = Math.min(1, tint[bi] * (0.75 + 0.5 * mid));
+        const hi = 30 * keel + 24 * worn * (0.4 + mid);
+        const R0 = (0x22 + (0x3a - 0x22) * tk) * lit + hi;
+        const G0 = (0x23 + (0x3c - 0x23) * tk) * lit + hi * 0.94;
+        const B0 = (0x29 + (0x44 - 0x29) * tk) * lit + hi * 0.98;
+        const cr = 0.35 + 0.65 * ss(0.0, 0.05, e); // AO sinks below #0b0c0e in the slit
+        const A = draw[0];
+        A[o] = 0x0b * cr * (1 - bevel) + R0 * bevel;
+        A[o + 1] = 0x0b * cr * (1 - bevel) + G0 * bevel;
+        A[o + 2] = 0x0d * cr * (1 - bevel) + B0 * bevel;
+        A[o + 3] = 255;
+        // bump
+        const b8 = h * 255;
+        const B = draw[1];
+        B[o] = B[o + 1] = B[o + 2] = b8;
+        B[o + 3] = 255;
+        // roughness (0.86 crevice -> 0.32 crown, mottled)
+        const pol = Math.max(0, Math.min(1, bevel * (0.62 + 0.38 * crown + 0.25 * keel) - 0.22 * (mid - 0.35) - pit));
+        const r8 = (0.86 - 0.54 * pol) * 255;
+        const C = draw[2];
+        C[o] = C[o + 1] = C[o + 2] = r8;
+        C[o + 3] = 255;
+      }
+    }
+    const put = (data) => makeCanvasTexture(size, (ctx) => {
+      if (!ctx.createImageData || !ctx.putImageData) return;
+      const img = ctx.createImageData(size, size);
+      img.data.set(data);
+      ctx.putImageData(img, 0, 0);
+    }, 1, 1);
+    return { map: put(draw[0]), bump: put(draw[1]), rough: put(draw[2]) };
+  }
 
-  // Dedicated craggier Valyrian-scarred cranial hide for skull & jaw.
-  const cranialMat = M(new THREE.MeshStandardMaterial({
-    color: tex ? 0xffffff : C.primary,
-    map: tex ? T(tex.cranialAlbedo) : null,
-    bumpMap: tex ? T(tex.cranialBump) : null,
-    bumpScale: 0.20,
-    roughnessMap: tex ? T(tex.cranialRoughness) : null,
-    roughness: tex ? 1.0 : SPEC.ROUGHNESS,
-    metalness: SPEC.METALNESS + 0.04,
-    emissive: 0x100504,
-    emissiveIntensity: 0.16,
-  }));
+  // ------------------------------------------------------------------
+  // V6 — wing membrane: vessels leave the finger bones (u = 0 / u = 1 edges),
+  // bend smoothly toward the trailing edge (v -> 1) and branch; tension folds
+  // fan out from the wrist. Albedo + bump replay the same seeded paths.
+  // ------------------------------------------------------------------
+  const MEMBRANE_VEIN_SEED = 0x0ba1e1;
+  function membraneVessels(w, h, style) {
+    const rnd = seededRandom(MEMBRANE_VEIN_SEED);
+    const X = (u) => u * w;
+    const Y = (v) => (1 - v) * h;      // CanvasTexture flipY: v = 0 is the wrist
+    // leathery tension folds: wrist -> trailing edge, gently bowed
+    for (let i = 0; i < 15; i++) {
+      const u0 = (i + 0.5 + (rnd() - 0.5) * 0.7) / 15;
+      const bow = (rnd() - 0.5) * 0.10;
+      const v0 = 0.02 + rnd() * 0.25;
+      const v1 = 0.70 + rnd() * 0.30;
+      const pts = [];
+      for (let k = 0; k <= 24; k++) {
+        const t = k / 24;
+        pts.push([X(u0 + bow * Math.sin(t * Math.PI) + 0.006 * Math.sin(t * 17 + i)), Y(v0 + (v1 - v0) * t)]);
+      }
+      style.fold(pts, 0.5 + 0.5 * rnd());
+    }
+    // cross-tension creases parallel to the scalloped hem
+    for (let i = 0; i < 7; i++) {
+      const v0 = 0.45 + i * 0.075 + rnd() * 0.03;
+      const pts = [];
+      for (let k = 0; k <= 24; k++) {
+        const t = k / 24;
+        pts.push([X(0.04 + 0.92 * t), Y(v0 - 0.05 * Math.sin(t * Math.PI) + 0.004 * Math.sin(t * 23 + i * 2))]);
+      }
+      style.fold(pts, 0.30 + 0.25 * rnd());
+    }
+    // one curved vessel: heading eases toward `goal`, branches alternate sides
+    function vessel(u, v, ang, goal, len, width, depth) {
+      const STEP = 0.0085;
+      const steps = Math.max(4, Math.round(len / STEP));
+      const wob = rnd() * 6.28;
+      const pts = [[X(u), Y(v)]];
+      let side = rnd() < 0.5 ? -1 : 1;
+      let next = 5 + Math.floor(rnd() * 6);
+      const kids = [];
+      for (let k = 1; k <= steps; k++) {
+        const t = k / steps;
+        ang += (goal - ang) * 0.036 + 0.028 * Math.sin(k * 0.42 + wob);
+        u += Math.cos(ang) * STEP;
+        v += Math.sin(ang) * STEP;
+        pts.push([X(u), Y(v)]);
+        if (u < -0.02 || u > 1.02 || v > 1.02 || v < 0) break;
+        if (depth > 0 && k === next && t < 0.88) {
+          kids.push([u, v, ang + side * (0.55 + rnd() * 0.45), ang + side * 0.25, len * (0.60 - 0.30 * t) * (0.8 + 0.4 * rnd()), width * (1 - 0.6 * t) * 0.62]);
+          side = -side;
+          next += 6 + Math.floor(rnd() * 7);
+        }
+      }
+      style.vessel(pts, width, depth);
+      for (const q of kids) vessel(q[0], q[1], q[2], q[3], q[4], q[5], depth - 1);
+    }
+    for (const e of [0, 1]) {
+      const inward = e === 0 ? 0 : Math.PI;
+      const turn = e === 0 ? 1 : -1;
+      for (let i = 0; i < 9; i++) {
+        const v0 = 0.05 + i * 0.098 + rnd() * 0.03;
+        vessel(e + (e ? -0.004 : 0.004), v0,
+          inward + turn * (0.34 + rnd() * 0.34), Math.PI / 2 - turn * 0.26,
+          0.44 + rnd() * 0.24, 10.5 - i * 0.5, 3);
+      }
+    }
+  }
+  function strokePath(ctx, pts, color, w0, w1, dx, dy) {
+    ctx.strokeStyle = color;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    const ox = dx || 0;
+    const oy = dy || 0;
+    const n = pts.length - 1;
+    const CH = 4; // chunked so the width tapers along the path
+    for (let k = 0; k < n; k += CH) {
+      const e = Math.min(n, k + CH);
+      ctx.lineWidth = Math.max(0.6, w0 + (w1 - w0) * (k / n));
+      ctx.beginPath();
+      ctx.moveTo(pts[k][0] + ox, pts[k][1] + oy);
+      for (let q = k + 1; q <= e; q++) ctx.lineTo(pts[q][0] + ox, pts[q][1] + oy);
+      ctx.stroke();
+    }
+  }
+  function leatherGrain(ctx, w, h, dark, light, count) {
+    const rnd = seededRandom(0x51ee7);
+    for (let i = 0; i < count; i++) {
+      ctx.fillStyle = rnd() < 0.55 ? dark : light;
+      ctx.beginPath();
+      ctx.ellipse(rnd() * w, rnd() * h, 2 + rnd() * 10, 3 + rnd() * 26, (rnd() - 0.5) * 0.5, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
 
-  // Iron-infused obsidian: black bones, fangs, horns, claws, crest blades.
-  const obsidianMat = M(new THREE.MeshStandardMaterial({
-    color: C.obsidian,
-    bumpMap: tex ? T(tex.scaleBump) : null,
-    bumpScale: 0.14,
-    roughness: 0.28,
-    metalness: 0.45,
-    emissive: 0x100504,
-    emissiveIntensity: 0.16,
-  }));
+  function drawMembrane(ctx, w) {
+    const h = w;
+    const grad = ctx.createLinearGradient(0, h, 0, 0); // wrist (bottom) -> hem (top)
+    grad.addColorStop(0, '#191619');
+    grad.addColorStop(0.45, '#2c262a');
+    grad.addColorStop(0.85, '#272226');
+    grad.addColorStop(1, '#121012');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, w, h);
+    leatherGrain(ctx, w, h, 'rgba(6,5,7,0.12)', 'rgba(128,116,120,0.060)', 5200);
+    membraneVessels(w, h, {
+      fold: (pts, s) => {
+        strokePath(ctx, pts, `rgba(10,3,3,${0.13 * s})`, 20, 26);
+        strokePath(ctx, pts, `rgba(8,2,2,${0.40 * s})`, 4, 6);
+        strokePath(ctx, pts, `rgba(136,124,128,${0.20 * s})`, 3, 4, 6, 0);
+      },
+      vessel: (pts, width, depth) => {
+        if (depth > 0) strokePath(ctx, pts, 'rgba(14,3,3,0.34)', width * 2.3, width * 0.9);
+        strokePath(ctx, pts, depth > 1 ? 'rgba(92,24,24,0.80)' : 'rgba(84,28,28,0.56)', width, width * 0.28);
+        if (depth > 1) strokePath(ctx, pts, 'rgba(150,62,54,0.30)', width * 0.34, 0.8, -width * 0.14, 0);
+      },
+    });
+    // tough, near-black skin where the membrane grips the finger bones
+    const edge = ctx.createLinearGradient(0, 0, w, 0);
+    edge.addColorStop(0, 'rgba(9,5,6,0.85)');
+    edge.addColorStop(0.035, 'rgba(9,5,6,0.42)');
+    edge.addColorStop(0.13, 'rgba(9,5,6,0)');
+    edge.addColorStop(0.87, 'rgba(9,5,6,0)');
+    edge.addColorStop(0.965, 'rgba(9,5,6,0.42)');
+    edge.addColorStop(1, 'rgba(9,5,6,0.85)');
+    ctx.fillStyle = edge;
+    ctx.fillRect(0, 0, w, h);
+  }
 
-  // Glossy iron-infused obsidian-black fangs.
-  const fangMat = M(new THREE.MeshStandardMaterial({
-    color: C.obsidian, roughness: 0.26, metalness: 0.45, emissive: 0x100504, emissiveIntensity: 0.16,
-  }));
+  function drawMembraneBump(ctx, w) {
+    const h = w;
+    ctx.fillStyle = '#7a7a7a';
+    ctx.fillRect(0, 0, w, h);
+    leatherGrain(ctx, w, h, 'rgba(52,52,52,0.12)', 'rgba(200,200,200,0.09)', 5200);
+    membraneVessels(w, h, {
+      fold: (pts, s) => {
+        strokePath(ctx, pts, `rgba(20,20,20,${0.24 * s})`, 22, 28);
+        strokePath(ctx, pts, `rgba(8,8,8,${0.62 * s})`, 5, 8);
+        strokePath(ctx, pts, `rgba(240,240,240,${0.36 * s})`, 5, 7, 8, 0);
+      },
+      vessel: (pts, width, depth) => {
+        strokePath(ctx, pts, 'rgba(24,24,24,0.42)', width * 2.4, width * 0.9);
+        strokePath(ctx, pts, 'rgba(196,196,196,0.85)', width * 1.25, width * 0.4);
+        strokePath(ctx, pts, depth > 1 ? 'rgba(255,255,255,0.96)' : 'rgba(236,236,236,0.75)', width * 0.6, width * 0.2);
+      },
+    });
+  }
 
-  // Keratin horns: grooves painted per vertex.
-  const hornMat = M(new THREE.MeshStandardMaterial({
-    vertexColors: true, roughness: 0.34, metalness: 0.42, emissive: 0x100504, emissiveIntensity: 0.16,
-  }));
+  // Two centuries of war: a 3 x 3 atlas of ragged hem tears, slits and holes,
+  // one tile per scalloped panel (8) plus one intact tile (propatagium).
+  function drawDamage(ctx, w) {
+    const rnd = seededRandom(0xaeea);
+    ctx.fillStyle = '#fff';
+    ctx.fillRect(0, 0, w, w);
+    ctx.fillStyle = '#000';
+    const T = w / 3;
+    for (let tile = 0; tile < 8; tile++) {
+      const x0 = (tile % 3) * T;
+      const yTop = w - (Math.floor(tile / 3) + 1) * T; // hem of the tile (v = 1)
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(x0, yTop, T, T);
+      ctx.clip();
+      const X = (u) => x0 + (0.01 + 0.98 * u) * T;
+      const Y = (v) => yTop + (0.99 - 0.98 * v) * T;
+      const tears = 3 + Math.floor(rnd() * 3);
+      for (let i = 0; i < tears; i++) { // hem tears run up toward the wrist
+        const u = 0.12 + 0.76 * ((i + 0.2 + 0.6 * rnd()) / tears);
+        const depth = 0.05 + 0.15 * rnd() * rnd() + 0.02;
+        const half = 0.012 + 0.022 * rnd();
+        const lean = (rnd() - 0.5) * 0.05;
+        ctx.beginPath();
+        ctx.moveTo(X(u - half), Y(1.03));
+        const N = 6;
+        for (let k = 1; k <= N; k++) ctx.lineTo(X(u - half * (1 - k / N) + lean * (k / N) + (rnd() - 0.5) * 0.010), Y(1 - depth * (k / N)));
+        for (let k = N - 1; k >= 0; k--) ctx.lineTo(X(u + half * (1 - k / N) + lean * (k / N) + (rnd() - 0.5) * 0.010), Y(1 - depth * (k / N)));
+        ctx.lineTo(X(u + half), Y(1.03));
+        ctx.fill();
+      }
+      const holes = 2 + Math.floor(rnd() * 3);
+      for (let i = 0; i < holes; i++) { // bolt and claw holes, stretched along the skin tension
+        const u = 0.18 + 0.64 * rnd();
+        const v = 0.42 + 0.44 * rnd();
+        const r = 0.006 + 0.014 * rnd();
+        ctx.beginPath();
+        for (let k = 0; k < 14; k++) {
+          const a = (k / 14) * Math.PI * 2;
+          const q = r * (0.75 + 0.5 * rnd());
+          ctx.lineTo(X(u + Math.cos(a) * q * 0.7), Y(v + Math.sin(a) * q * 1.9));
+        }
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+  }
 
-  // Instanced armor: vertex colors carry obsidian root -> iron keel / tip.
-  const osteoMat = M(new THREE.MeshStandardMaterial({
-    vertexColors: true, roughness: 0.34, metalness: 0.45, emissive: 0x100504, emissiveIntensity: 0.16,
-  }));
-  const thornMat = M(new THREE.MeshStandardMaterial({
-    vertexColors: true, roughness: 0.40, metalness: 0.40, emissive: 0x100504, emissiveIntensity: 0.16,
-  }));
+  // Eye: molten amber-red iris, radial fibers, dark limbus, vertical slit
+  // pupil (u = 0.25 faces local +Z on a SphereGeometry).
+  function drawEye(ctx, w) {
+    const h = w;
+    const rnd = seededRandom(0xe7e);
+    ctx.fillStyle = '#0a0302';
+    ctx.fillRect(0, 0, w, h);
+    const cx = w * 0.25;
+    const cy = h * 0.5;
+    // SphereGeometry spans 2*PI in u but PI in v => halve the x radius
+    const RX = w * 0.125;
+    const RY = h * 0.25;
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.scale(RX, RY);
+    const g = ctx.createRadialGradient(0, 0, 0.05, 0, 0, 1);
+    g.addColorStop(0, '#ffb347');
+    g.addColorStop(0.30, '#f0701c');
+    g.addColorStop(0.62, '#b8320c');
+    g.addColorStop(0.88, '#4a1005');
+    g.addColorStop(1, '#0a0302');
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.arc(0, 0, 1, 0, Math.PI * 2);
+    ctx.fill();
+    for (let i = 0; i < 150; i++) {
+      const a = rnd() * Math.PI * 2;
+      const r0 = 0.20 + rnd() * 0.15;
+      const r1 = 0.55 + rnd() * 0.38;
+      ctx.strokeStyle = rnd() < 0.5 ? 'rgba(255,190,90,0.30)' : 'rgba(60,10,2,0.38)';
+      ctx.lineWidth = 0.012 + rnd() * 0.018;
+      ctx.beginPath();
+      ctx.moveTo(Math.cos(a) * r0, Math.sin(a) * r0);
+      ctx.lineTo(Math.cos(a + 0.05) * r1, Math.sin(a + 0.05) * r1);
+      ctx.stroke();
+    }
+    ctx.fillStyle = '#020101';
+    ctx.beginPath();
+    ctx.ellipse(0, 0, 0.13, 0.80, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
 
-  // Armored charcoal / iron-gray scutes & plates.
-  const plateMat = M(new THREE.MeshStandardMaterial({
-    color: C.secondary,
-    bumpMap: tex ? T(tex.scaleBump) : null,
-    bumpScale: 0.14,
-    roughnessMap: tex ? T(tex.scaleRoughness) : null,
-    roughness: tex ? 0.9 : 0.55,
-    metalness: 0.30,
-    emissive: 0x100504,
-    emissiveIntensity: 0.16,
-  }));
+  const bodyPlates = makePlateMaps(2048, 0x0b1acd, 9, 0.88);
+  const headPlates = makePlateMaps(2048, 0x0a11d2, 10, 0.98);
+  const membraneMap = makeCanvasTexture(2048, drawMembrane, 1, 1);
+  const membraneBump = makeCanvasTexture(2048, drawMembraneBump, 1, 1);
+  const damageMap = makeCanvasTexture(1536, drawDamage, 1, 1);
+  if (damageMap) damageMap.channel = 1; // sampled through uv1
+  const eyeMap = makeCanvasTexture(512, drawEye, 1, 1);
 
-  const scarMat = M(new THREE.MeshStandardMaterial({ color: C.scar, roughness: 0.88, metalness: 0.14 }));
-  const tongueMat = M(new THREE.MeshPhysicalMaterial({
-    color: C.tongue, roughness: 0.38, clearcoat: 0.65, clearcoatRoughness: 0.18, metalness: 0.02,
-  }));
-  // Moist clearcoat dark-crimson gums seating the glossy obsidian fangs.
-  const gumMat = M(new THREE.MeshPhysicalMaterial({
-    color: 0x3a0d0c, roughness: 0.38, clearcoat: 0.65, clearcoatRoughness: 0.18, metalness: 0.02,
-  }));
-  const mouthMat = M(new THREE.MeshPhysicalMaterial({
-    color: C.mouth, roughness: 0.42, clearcoat: 0.65, clearcoatRoughness: 0.2, metalness: 0.02,
-  }));
-  // Striated muscle bands come from per-vertex colors on the buccal webs.
-  const buccalMat = M(new THREE.MeshPhysicalMaterial({
-    color: 0xffffff, vertexColors: true, roughness: 0.48, clearcoat: 0.45,
-    side: THREE.DoubleSide, metalness: 0.02,
-  }));
-  const nostrilMat = M(new THREE.MeshStandardMaterial({ color: C.nostril, roughness: 0.92, metalness: 0.0 }));
-  // Deep pharyngeal throat tunnel — inward-facing glowing furnace interior.
-  const pharynxMat = M(new THREE.MeshStandardMaterial({
-    color: 0x1a0603,
-    emissive: tex ? 0xffffff : C.flame,
-    emissiveMap: tex ? T(tex.furnace) : null,
-    emissiveIntensity: 0.0,
-    side: THREE.BackSide,
-    roughness: 0.55,
+  // Color maps must be tagged sRGB so coal-black albedo stays dark (data maps stay linear)
+  for (const t of [bodyPlates.map, headPlates.map, membraneMap, eyeMap]) {
+    if (t) t.colorSpace = THREE.SRGBColorSpace;
+  }
+
+  // ------------------------------------------------------------------
+  // Materials (PBR: metalness 0.16; roughness carried by roughnessMap)
+  // ------------------------------------------------------------------
+  const matScale = new THREE.MeshStandardMaterial({
+    color: new THREE.Color(1.55, 1.55, 1.62), // lifts the obsidian map just enough for the muscles to read
+    map: bodyPlates.map,
+    bumpMap: bodyPlates.bump,
+    bumpScale: 0.28,
+    roughnessMap: bodyPlates.rough,
+    roughness: bodyPlates.rough ? 1.0 : BALERION_META.roughness,
+    metalness: BALERION_META.metalness,
+  });
+  // V6 — ventral / minor armor: a cooler, slightly darker cut of the SAME
+  // plates. (V5.1 multiplied the near-black map by 0x121216 = flat black.)
+  const matScaleDark = new THREE.MeshStandardMaterial({
+    color: new THREE.Color(2.3, 2.3, 2.45), // iron-gray belly plates, so the chest reads from the front
+    map: bodyPlates.map,
+    bumpMap: bodyPlates.bump,
+    bumpScale: 0.24,
+    roughnessMap: bodyPlates.rough,
+    roughness: bodyPlates.rough ? 1.0 : BALERION_META.roughness,
+    metalness: BALERION_META.metalness,
+  });
+  const matScaleHead = new THREE.MeshStandardMaterial({
+    color: new THREE.Color(1.40, 1.40, 1.46),
+    map: headPlates.map,
+    bumpMap: headPlates.bump,
+    bumpScale: 0.28,
+    roughnessMap: headPlates.rough,
+    roughness: headPlates.rough ? 1.0 : BALERION_META.roughness,
+    metalness: BALERION_META.metalness,
+  });
+  if (!bodyPlates.map) {
+    // no-canvas fallback (tests / workers): keep the obsidian identity
+    matScale.color.setHex(0x22242a);
+    matScaleDark.color.setHex(0x1a1b20);
+    matScaleHead.color.setHex(0x22242a);
+  }
+  const matMembrane = new THREE.MeshPhysicalMaterial({
+    color: membraneMap ? 0xffffff : BALERION_META.colors.membrane,
+    map: membraneMap || null,
+    bumpMap: membraneBump || null,
+    bumpScale: 0.18,
+    roughness: 0.80,
     metalness: 0.0,
-  }));
-  const crestWebMat = M(new THREE.MeshStandardMaterial({
-    color: C.crestWeb,
     side: THREE.DoubleSide,
-    roughness: 0.86,
-    metalness: 0.06,
-    emissive: 0x100504,
-    emissiveIntensity: 0.16,
-  }));
-
-  // Smoky dark slate black leathery wing membrane — MeshPhysicalMaterial sheen.
-  const membraneMat = M(new THREE.MeshPhysicalMaterial({
-    color: tex ? 0xffffff : C.membrane,
-    map: tex ? T(tex.membraneAlbedo) : null,
-    bumpMap: tex ? T(tex.membraneBump) : null,
-    bumpScale: 0.12,
-    side: THREE.DoubleSide,
-    roughness: 0.72,
-    metalness: 0.08,
-    sheen: 0.80,
-    sheenColor: 0x6e1a14,
-    sheenRoughness: 0.58,
-    clearcoat: 0.08,
-    emissive: 0x160608,
-    emissiveIntensity: 0.24,
-  }));
-
-  const eyeMat = M(new THREE.MeshStandardMaterial({
-    color: tex ? 0xffffff : 0x2a0c04,
-    map: tex ? T(tex.eye) : null,
-    emissive: C.eye,
-    emissiveMap: tex ? T(tex.eye) : null,
-    emissiveIntensity: 0.9,
-    roughness: 0.28,
-    metalness: 0.0,
-  }));
-
-  // Wet glossy corneal glass dome over each molten amber-red slit eye.
-  const corneaMat = M(new THREE.MeshPhysicalMaterial({
+    alphaMap: damageMap || null,
+    alphaTest: damageMap ? 0.5 : 0,
+    sheen: 0.16,
+    sheenColor: new THREE.Color(0x4a4048),
+    sheenRoughness: 0.50,
+    // thin skin over warm blood: the vessels carry a faint glow
+    emissive: 0xffffff,
+    emissiveMap: membraneMap || null,
+    emissiveIntensity: membraneMap ? 0.14 : 0,
+  });
+  const matHorn = new THREE.MeshPhysicalMaterial({
     color: 0xffffff,
+    vertexColors: true,
+    roughness: 0.36,
+    metalness: 0.18,
+    clearcoat: 0.35,
+    clearcoatRoughness: 0.35,
+  });
+  // V6 — battle-worn ivory: stained root -> worn tip lives in vertex colors
+  const matTooth = new THREE.MeshPhysicalMaterial({
+    color: 0xffffff,
+    vertexColors: true,
+    roughness: 0.36,
+    metalness: 0.0,
+    clearcoat: 0.45,
+    clearcoatRoughness: 0.28,
+  });
+  const matClaw = new THREE.MeshPhysicalMaterial({
+    color: 0x17161a,
+    roughness: 0.30,
+    metalness: 0.25,
+    clearcoat: 0.6,
+    clearcoatRoughness: 0.25,
+  });
+  const matEye = new THREE.MeshStandardMaterial({
+    color: 0x080302,
+    emissive: 0xffffff,
+    emissiveMap: eyeMap || null,
+    emissiveIntensity: 1.25,
+    roughness: 0.22,
+    metalness: 0.0,
+  });
+  if (!eyeMap) matEye.emissive.setHex(BALERION_META.colors.eye);
+  // V6 — wet fleshy mouth lining (palate vault / jaw floor / cheeks)
+  const matMouth = new THREE.MeshPhysicalMaterial({
+    color: 0x3a1015,
+    roughness: 0.80,
+    metalness: 0.0,
+    side: THREE.DoubleSide,
+    clearcoat: 0.0,
+    specularIntensity: 0.18, // no blue-white glare from light grazing the wet floor of the mouth
+    clearcoatRoughness: 0.60,
+  });
+  const matTongue = new THREE.MeshPhysicalMaterial({
+    color: 0x421a1d,
+    roughness: 0.60,
+    metalness: 0.0,
+    clearcoat: 0.0,
+    specularIntensity: 0.18,
+    clearcoatRoughness: 0.34,
+  });
+  const matNostril = new THREE.MeshStandardMaterial({ color: 0x050304, roughness: 0.9, metalness: 0.0 });
+  // V4 — wet glossy corneal glass dome over each fiery slit eye
+  const matCornea = new THREE.MeshPhysicalMaterial({
+    color: 0xffffff,
+    transparent: true,
+    opacity: 0.12,
+    roughness: 0.04,
+    metalness: 0.0,
     clearcoat: 1.0,
-    clearcoatRoughness: 0.05,
+    clearcoatRoughness: 0.04,
+    depthWrite: false,
+  });
+  // V6 — hair-thin wet saliva filaments (only visible with the jaw wide open)
+  const matSaliva = new THREE.MeshPhysicalMaterial({
+    color: 0xd8cfc0,
+    transparent: true,
+    opacity: 0.28,
     roughness: 0.08,
     metalness: 0.0,
-    transparent: true,
-    opacity: 0.28,
-    depthWrite: false,
-  }));
-
-  // Subtle translucent heat-saliva strands between fangs during roars.
-  const salivaMat = M(new THREE.MeshPhysicalMaterial({
-    color: 0xffb0a0,
     clearcoat: 1.0,
-    side: THREE.DoubleSide,
-    roughness: 0.12,
-    transparent: true,
-    opacity: 0.28,
+    clearcoatRoughness: 0.05,
     depthWrite: false,
-  }));
+  });
+  matSaliva.name = 'saliva';
+  // V6 — pharyngeal furnace: unlit BackSide wall whose vertex colors run from
+  // black at the fauces to ember-orange deep in the gullet, so the glow sits
+  // DEEP inside instead of reading as a flat orange disc behind the teeth.
+  const matPharynx = new THREE.MeshBasicMaterial({
+    color: 0x000000,
+    vertexColors: true,
+    side: THREE.BackSide,
+  });
+  // V4 — keratin claw-sheath collars (glossy dark keratin)
+  const matKeratin = new THREE.MeshPhysicalMaterial({
+    color: 0x1b191c,
+    roughness: 0.34,
+    metalness: 0.20,
+    clearcoat: 0.6,
+    clearcoatRoughness: 0.25,
+  });
+  // V6 — faceted obsidian armor plates (vertex colors: charcoal + worn iron keel)
+  const matOsteoderm = new THREE.MeshStandardMaterial({
+    vertexColors: true,
+    flatShading: true,
+    bumpMap: bodyPlates.bump,     // hairline cracks + pitting on every plate
+    bumpScale: 0.22,
+    roughnessMap: bodyPlates.rough,
+    roughness: bodyPlates.rough ? 1.0 : 0.42,
+    metalness: 0.18,
+  });
+  // V5.1 — faceted iron-tipped obsidian dermal thorns / dorsal fins
+  const matThorn = new THREE.MeshStandardMaterial({
+    vertexColors: true,
+    flatShading: true,
+    roughness: 0.36,
+    metalness: 0.20,
+  });
+  // V6 — wet dark-plum gums
+  const matGum = new THREE.MeshPhysicalMaterial({
+    color: 0x3b141f,
+    roughness: 0.42,
+    metalness: 0.0,
+    clearcoat: 0.85,
+    clearcoatRoughness: 0.22,
+  });
+  // thickened hem along the scalloped wing borders (torn with the membrane)
+  const matWingEdge = new THREE.MeshStandardMaterial({
+    color: 0x1b171a,
+    roughness: 0.62,
+    metalness: 0.05,
+    side: THREE.DoubleSide,
+    alphaMap: damageMap || null,
+    alphaTest: damageMap ? 0.5 : 0,
+  });
+  // ------------------------------------------------------------------
+  // Geometry helpers (closures over the passed-in THREE)
+  // ------------------------------------------------------------------
+  const _up = new THREE.Vector3(0, 1, 0);
+  const _v1 = new THREE.Vector3();
 
-  /* ------------------------------------------------------------------ *
-   * Scene graph skeleton (contract pivots, 100% intact)
-   * ------------------------------------------------------------------ */
-
-  const group = new THREE.Group();
-  group.name = 'balerion_root';
-
-  const bodyPivot = new THREE.Group();
-  bodyPivot.name = 'bodyPivot';
-  group.add(bodyPivot);
-
-  const torsoGroup = new THREE.Group();
-  torsoGroup.name = 'torsoGroup';
-  bodyPivot.add(torsoGroup);
-
-  const pelvisGroup = new THREE.Group();
-  pelvisGroup.name = 'pelvisGroup';
-  pelvisGroup.position.set(0, 20.0, -8.75);
-  torsoGroup.add(pelvisGroup);
-
-  const neckRoot = new THREE.Group();
-  neckRoot.name = 'neckRoot';
-  neckRoot.position.set(0, 23.2, 22.5);
-  torsoGroup.add(neckRoot);
-
-  const leftWingPivot = new THREE.Group();
-  leftWingPivot.name = 'leftWingPivot';
-  leftWingPivot.position.set(-9.5, 27.0, 11.0);
-  torsoGroup.add(leftWingPivot);
-
-  const rightWingPivot = new THREE.Group();
-  rightWingPivot.name = 'rightWingPivot';
-  rightWingPivot.position.set(9.5, 27.0, 11.0);
-  torsoGroup.add(rightWingPivot);
-
-  const leftLegPivot = new THREE.Group();
-  leftLegPivot.name = 'leftLegPivot';
-  leftLegPivot.position.set(-8.2, 16.5, -3.5);
-  torsoGroup.add(leftLegPivot);
-
-  const rightLegPivot = new THREE.Group();
-  rightLegPivot.name = 'rightLegPivot';
-  rightLegPivot.position.set(8.2, 16.5, -3.5);
-  torsoGroup.add(rightLegPivot);
-
-  const tailRoot = new THREE.Group();
-  tailRoot.name = 'tailRoot';
-  pelvisGroup.add(tailRoot);
-
-  const headGroup = new THREE.Group();
-  headGroup.name = 'headGroup';
-
-  const jawPivot = new THREE.Group();
-  jawPivot.name = 'jawPivot';
-
-  /* ------------------------------------------------------------------ *
-   * Generic sculpting helpers (V3 core toolkit)
-   * ------------------------------------------------------------------ */
-
-  function mesh(geo, mat, name, pos, rot, scl, noShadow) {
-    const m = new THREE.Mesh(geo, mat);
-    if (name) m.name = name;
-    if (pos) m.position.set(pos[0], pos[1], pos[2]);
-    if (rot) m.rotation.set(rot[0], rot[1], rot[2]);
-    if (scl !== undefined && scl !== null) {
-      if (typeof scl === 'number') m.scale.setScalar(scl);
-      else m.scale.set(scl[0], scl[1], scl[2]);
-    }
-    if (noShadow) m.userData.noShadow = true;
-    return m;
-  }
-
-  function tagSide(s) { return s > 0 ? 'R' : 'L'; }
-
-  /** Sample n points along a polyline (endpoints included). */
-  function samplePolyline(pts, n) {
-    const segs = [];
-    let total = 0;
-    for (let i = 0; i < pts.length - 1; i++) {
-      const d = Math.hypot(pts[i + 1][0] - pts[i][0], pts[i + 1][1] - pts[i][1], pts[i + 1][2] - pts[i][2]);
-      segs.push(d);
-      total += d;
-    }
-    const out = [];
-    for (let k = 0; k < n; k++) {
-      const target = (k / (n - 1)) * total;
-      let acc = 0;
-      let si = 0;
-      while (si < segs.length - 1 && acc + segs[si] < target) { acc += segs[si]; si++; }
-      const t = segs[si] > 0 ? (target - acc) / segs[si] : 0;
-      const a = pts[si];
-      const b = pts[si + 1];
-      out.push([
-        a[0] + (b[0] - a[0]) * t,
-        a[1] + (b[1] - a[1]) * t,
-        a[2] + (b[2] - a[2]) * t,
-      ]);
-    }
-    return out;
+  function dAng(a, target) {
+    return Math.atan2(Math.sin(a - target), Math.cos(a - target));
   }
 
   /**
-   * Non-elliptical sculpted loft along local Z.
-   * ring: { z, rx, ry, cy, belly, pinch, bulge, fold }
-   *  - belly: extra downward stretch of lower half (sternum / sagging gut)
-   *  - pinch: dorsal spine-ridge groove pulled into the top centerline
-   *  - bulge: lateral muscular flare (scapulae / haunch blend)
-   *  - fold:  organic horizontal skin crease built into the radii
+   * Non-elliptical sculpted cross-section point for a ring at angle a.
+   * ring: { z, cx, cy, rx, ry, ridge, keel, rib, scap, sq }
+   *  - ridge: raised/pinched dorsal spine ridge (top)
+   *  - keel:  pronounced ventral sternum keel (bottom)
+   *  - rib:   broad muscular ribcage flank bulge (sides)
+   *  - scap:  sculpted scapulae blend (upper sides)
+   *  - sq:    superellipse angularity (1 = ellipse, <1 = boxy/angular)
+   *  - vee:    V6 deep-chest taper (lower half narrows toward the keel)
+   *  - tendon: V6 twin longitudinal lateral neck tendon cords
+   *  - vault:  V6 concave underside (upper jaw: arched palate)
+   *  - trough: V6 concave top (lower jaw: tongue bed)
    */
-  function sculptedLoft(rings, radialSegs, uvTile, subdiv) {
-    const descending = rings[0].z >= rings[rings.length - 1].z;
-    let rs = descending ? rings : rings.slice().reverse();
-    if (subdiv > 1) rs = subdivideRings(rs, subdiv);
-    const pos = [];
-    const uv = [];
-    const idx = [];
-    const nR = rs.length;
-    const cum = [0];
-    for (let i = 1; i < nR; i++) {
-      cum.push(cum[i - 1] + Math.hypot(rs[i].z - rs[i - 1].z, rs[i].cy - rs[i - 1].cy));
-    }
-    const total = cum[nR - 1] || 1;
-    const tile = uvTile || 6;
-    for (let i = 0; i < nR; i++) {
-      const r = rs[i];
-      const belly = r.belly || 0;
-      const pinch = r.pinch || 0;
-      const bulge = r.bulge || 0;
-      const fold = r.fold || 0;
-      for (let j = 0; j <= radialSegs; j++) {
-        const a = (j / radialSegs) * TAU;
-        const ca = Math.cos(a);
-        const sa = Math.sin(a);
-        let m = 1;
-        m -= pinch * Math.exp(-Math.pow(ca / 0.32, 2)) * Math.max(0, sa);
-        m += bulge * Math.exp(-Math.pow((sa - 0.15) / 0.5, 2));
-        m *= 1 + fold;
-        const x = ca * r.rx * m;
-        let y = r.cy + sa * r.ry * m;
-        if (sa > 0) y = r.cy + sa * r.ry * m * (1 - (r.flatTop || 0) * sa * sa);
-        else y = r.cy + sa * r.ry * m * (1 + belly);
-        pos.push(x, y, r.z);
-        uv.push((j / radialSegs) * 3, (cum[i] / total) * (total / tile));
-      }
-    }
-    const stride = radialSegs + 1;
-    for (let i = 0; i < nR - 1; i++) {
-      for (let j = 0; j < radialSegs; j++) {
-        const a = i * stride + j;
-        const b = a + 1;
-        const c = a + stride;
-        const d = c + 1;
-        idx.push(a, c, b, b, c, d);
-      }
-    }
-    const r0 = rs[0];
-    const c0 = pos.length / 3;
-    pos.push(0, r0.cy, r0.z);
-    uv.push(0.5, 0.5);
-    for (let j = 0; j < radialSegs; j++) idx.push(c0, j, j + 1);
-    const rN = rs[nR - 1];
-    const cN = pos.length / 3;
-    pos.push(0, rN.cy, rN.z);
-    uv.push(0.5, 0.5);
-    const base = (nR - 1) * stride;
-    for (let j = 0; j < radialSegs; j++) idx.push(cN, base + j + 1, base + j);
+  function sculptedCross(ring, a) {
+    const k = ring.sq || 1;
+    const c = Math.cos(a);
+    const s = Math.sin(a);
+    let x = Math.sign(c) * Math.pow(Math.abs(c), k) * ring.rx;
+    let y = Math.sign(s) * Math.pow(Math.abs(s), k) * ring.ry;
 
-    const g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-    g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
-    g.setIndex(idx);
-    g.userData.grid = { stride, rows: nR, zs: rs.map((r) => r.z) };
-    smoothNormals(g);
-    return G(g);
+    if (ring.ridge) {
+      const dTop = dAng(a, Math.PI / 2);
+      const g = Math.exp(-(dTop / 0.5) * (dTop / 0.5));
+      y += ring.ridge * g;                       // raised spine ridge
+      const dSide = Math.abs(Math.abs(dTop) - 0.55);
+      const g2 = Math.exp(-(dSide / 0.35) * (dSide / 0.35));
+      x *= 1 - 0.14 * g2;                        // pinch below the ridge
+    }
+    if (ring.keel) {
+      const dBot = dAng(a, -Math.PI / 2);
+      const g = Math.exp(-(dBot / 0.45) * (dBot / 0.45));
+      y -= ring.keel * g;                        // ventral sternum keel
+    }
+    if (ring.rib) {
+      const dL = dAng(a, Math.PI);
+      const dR = dAng(a, 0);
+      const g = Math.exp(-(dL / 0.55) * (dL / 0.55)) + Math.exp(-(dR / 0.55) * (dR / 0.55));
+      x *= 1 + ring.rib * g * 0.5;
+    }
+    if (ring.scap) {
+      const d1 = dAng(a, Math.PI * 0.74);
+      const d2 = dAng(a, Math.PI * 0.26);
+      const g = Math.exp(-(d1 / 0.42) * (d1 / 0.42)) + Math.exp(-(d2 / 0.42) * (d2 / 0.42));
+      const r = 1 + ring.scap * g * 0.5;
+      x *= r;
+      y *= r;
+    }
+    if (ring.vee && s < 0) x *= 1 - ring.vee * Math.pow(-s, 1.3);
+    if (ring.tendon) {
+      const d = Math.abs(dAng(a, Math.PI / 2));
+      const g1 = (d - 1.12) / 0.17;
+      const g2 = (d - 1.72) / 0.19;
+      const r = 1 + ring.tendon * (Math.exp(-g1 * g1) + 0.85 * Math.exp(-g2 * g2));
+      x *= r;
+      y *= r;
+    }
+    if (ring.vault) {
+      const d = dAng(a, -Math.PI / 2) / 0.52;
+      y += ring.vault * Math.exp(-d * d);
+    }
+    if (ring.trough) {
+      const d = dAng(a, Math.PI / 2) / 0.58;
+      y -= ring.trough * Math.exp(-d * d);
+    }
+    return { x, y };
   }
 
-  /** Linear ring subdivision (profile stays identical, vertex density rises). */
-  function subdivideRings(rs, n) {
-    const keys = ['z', 'rx', 'ry', 'cy', 'belly', 'pinch', 'bulge', 'fold', 'flatTop'];
-    const out = [];
-    for (let i = 0; i < rs.length - 1; i++) {
-      for (let k = 0; k < n; k++) {
-        const t = k / n;
-        const ring = {};
-        for (const key of keys) {
-          const a = rs[i][key] || 0;
-          ring[key] = a + ((rs[i + 1][key] || 0) - a) * t;
-        }
-        out.push(ring);
-      }
+  // V5.1 — Catmull-Rom ring interpolation shared by the subdivided lofts and
+  // the surface queries that seat thorns on them (z stays linear/monotone).
+  const RING_KEYS = ['cx', 'cy', 'rx', 'ry', 'ridge', 'keel', 'rib', 'scap', 'sq', 'vee', 'tendon', 'vault', 'trough'];
+  function ringVal(r, k) {
+    if (r[k] !== undefined) return r[k];
+    return k === 'sq' ? 1 : 0;
+  }
+  function ringBetween(rings, i, t) {
+    const n = rings.length;
+    const p1 = rings[i];
+    const p2 = rings[Math.min(n - 1, i + 1)];
+    const out = { z: p1.z + (p2.z - p1.z) * t };
+    const t2 = t * t;
+    const t3 = t2 * t;
+    for (const k of RING_KEYS) {
+      const v1 = ringVal(p1, k);
+      const v2 = ringVal(p2, k);
+      const v0 = i > 0 ? ringVal(rings[i - 1], k) : 2 * v1 - v2;
+      const v3 = i + 2 < n ? ringVal(rings[i + 2], k) : 2 * v2 - v1;
+      out[k] = 0.5 * (2 * v1 + (-v0 + v2) * t + (2 * v0 - 5 * v1 + 4 * v2 - v3) * t2 + (-v0 + 3 * v1 - 3 * v2 + v3) * t3);
     }
-    out.push(rs[rs.length - 1]);
+    out.rx = Math.max(0.01, out.rx);
+    out.ry = Math.max(0.01, out.ry);
+    for (const k of ['ridge', 'keel', 'rib', 'scap', 'vee', 'tendon', 'vault', 'trough']) out[k] = Math.max(0, out[k]);
     return out;
   }
-
-  /** computeVertexNormals + weld of the duplicated UV seam column (no crease). */
-  function smoothNormals(g) {
-    g.computeVertexNormals();
-    const { stride, rows } = g.userData.grid;
-    const n = g.attributes.normal;
-    const v = new THREE.Vector3();
-    for (let i = 0; i < rows; i++) {
-      const a = i * stride;
-      const b = a + stride - 1;
-      v.set(n.getX(a) + n.getX(b), n.getY(a) + n.getY(b), n.getZ(a) + n.getZ(b)).normalize();
-      n.setXYZ(a, v.x, v.y, v.z);
-      n.setXYZ(b, v.x, v.y, v.z);
+  function ringAtZ(rings, z) {
+    const n = rings.length;
+    for (let i = 0; i < n - 1; i++) {
+      const a = rings[i].z;
+      const b = rings[i + 1].z;
+      if ((z - a) * (z - b) <= 0) return ringBetween(rings, i, (z - a) / ((b - a) || 1));
     }
+    return Math.abs(z - rings[0].z) < Math.abs(z - rings[n - 1].z)
+      ? ringBetween(rings, 0, 0)
+      : ringBetween(rings, n - 2, 1);
+  }
+  /**
+   * Point + true 3D outward normal on a (subdivided) loft at (z, angle a).
+   * The normal includes the loft's taper along z (a tapering chest tilts its
+   * normal forward), so raked thorns never dip into the skin.
+   */
+  const _lsA = new THREE.Vector3();
+  const _lsB = new THREE.Vector3();
+  const _lsTa = new THREE.Vector3();
+  const _lsTz = new THREE.Vector3();
+  function loftPoint(rings, z, a, out) {
+    const r = ringAtZ(rings, z);
+    const p = sculptedCross(r, a);
+    return out.set(r.cx + p.x, r.cy + p.y, z);
+  }
+  function loftSurface(rings, z, a, outP, outN) {
+    loftPoint(rings, z, a, outP);
+    _lsTa.subVectors(loftPoint(rings, z, a + 0.01, _lsA), loftPoint(rings, z, a - 0.01, _lsB));
+    _lsTz.subVectors(loftPoint(rings, z + 0.02, a, _lsA), loftPoint(rings, z - 0.02, a, _lsB));
+    outN.crossVectors(_lsTa, _lsTz).normalize();
+    // orient outward: CCW sweep => in-plane outward is (Ta.y, -Ta.x)
+    if (outN.x * _lsTa.y - outN.y * _lsTa.x < 0) outN.negate();
+    return outP;
+  }
+
+  /** V5.1 — average the duplicated u-seam column normals of a grid geometry. */
+  const _seamN = new THREE.Vector3();
+  function weldSeamNormals(geo) {
+    const g = geo.userData.grid;
+    const nrm = geo.attributes.normal;
+    if (!g || !nrm) return geo;
+    for (let r = 0; r < g.rows; r++) {
+      const a = r * g.stride;
+      const b = a + g.stride - 1;
+      _seamN.set(nrm.getX(a) + nrm.getX(b), nrm.getY(a) + nrm.getY(b), nrm.getZ(a) + nrm.getZ(b)).normalize();
+      nrm.setXYZ(a, _seamN.x, _seamN.y, _seamN.z);
+      nrm.setXYZ(b, _seamN.x, _seamN.y, _seamN.z);
+    }
+    nrm.needsUpdate = true;
+    return geo;
   }
 
   /**
-   * Deterministic multi-frequency organic displacement along vertex normals.
-   * tOfRow maps a grid row to 0..1 along the segment; displacement fades to
-   * zero at both ends so neighbouring collars stay seamless.
+   * V6 — surface-metric UVs: `uRep` whole plate tiles wrap the girth (so the
+   * u seam is invisible) and v advances with the LOCAL circumference, keeping
+   * the armor plates isotropic on a 2.3 m chest and on the tail whip alike.
    */
-  function craggyDisplace(g, amp, freq, tOfRow, fade) {
-    const { stride, rows } = g.userData.grid;
-    const pos = g.attributes.position;
-    const nrm = g.attributes.normal;
-    const f = fade || 0.14;
-    const smooth = (x) => { const c = Math.max(0, Math.min(1, x)); return c * c * (3 - 2 * c); };
-    for (let i = 0; i < rows; i++) {
-      const t = tOfRow(i);
-      const taper = smooth(t / f) * smooth((1 - t) / f);
+  const PLATE_TILE = 3.7; // du per 9-plate texture tile (smaller plates read as a bigger animal)
+  function plateRepeat(meanGirth) { return Math.max(1, Math.round(meanGirth / PLATE_TILE)); }
+
+  /**
+   * Lofted sculpted body from a list of rings (V5.1: either +Z or -Z order,
+   * optional Catmull-Rom subdivision `subdiv` rows per span).
+   * geometry.userData.grid = { stride, rows, axial[] } feeds craggyDisplace().
+   */
+  function sculptedLoft(rings, radialSegs, capStart, capEnd, subdiv, uRepeat) {
+    const rs = radialSegs || 24;
+    const sd = Math.max(1, Math.round(subdiv || 1));
+    let src = rings;
+    if (sd > 1) {
+      src = [];
+      for (let i = 0; i < rings.length - 1; i++) {
+        for (let k = 0; k < sd; k++) src.push(ringBetween(rings, i, k / sd));
+      }
+      src.push(ringBetween(rings, rings.length - 2, 1));
+    }
+    const positions = [];
+    const uvs = [];
+    const indices = [];
+    const n = src.length;
+    const axial = [];
+    let acc = 0;
+    let vAcc = 0;
+    const girth = (r) => Math.PI * (r.rx + r.ry);
+    let mean = 0;
+    for (const r of src) mean += girth(r) / n;
+    const uRep = uRepeat || plateRepeat(mean);
+    for (let i = 0; i < n; i++) {
+      const r = src[i];
+      if (i > 0) {
+        const dz = Math.abs(r.z - src[i - 1].z);
+        acc += dz;
+        vAcc += dz * uRep / Math.max(0.6, girth(r));
+      }
+      axial.push(acc);
+      for (let j = 0; j <= rs; j++) {
+        const t = j / rs;
+        const a = t * Math.PI * 2;
+        const p = sculptedCross(r, a);
+        positions.push(r.cx + p.x, r.cy + p.y, r.z);
+        uvs.push(t * uRep, vAcc);
+      }
+    }
+    // V4 winding audit: rings ordered +Z and swept CCW in XY => outward order
+    // is (a, a+1, b) / (b, a+1, b+1). V5.1 audit: rings ordered -Z (all tail
+    // segments) flip that, so their faces used to point INTO the tail.
+    const fwd = src[n - 1].z >= src[0].z;
+    for (let i = 0; i < n - 1; i++) {
+      for (let j = 0; j < rs; j++) {
+        const a = i * (rs + 1) + j;
+        const b = a + rs + 1;
+        if (fwd) indices.push(a, a + 1, b, b, a + 1, b + 1);
+        else indices.push(a, b, a + 1, b, b + 1, a + 1);
+      }
+    }
+    if (capStart) {
+      const r0 = src[0];
+      const ci = positions.length / 3;
+      positions.push(r0.cx, r0.cy, r0.z);
+      uvs.push(0.5, 0);
+      for (let j = 0; j < rs; j++) {
+        if (fwd) indices.push(ci, j + 1, j);
+        else indices.push(ci, j, j + 1);
+      }
+    }
+    if (capEnd) {
+      const rN = src[n - 1];
+      const start = (n - 1) * (rs + 1);
+      const ci = positions.length / 3;
+      positions.push(rN.cx, rN.cy, rN.z);
+      uvs.push(0.5, vAcc);
+      for (let j = 0; j < rs; j++) {
+        if (fwd) indices.push(ci, start + j, start + j + 1);
+        else indices.push(ci, start + j + 1, start + j);
+      }
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+    geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+    geo.setIndex(indices);
+    geo.userData.grid = { stride: rs + 1, rows: n, axial };
+    geo.computeVertexNormals();
+    weldSeamNormals(geo);
+    return geo;
+  }
+
+  // ------------------------------------------------------------------
+  // V5.1 — Deterministic craggy reptilian hide (seam-safe)
+  // ------------------------------------------------------------------
+  function hash3i(x, y, z) {
+    let h = Math.imul(x | 0, 374761393) ^ Math.imul(y | 0, 668265263) ^ Math.imul(z | 0, 1274126177);
+    h = Math.imul(h ^ (h >>> 13), 1274126177);
+    h ^= h >>> 16;
+    return (h >>> 0) / 4294967295;
+  }
+  /** Smooth trilinear 3D value noise in [-1, 1]. */
+  function valueNoise3(x, y, z) {
+    const xi = Math.floor(x);
+    const yi = Math.floor(y);
+    const zi = Math.floor(z);
+    const xf = x - xi;
+    const yf = y - yi;
+    const zf = z - zi;
+    const u = xf * xf * (3 - 2 * xf);
+    const v = yf * yf * (3 - 2 * yf);
+    const w = zf * zf * (3 - 2 * zf);
+    const l = (a, b, t) => a + (b - a) * t;
+    const x00 = l(hash3i(xi, yi, zi), hash3i(xi + 1, yi, zi), u);
+    const x10 = l(hash3i(xi, yi + 1, zi), hash3i(xi + 1, yi + 1, zi), u);
+    const x01 = l(hash3i(xi, yi, zi + 1), hash3i(xi + 1, yi, zi + 1), u);
+    const x11 = l(hash3i(xi, yi + 1, zi + 1), hash3i(xi + 1, yi + 1, zi + 1), u);
+    return l(l(x00, x10, v), l(x01, x11, v), w) * 2 - 1;
+  }
+  /** 3-octave fBm + ridged crags + trigonometric muscle lumps, ~[-1, 1]. */
+  function craggyNoise(x, y, z) {
+    let sum = 0;
+    let amp = 1;
+    let f = 1;
+    let norm = 0;
+    for (let o = 0; o < 3; o++) {
+      sum += amp * valueNoise3(x * f + o * 19.1, y * f + o * 7.3, z * f + o * 11.7);
+      norm += amp;
+      amp *= 0.5;
+      f *= 2.03;
+    }
+    const fbm = (sum / norm) * 1.7;
+    const ridged = 1 - 2 * Math.abs(valueNoise3(x * 2.7 + 31.4, y * 2.7 + 8.2, z * 2.7 + 3.9));
+    const lumps = Math.sin(x * 0.9 + Math.sin(z * 0.7) * 1.3) * Math.sin(y * 1.1 + z * 0.8);
+    return Math.max(-1, Math.min(1, 0.55 * fbm + 0.25 * ridged + 0.20 * lumps));
+  }
+  /**
+   * Seam-safe organic cragginess along outward vertex normals.
+   *  amp  : peak displacement (m)   freq : noise frequency (1/m)
+   *  seamFadeLen : smoothstep fade length (m) from BOTH grid ends — the end
+   *                rings stay exactly where V4 had them, so telescoping
+   *                collars / joints never crack, pinch or gap in any pose.
+   *  fadeStartOffset : extra undisplaced length at the start (neck root skirt)
+   * Belly-facing vertices (ny < -0.6) get 35 % so ventral scutes stay seated.
+   */
+  function craggyDisplace(geo, amp, freq, seamFadeLen = 0.6, fadeStartOffset = 0) {
+    const g = geo.userData.grid;
+    if (!g) return geo;
+    const pos = geo.attributes.position;
+    const nrm = geo.attributes.normal;
+    const ax = g.axial;
+    const a0 = ax[0];
+    const a1 = ax[g.rows - 1];
+    const L = Math.max(1e-3, seamFadeLen);
+    const ss = (x) => { const c = Math.max(0, Math.min(1, x)); return c * c * (3 - 2 * c); };
+    for (let r = 0; r < g.rows; r++) {
+      const taper = ss((ax[r] - a0 - fadeStartOffset) / L) * ss((a1 - ax[r]) / L);
       if (taper <= 0) continue;
-      for (let j = 0; j < stride; j++) {
-        const v = i * stride + j;
-        const x = pos.getX(v), y = pos.getY(v), z = pos.getZ(v);
-        const nx = nrm.getX(v), ny = nrm.getY(v), nz = nrm.getZ(v);
-        const ventral = ny < -0.6 ? 0.35 : 1; // belly stays smoother under the scutes
+      for (let j = 0; j < g.stride; j++) {
+        const v = r * g.stride + j;
+        const x = pos.getX(v);
+        const y = pos.getY(v);
+        const z = pos.getZ(v);
+        const nx = nrm.getX(v);
+        const ny = nrm.getY(v);
+        const nz = nrm.getZ(v);
+        const ventral = ny < -0.6 ? 0.35 : 1;
         const d = amp * taper * ventral * craggyNoise(x * freq + 17.3, y * freq + 5.1, z * freq + 9.7);
         pos.setXYZ(v, x + nx * d, y + ny * d, z + nz * d);
       }
     }
     pos.needsUpdate = true;
-    smoothNormals(g);
-    return g;
-  }
-
-  const craggyLoft = (g, za, zb, amp, freq, fade) =>
-    craggyDisplace(g, amp, freq, (i) => (g.userData.grid.zs[i] - za) / (zb - za), fade);
-  const craggyTube = (g, amp, freq) =>
-    craggyDisplace(g, amp, freq, (i) => i / (g.userData.grid.rows - 1));
-
-  /** Bilinear position + normal at fractional (row, col) of a lofted grid. */
-  function surfAt(g, row, col) {
-    const { stride, rows } = g.userData.grid;
-    const r0 = Math.max(0, Math.min(rows - 2, Math.floor(row)));
-    const fr = Math.max(0, Math.min(1, row - r0));
-    const wrapped = ((col % (stride - 1)) + (stride - 1)) % (stride - 1);
-    const c0 = Math.min(stride - 2, Math.floor(wrapped));
-    const fc = Math.max(0, Math.min(1, wrapped - c0));
-    const P0 = g.attributes.position, N0 = g.attributes.normal;
-    const p = new THREE.Vector3(), n = new THREE.Vector3(), t = new THREE.Vector3();
-    for (let dr = 0; dr < 2; dr++) {
-      for (let dc = 0; dc < 2; dc++) {
-        const w = (dr ? fr : 1 - fr) * (dc ? fc : 1 - fc);
-        const v = (r0 + dr) * stride + c0 + dc;
-        p.addScaledVector(t.fromBufferAttribute(P0, v), w);
-        n.addScaledVector(t.fromBufferAttribute(N0, v), w);
-      }
-    }
-    return { p, n: n.normalize() };
-  }
-
-  /** Surface point of a loft at axial z and ring angle a (0 = +X, PI/2 = top). */
-  function loftSurf(g, z, a) {
-    const { zs, stride } = g.userData.grid;
-    let row = z >= zs[0] ? 0 : zs.length - 1;
-    for (let i = 0; i < zs.length - 1; i++) {
-      if (z <= zs[i] && z >= zs[i + 1]) {
-        row = i + (zs[i] - z) / (zs[i] - zs[i + 1] || 1);
-        break;
-      }
-    }
-    return surfAt(g, row, ((((a % TAU) + TAU) % TAU) / TAU) * (stride - 1));
-  }
-
-  /** Surface point of a tube at station t on the side facing direction dir. */
-  function tubeSurf(g, t, dir) {
-    const { stride, rows } = g.userData.grid;
-    const row = t * (rows - 1);
-    const ri = Math.round(row);
-    const nrm = g.attributes.normal;
-    let best = 0, bestDot = -Infinity;
-    for (let j = 0; j < stride - 1; j++) {
-      const v = ri * stride + j;
-      const d = nrm.getX(v) * dir[0] + nrm.getY(v) * dir[1] + nrm.getZ(v) * dir[2];
-      if (d > bestDot) { bestDot = d; best = j; }
-    }
-    return surfAt(g, row, best);
-  }
-
-  /**
-   * Armor plate hugging a lofted surface: rows/cols are sampled straight from
-   * the displaced grid so the plate can never float or cut through the hide.
-   * v runs front -> rear; `lift` raises the overlapping rear edge.
-   */
-  function hugPlate(g, rowFront, rowRear, colMid, colHalf, lift, su, sv) {
-    const positions = [], uvs = [], indices = [], bottom = [];
-    for (let iv = 0; iv <= sv; iv++) {
-      const v = iv / sv;
-      for (let iu = 0; iu <= su; iu++) {
-        const u = iu / su;
-        const across = 2 * u - 1;
-        const point = (1 - Math.abs(across)) * v * 0.3; // chevron tip trails rearward
-        const row = rowFront + (rowRear - rowFront) * (v + point);
-        const srf = surfAt(g, row, colMid + across * colHalf * (1 - 0.2 * v));
-        const h = 0.06 + lift * (0.25 + 0.75 * v) * Math.cos(across * 1.3);
-        positions.push(srf.p.x + srf.n.x * h, srf.p.y + srf.n.y * h, srf.p.z + srf.n.z * h);
-        bottom.push(srf.p.x - srf.n.x * 0.12, srf.p.y - srf.n.y * 0.12, srf.p.z - srf.n.z * 0.12);
-        uvs.push(u, v);
-      }
-    }
-    for (let iv = 0; iv < sv; iv++) {
-      for (let iu = 0; iu < su; iu++) {
-        const a = iv * (su + 1) + iu;
-        const b = a + su + 1;
-        indices.push(a, b, a + 1, b, b + 1, a + 1);
-      }
-    }
-    return closeShell(positions, uvs, indices, bottom, su, sv);
-  }
-
-  const rowAtZ = (g, z) => {
-    const { zs } = g.userData.grid;
-    for (let i = 0; i < zs.length - 1; i++) {
-      if (z <= zs[i] && z >= zs[i + 1]) return i + (zs[i] - z) / (zs[i] - zs[i + 1] || 1);
-    }
-    return z >= zs[0] ? 0 : zs.length - 1;
-  };
-
-  /** Ventral scute wrapped around the underside of a loft (z decreasing = rearward). */
-  function bellyPlate(g, zFront, zRear, halfAngle, lift) {
-    const perRad = (g.userData.grid.stride - 1) / TAU;
-    return hugPlate(g, rowAtZ(g, zFront), rowAtZ(g, zRear), 1.5 * Math.PI * perRad, halfAngle * perRad,
-      lift, 10, 4);
-  }
-
-  /** Plate on the side of a limb tube facing `dir`, between stations t0..t1. */
-  function limbPlate(g, t0, t1, dir, halfCols, lift) {
-    const { stride, rows } = g.userData.grid;
-    const ri = Math.round(((t0 + t1) / 2) * (rows - 1));
-    const nrm = g.attributes.normal;
-    let best = 0, bestDot = -Infinity;
-    for (let j = 0; j < stride - 1; j++) {
-      const v = ri * stride + j;
-      const d = nrm.getX(v) * dir[0] + nrm.getY(v) * dir[1] + nrm.getZ(v) * dir[2];
-      if (d > bestDot) { bestDot = d; best = j; }
-    }
-    // Negative half-width keeps the winding outward on tubes (rows run with the axis).
-    return hugPlate(g, t0 * (rows - 1), t1 * (rows - 1), best, -halfCols, lift, 8, 5);
-  }
-
-  /** Healed gouge following the hide from (z0, a0) to (z1, a1). */
-  function hugScar(g, z0, a0, z1, a1, radius) {
-    const pts = [];
-    for (let k = 0; k <= 5; k++) {
-      const t = k / 5;
-      const srf = loftSurf(g, z0 + (z1 - z0) * t, a0 + (a1 - a0) * t + Math.sin(t * 9) * 0.04);
-      srf.p.addScaledVector(srf.n, radius * 0.45);
-      pts.push([srf.p.x, srf.p.y, srf.p.z]);
-    }
-    return tubeAlongCurve(pts,
-      (t, ca, sa) => radius * (0.25 + 0.85 * Math.sin(Math.PI * t)) * (1 + 0.35 * Math.cos(2 * Math.atan2(sa, ca))),
-      16, 8, true, true);
-  }
-
-  /** Orient a +Y-domed, +Z-trailing plate onto a surface sample. */
-  function seat(m, srf, sink) {
-    const zAxis = new THREE.Vector3(0, 0, -1).addScaledVector(srf.n, srf.n.z).normalize();
-    const xAxis = new THREE.Vector3().crossVectors(srf.n, zAxis);
-    m.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(xAxis, srf.n, zAxis));
-    m.rotateX(-0.10); // rear edge lifts over the next plate
-    m.position.copy(srf.p).addScaledVector(srf.n, -sink);
-    return m;
-  }
-
-  /** Concatenate small static geometries into one draw call. */
-  function mergeGeos(list) {
-    const pos = [], nrm = [], uv = [], idx = [];
-    let base = 0;
-    for (const g of list) {
-      const p = g.attributes.position;
-      for (let i = 0; i < p.array.length; i++) pos.push(p.array[i]);
-      for (let i = 0; i < p.array.length; i++) nrm.push(g.attributes.normal.array[i]);
-      for (let i = 0; i < p.count * 2; i++) uv.push(g.attributes.uv.array[i]);
-      for (let i = 0; i < g.index.count; i++) idx.push(g.index.getX(i) + base);
-      base += p.count;
-      geometries.delete(g);
-      g.dispose();
-    }
-    const out = new THREE.BufferGeometry();
-    out.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-    out.setAttribute('normal', new THREE.Float32BufferAttribute(nrm, 3));
-    out.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
-    out.setIndex(idx);
-    return G(out);
-  }
-
-  /** Tapered sculpted tube along a CatmullRomCurve3 (horns, claws, muscles, tendons). */
-  function tubeAlongCurve(points, radiusFn, tubularSegs, radialSegs, capStart, capEnd) {
-    const vs = points.map((p) => new THREE.Vector3(p[0], p[1], p[2]));
-    const curve = new THREE.CatmullRomCurve3(vs, false, 'catmullrom', 0.5);
-    const frames = curve.computeFrenetFrames(tubularSegs, false);
-    const pos = [];
-    const uv = [];
-    const idx = [];
-    for (let i = 0; i <= tubularSegs; i++) {
-      const t = i / tubularSegs;
-      const p = curve.getPoint(t);
-      const N = frames.normals[i];
-      const B = frames.binormals[i];
-      for (let j = 0; j <= radialSegs; j++) {
-        const a = (j / radialSegs) * TAU;
-        const ca = Math.cos(a);
-        const sa = Math.sin(a);
-        const r = Math.max(0.001, radiusFn(t, ca, sa));
-        pos.push(
-          p.x + (N.x * ca + B.x * sa) * r,
-          p.y + (N.y * ca + B.y * sa) * r,
-          p.z + (N.z * ca + B.z * sa) * r,
-        );
-        uv.push((j / radialSegs) * 2, t * 4);
-      }
-    }
-    const stride = radialSegs + 1;
-    for (let i = 0; i < tubularSegs; i++) {
-      for (let j = 0; j < radialSegs; j++) {
-        const a = i * stride + j;
-        const b = a + 1;
-        const c = a + stride;
-        const d = c + 1;
-        idx.push(a, b, c, b, d, c); // outward-facing radial winding
-      }
-    }
-    if (capStart !== false) {
-      const cA = pos.length / 3;
-      const pA = curve.getPoint(0);
-      pos.push(pA.x, pA.y, pA.z);
-      uv.push(0.5, 0.5);
-      for (let j = 0; j < radialSegs; j++) idx.push(cA, j + 1, j);
-    }
-    if (capEnd !== false) {
-      const cB = pos.length / 3;
-      const pB = curve.getPoint(1);
-      pos.push(pB.x, pB.y, pB.z);
-      uv.push(0.5, 0.5);
-      const base = tubularSegs * stride;
-      for (let j = 0; j < radialSegs; j++) idx.push(cB, base + j, base + j + 1);
-    }
-    const g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-    g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
-    g.setIndex(idx);
-    g.userData.grid = { stride, rows: tubularSegs + 1 };
-    smoothNormals(g);
-    return G(g);
-  }
-
-  /** Straight tapered limb/muscle segment between two points (bulge aware). */
-  function limbBetween(a, b, r0, r1, bulgeAt, bulgeAmt, mat, segs, radial) {
-    const mid = [
-      (a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2,
-    ];
-    const pts = bulgeAt
-      ? [a, [a[0] + (mid[0] - a[0]) * bulgeAt, a[1] + (mid[1] - a[1]) * bulgeAt, a[2] + (mid[2] - a[2]) * bulgeAt], b]
-      : [a, b];
-    const geo = tubeAlongCurve(pts, (t) => {
-      const base = r0 + (r1 - r0) * t;
-      const bump = bulgeAt ? Math.exp(-Math.pow((t - bulgeAt) / 0.28, 2)) * bulgeAmt : 0;
-      return base + bump;
-    }, segs || 10, radial || 10, true, true);
-    return new THREE.Mesh(geo, mat);
-  }
-
-  /** Curved overlapping chevron armor scute: closed shell (top, underside, rim). */
-  function scuteGeometry(w, h, len, segsU, segsV) {
-    const su = segsU || 8;
-    const sv = segsV || 5;
-    const positions = [];
-    const uvs = [];
-    const indices = [];
-    for (let iv = 0; iv <= sv; iv++) {
-      const v = iv / sv;
-      for (let iu = 0; iu <= su; iu++) {
-        const u = iu / su;
-        const across = (2 * u - 1);
-        const dome = h * Math.cos(across * 1.15) * (1 - 0.35 * v);
-        const chevron = h * 0.7 * (1 - Math.abs(across)) * v; // V pointing backward
-        positions.push(across * w * 0.5 * (1 - 0.22 * v), dome, v * len + chevron);
-        uvs.push(u, v);
-      }
-    }
-    for (let iv = 0; iv < sv; iv++) {
-      for (let iu = 0; iu < su; iu++) {
-        const a = iv * (su + 1) + iu;
-        const b = a + su + 1;
-        indices.push(a, b, a + 1, b, b + 1, a + 1);
-      }
-    }
-    const thick = Math.max(0.07, h * 0.28);
-    const top = (su + 1) * (sv + 1);
-    const bottom = [];
-    for (let i = 0; i < top; i++) bottom.push(positions[i * 3], positions[i * 3 + 1] - thick, positions[i * 3 + 2]);
-    return closeShell(positions, uvs, indices, bottom, su, sv);
-  }
-
-  /** Add underside + hard-edged rim to a (su x sv) top sheet. */
-  function closeShell(positions, uvs, indices, bottom, su, sv) {
-    const top = (su + 1) * (sv + 1);
-    const topIdx = indices.length;
-    for (let i = 0; i < top; i++) {
-      positions.push(bottom[i * 3], bottom[i * 3 + 1], bottom[i * 3 + 2]);
-      uvs.push(uvs[i * 2], uvs[i * 2 + 1]);
-    }
-    for (let i = 0; i < topIdx; i += 3) {
-      indices.push(indices[i] + top, indices[i + 2] + top, indices[i + 1] + top);
-    }
-    // Rim with its own vertices (hard bevel edge), walked around the perimeter.
-    const loop = [];
-    for (let iu = 0; iu < su; iu++) loop.push(iu);
-    for (let iv = 0; iv < sv; iv++) loop.push(iv * (su + 1) + su);
-    for (let iu = su; iu > 0; iu--) loop.push(sv * (su + 1) + iu);
-    for (let iv = sv; iv > 0; iv--) loop.push(iv * (su + 1));
-    const rim = positions.length / 3;
-    for (const v of loop) {
-      for (const o of [v, v + top]) {
-        positions.push(positions[o * 3], positions[o * 3 + 1], positions[o * 3 + 2]);
-        uvs.push(uvs[o * 2], uvs[o * 2 + 1]);
-      }
-    }
-    for (let i = 0; i < loop.length; i++) {
-      const p0 = rim + i * 2;
-      const p1 = rim + ((i + 1) % loop.length) * 2;
-      indices.push(p0, p1, p0 + 1, p1, p1 + 1, p0 + 1);
-    }
-    const g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
-    g.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
-    g.setIndex(indices);
-    g.computeVertexNormals();
-    return G(g);
-  }
-
-  /** Backward-swept curved serrated obsidian crest blade (sculpted tube). */
-  function crestBlade(h, w, sweep) {
-    return tubeAlongCurve(
-      [[0, 0, 0], [0, h * 0.42, -sweep * 0.25], [0, h * 0.82, -sweep * 0.72], [0, h, -sweep]],
-      (t, ca, sa) => w * (1 - t * 0.86) * (1 + 0.18 * Math.cos(2 * Math.atan2(sa, ca))) + 0.015,
-      10, 8, true, true,
-    );
-  }
-
-  /* ------------------------------------------------------------------ *
-   * V3 AREA 1 — COLOSSAL APEX TORSO
-   * Non-elliptical sculptedLoft: broad ribcage, deep sternum keel, pinched
-   * dorsal ridge, blended scapulae. NO CylinderGeometry pipes, NO
-   * BoxGeometry plates, NO SphereGeometry shoulder balls.
-   * ------------------------------------------------------------------ */
-
-  const TORSO_RINGS = [
-    { z: 23.75, rx: 7.6, ry: 6.2, cy: 22.4, belly: 0.04, pinch: 0.20, bulge: 0.16, flatTop: 0.10 },
-    { z: 21.50, rx: 10.2, ry: 7.4, cy: 22.0, belly: 0.07, pinch: 0.22, bulge: 0.24, flatTop: 0.12 },
-    { z: 19.00, rx: 12.4, ry: 7.8, cy: 21.6, belly: 0.10, pinch: 0.23, bulge: 0.28, flatTop: 0.14, fold: -0.012 },
-    { z: 16.00, rx: 13.6, ry: 8.0, cy: 21.2, belly: 0.12, pinch: 0.24, bulge: 0.22, flatTop: 0.16 },
-    { z: 14.25, rx: 13.8, ry: 8.1, cy: 21.1, belly: 0.13, pinch: 0.24, bulge: 0.18, flatTop: 0.16 },
-    { z: 12.50, rx: 13.8, ry: 8.2, cy: 21.0, belly: 0.14, pinch: 0.24, bulge: 0.14, flatTop: 0.16, fold: -0.015 },
-    { z: 10.25, rx: 13.6, ry: 8.3, cy: 21.0, belly: 0.15, pinch: 0.23, bulge: 0.10, flatTop: 0.16 },
-    { z: 8.00, rx: 13.3, ry: 8.4, cy: 20.9, belly: 0.15, pinch: 0.23, bulge: 0.08, flatTop: 0.16 },
-    { z: 6.00, rx: 12.8, ry: 8.2, cy: 20.8, belly: 0.15, pinch: 0.23, bulge: 0.06, flatTop: 0.15 },
-    { z: 4.00, rx: 12.1, ry: 8.0, cy: 20.7, belly: 0.14, pinch: 0.22, bulge: 0.05, flatTop: 0.14, fold: -0.018 },
-    { z: 2.00, rx: 11.3, ry: 7.7, cy: 20.6, belly: 0.13, pinch: 0.22, bulge: 0.03, flatTop: 0.13 },
-    { z: 0.00, rx: 10.4, ry: 7.4, cy: 20.5, belly: 0.12, pinch: 0.21, bulge: 0.02, flatTop: 0.12 },
-    { z: -1.75, rx: 9.5, ry: 6.9, cy: 20.3, belly: 0.11, pinch: 0.20, bulge: 0.00, flatTop: 0.10 },
-    { z: -3.50, rx: 8.6, ry: 6.4, cy: 20.2, belly: 0.10, pinch: 0.20, bulge: 0.00, flatTop: 0.10, fold: -0.012 },
-    { z: -6.20, rx: 7.1, ry: 5.6, cy: 20.0, belly: 0.08, pinch: 0.18, bulge: 0.00, flatTop: 0.08 },
-    { z: -8.75, rx: 6.2, ry: 5.2, cy: 19.8, belly: 0.05, pinch: 0.16, bulge: 0.00, flatTop: 0.06 },
-  ];
-
-  function torsoProfile(z) {
-    const st = TORSO_RINGS;
-    if (z >= st[0].z) return st[0];
-    if (z <= st[st.length - 1].z) return st[st.length - 1];
-    for (let i = 0; i < st.length - 1; i++) {
-      if (z <= st[i].z && z >= st[i + 1].z) {
-        const t = (st[i].z - z) / (st[i].z - st[i + 1].z);
-        const L = (k) => (st[i][k] || 0) + ((st[i + 1][k] || 0) - (st[i][k] || 0)) * t;
-        return { z, rx: L('rx'), ry: L('ry'), cy: L('cy'), belly: L('belly'), pinch: L('pinch'), bulge: L('bulge'), flatTop: L('flatTop') };
-      }
-    }
-    return st[st.length - 1];
-  }
-  const torsoBottomY = (z) => {
-    const p = torsoProfile(z);
-    return p.cy - p.ry * (1 + p.belly);
-  };
-  const torsoTopY = (z) => {
-    const p = torsoProfile(z);
-    return p.cy + p.ry * (1 - p.pinch * 0.5) * (1 - (p.flatTop || 0));
-  };
-
-  const torsoGeo = craggyLoft(sculptedLoft(TORSO_RINGS, 64, 7, 3), -8.75, 23.75, 0.75, 0.30, 0.10);
-  const torsoMesh = mesh(torsoGeo, scaleMatPrimary, 'torso');
-  torsoGroup.add(torsoMesh);
-
-  // Sleek sternum keel flowing into the neck: smooth spline, no hanging lobe.
-  {
-    // [rx, ry, z] and keel underside height along the same spline stations.
-    const stations = [[0.50, 0.79, 20.4], [1.10, 1.76, 17.5], [1.30, 2.11, 13.0], [1.00, 1.67, 8.5], [0.45, 0.79, 5.0]];
-    const underside = [12.5, 10.0, 8.75, 9.65, 10.8];
-    const spline = (pts) => new THREE.CatmullRomCurve3(
-      pts.map((p) => new THREE.Vector3(p[0], p[1], p[2])), false, 'catmullrom', 0.5,
-    );
-    const size = spline(stations);
-    const low = spline(underside.map((y, i) => [0, y, stations[i][2]]));
-    const rings = [];
-    for (let i = 0; i <= 16; i++) {
-      const r = size.getPoint(i / 16);
-      rings.push({ z: r.z, rx: r.x, ry: r.y, cy: low.getPoint(i / 16).y + r.y });
-    }
-    torsoGroup.add(mesh(sculptedLoft(rings, 30, 4), scaleMatSecondary, 'chestKeel'));
-  }
-
-  // 4 overlapping swept armored scapular shoulder pauldrons PER shoulder,
-  // seated on the displaced hide (children of the breathing torso mesh).
-  const pauldronGeo = scuteGeometry(5.2, 1.15, 3.6, 10, 6);
-  const pauldrons = [];
-  for (const side of [-1, 1]) {
-    const tag = tagSide(side);
-    for (let k = 0; k < 4; k++) {
-      const z = 19.5 - k * 2.3;
-      const surf = loftSurf(torsoGeo, z, side > 0 ? 0.68 : Math.PI - 0.68);
-      const sc = mesh(pauldronGeo, plateMat, `scapularPauldron_${tag}_${k}`, null, null,
-        [1 - k * 0.10, 1 - k * 0.08, 1 - k * 0.07]);
-      seat(sc, surf, 0.10);
-      torsoMesh.add(sc);
-      pauldrons.push(sc);
-    }
-  }
-
-  // Sculpted pectoral muscle bands bridging chest keel to wing shoulders.
-  for (const side of [-1, 1]) {
-    const tag = tagSide(side);
-    for (let b = 0; b < 2; b++) {
-      const band = new THREE.Mesh(tubeAlongCurve(
-        [[side * (1.5 + b * 0.8), 12.2 + b * 1.4, 17.0],
-          [side * (5.0 + b * 0.9), 14.2 + b * 1.6, 15.5],
-          [side * 8.8, 21.2 + b * 1.4, 13.2],
-          [side * 9.5, 27.0, 11.0]],
-        (t) => (0.95 - b * 0.15) * (1 - 0.35 * t) + 0.55 * Math.sin(Math.PI * t),
-        16, 12, true, true,
-      ), scaleMatPrimary);
-      band.name = `pectoralBand_${tag}_${b}`;
-      torsoGroup.add(band);
-    }
-  }
-
-  // 6 curved lateral ribcage muscle ridges per side.
-  for (const side of [-1, 1]) {
-    const tag = tagSide(side);
-    for (let k = 0; k < 6; k++) {
-      const z = 15.5 - k * 3.4;
-      const p = torsoProfile(z);
-      const ridge = new THREE.Mesh(tubeAlongCurve(
-        [[side * (p.rx * 0.55), p.cy - p.ry * (0.85 + p.belly), z + 0.6],
-          [side * (p.rx * 1.03), p.cy - p.ry * 0.10, z],
-          [side * (p.rx * 0.88), p.cy + p.ry * 0.68, z - 1.1]],
-        (t) => (0.42 + k * 0.02) * (0.6 + 0.65 * Math.sin(Math.PI * t)),
-        14, 10, true, true,
-      ), scaleMatPrimary);
-      ridge.name = `ribRidge_${tag}_${k}`;
-      torsoGroup.add(ridge);
-    }
-  }
-
-  // 32 overlapping curved chevron ventral iron-charcoal scutes, wrapped on the belly.
-  for (let i = 0; i < 32; i++) {
-    const z = 22.6 - i * 0.96;
-    torsoMesh.add(mesh(bellyPlate(torsoGeo, z, z - 1.25, 0.72, 0.42), scaleMatSecondary, `bellyScute_${i}`));
-  }
-
-  // Ancient battle scars on the flanks + Valyrian claw-rakes (follow the hide).
-  for (const side of [-1, 1]) {
-    const tag = tagSide(side);
-    const fa = (a) => (side > 0 ? a : Math.PI - a);
-    torsoMesh.add(mesh(hugScar(torsoGeo, 10.5, fa(0.42), 5.0, fa(-0.12), 0.30), scarMat, `torsoScarA_${tag}`));
-    torsoMesh.add(mesh(hugScar(torsoGeo, -0.2, fa(0.50), -5.2, fa(0.10), 0.24), scarMat, `torsoScarB_${tag}`));
-    for (let r = 0; r < 3; r++) {
-      const z0 = 18.5 - r * 2.4;
-      torsoMesh.add(mesh(hugScar(torsoGeo, z0, fa(0.55), z0 - 2.8, fa(-0.28), 0.17), scarMat,
-        `valyrianScar_${tag}_${r}`));
-    }
-  }
-
-  /* ------------------------------------------------------------------ *
-   * Debug scale box [205 x 34 x 125], bottom at y = 0
-   * ------------------------------------------------------------------ */
-
-  if (opts.debugBounds) {
-    const bbox = new THREE.Box3(
-      new THREE.Vector3(-SPEC.WINGSPAN_M / 2, 0, -SPEC.LENGTH_M / 2),
-      new THREE.Vector3(SPEC.WINGSPAN_M / 2, SPEC.HEIGHT_M, SPEC.LENGTH_M / 2),
-    );
-    const helper = new THREE.Box3Helper(bbox, 0xff5533);
-    helper.name = 'debugBounds';
-    helper.material.transparent = true;
-    helper.material.opacity = 0.32;
-    helper.material.depthWrite = false;
-    helper.userData.noShadow = true;
-    group.add(helper);
-  }
-
-  /* ------------------------------------------------------------------ *
-   * V3 AREA 4 — COLOSSAL DIGITIGRADE HIND LEGS
-   * Sculpted haunches, calf + Achilles tendon ridge, overlapping armored
-   * thigh/shin plates, articulated 3-joint toes, curved iron-black sickle
-   * talons resting cleanly on y = 0.00. NO front limbs.
-   * ------------------------------------------------------------------ */
-
-  function buildLeg(side, pivot) {
-    const tag = tagSide(side);
-
-    // Massive sculpted haunch / thigh with muscular bulge.
-    const kneePos = [side * 0.6, -7.0, 4.0];
-    const thigh = limbBetween([0, 0.4, 0.1], kneePos, 3.5, 2.25, 0.34, 0.95, scaleMatPrimary, 26, 26);
-    craggyTube(thigh.geometry, 0.42, 0.75);
-    thigh.name = `thigh_${tag}`;
-    pivot.add(thigh);
-
-    // Overlapping armored thigh plates hugging the muscle.
-    pivot.add(mesh(limbPlate(thigh.geometry, 0.18, 0.55, [side, 0.45, 0.6], 5, 0.42),
-      scaleMatSecondary, `thighPlateA_${tag}`));
-    pivot.add(mesh(limbPlate(thigh.geometry, 0.46, 0.80, [side, 0.35, 0.55], 5, 0.36),
-      scaleMatSecondary, `thighPlateB_${tag}`));
-
-    const kneePivot = new THREE.Group();
-    kneePivot.name = `kneePivot_${tag}`;
-    kneePivot.position.set(kneePos[0], kneePos[1], kneePos[2]);
-    pivot.add(kneePivot);
-
-    // Calf: sculpted shin with flexor bulge + Achilles tendon ridge behind.
-    const anklePos = [-side * 0.4, -6.4, -6.0];
-    const shin = limbBetween([0, 0, 0], anklePos, 2.05, 1.3, 0.40, 0.65, scaleMatPrimary, 24, 22);
-    craggyTube(shin.geometry, 0.28, 0.95);
-    shin.name = `shin_${tag}`;
-    kneePivot.add(shin);
-    const achilles = new THREE.Mesh(tubeAlongCurve(
-      [[0, -0.5, -1.4], [-side * 0.15, -3.1, -3.2], [anklePos[0], anklePos[1] + 0.25, anklePos[2] - 0.7]],
-      (t) => 0.42 * (1 - 0.55 * t) + 0.14,
-      10, 8, true, true,
-    ), scaleMatPrimary);
-    achilles.name = `achilles_${tag}`;
-    kneePivot.add(achilles);
-
-    // Gnarled armored reverse-knee plate.
-    kneePivot.add(mesh(limbPlate(shin.geometry, 0.0, 0.20, [0, 0.4, 1], 5, 0.50), plateMat, `kneePlate_${tag}`));
-
-    // Overlapping armored shin plates + heel spur.
-    kneePivot.add(mesh(limbPlate(shin.geometry, 0.16, 0.50, [side * 0.3, 0, 1], 4, 0.32),
-      scaleMatSecondary, `shinPlateA_${tag}`));
-    kneePivot.add(mesh(limbPlate(shin.geometry, 0.44, 0.78, [side * 0.3, 0, 1], 4, 0.26),
-      scaleMatSecondary, `shinPlateB_${tag}`));
-    kneePivot.add(new THREE.Mesh(tubeAlongCurve(
-      [anklePos, [anklePos[0], anklePos[1] + 0.7, anklePos[2] - 0.9],
-        [anklePos[0], anklePos[1] + 1.3, anklePos[2] - 1.8]],
-      (t) => 0.55 * (1 - t) + 0.06, 8, 7, true, true,
-    ), obsidianMat));
-
-    const anklePivot = new THREE.Group();
-    anklePivot.name = `anklePivot_${tag}`;
-    anklePivot.position.set(anklePos[0], anklePos[1], anklePos[2]);
-    kneePivot.add(anklePivot);
-
-    // Metatarsus: ankle -> foot base.
-    const footPos = [0, -3.4, 2.9];
-    const meta = limbBetween([0, 0, 0], footPos, 1.25, 0.95, null, 0, scaleMatPrimary, 10, 10);
-    meta.name = `metatarsal_${tag}`;
-    anklePivot.add(meta);
-    // Sculpted plantar foot-pad cushion.
-    anklePivot.add(mesh(sculptedLoft([
-      { z: 0.8, rx: 0.95, ry: 0.32, cy: 0 },
-      { z: 0.0, rx: 1.45, ry: 0.42, cy: -0.06 },
-      { z: -0.8, rx: 0.90, ry: 0.30, cy: 0 },
-    ], 14, 2), scaleMatSecondary, `footPad_${tag}`,
-      [footPos[0], footPos[1] - 0.30, footPos[2]]));
-
-    // Three forward 3-joint toes + massive curved iron-black sickle talons.
-    const knuckles = [
-      [side * 2.2, -4.1, 5.9],
-      [0, -4.1, 6.4],
-      [-side * 2.2, -4.1, 5.9],
-    ];
-    knuckles.forEach((k, ti) => {
-      const j1 = [
-        footPos[0] + (k[0] - footPos[0]) * 0.55,
-        footPos[1] + (k[1] - footPos[1]) * 0.55 - 0.12,
-        footPos[2] + (k[2] - footPos[2]) * 0.55,
-      ];
-      const j2 = [
-        footPos[0] + (k[0] - footPos[0]) * 0.85,
-        footPos[1] + (k[1] - footPos[1]) * 0.85 - 0.18,
-        footPos[2] + (k[2] - footPos[2]) * 0.85,
-      ];
-      const s1 = limbBetween(footPos, j1, 0.72, 0.58, null, 0, scaleMatPrimary, 7, 9);
-      s1.name = `toe${ti}a_${tag}`;
-      anklePivot.add(s1);
-      const s2 = limbBetween(j1, j2, 0.58, 0.42, null, 0, scaleMatPrimary, 7, 8);
-      s2.name = `toe${ti}b_${tag}`;
-      anklePivot.add(s2);
-      const s3 = limbBetween(j2, k, 0.42, 0.30, null, 0, scaleMatPrimary, 6, 8);
-      s3.name = `toe${ti}c_${tag}`;
-      anklePivot.add(s3);
-
-      // Heavy curved sickle talon (tip rests at ground level after snap).
-      const tipX = k[0] + side * 0.2 * (ti === 0 ? 1 : ti === 2 ? -1 : 0);
-      const tip = [tipX, k[1] - 0.62, k[2] + 1.7];
-      const claw = new THREE.Mesh(tubeAlongCurve(
-        [j2,
-          [j2[0] + (tip[0] - j2[0]) * 0.5, j2[1] - 0.18, j2[2] + (tip[2] - j2[2]) * 0.5],
-          [tip[0], tip[1] + 0.12, tip[2] - 0.12],
-          tip],
-        (t) => 0.38 * (1 - t) + 0.04, 10, 8, true, true,
-      ), obsidianMat);
-      claw.name = `talon_${tag}_${ti}`;
-      anklePivot.add(claw);
-      // Keratin claw-sheath collar at the talon root.
-      const sheath = new THREE.Mesh(tubeAlongCurve(
-        [j2,
-          [j2[0] + (tip[0] - j2[0]) * 0.14, j2[1] - 0.05, j2[2] + (tip[2] - j2[2]) * 0.14],
-          [j2[0] + (tip[0] - j2[0]) * 0.26, j2[1] - 0.10, j2[2] + (tip[2] - j2[2]) * 0.26]],
-        (t) => 0.45 * (1 - 0.22 * t) + 0.04, 5, 9, true, true,
-      ), plateMat);
-      sheath.name = `talonSheath_${tag}_${ti}`;
-      anklePivot.add(sheath);
-      // Sculpted foot-pad cushion beneath each toe knuckle.
-      anklePivot.add(mesh(sculptedLoft([
-        { z: 0.55, rx: 0.30, ry: 0.14, cy: 0 },
-        { z: 0.0, rx: 0.48, ry: 0.20, cy: -0.03 },
-        { z: -0.55, rx: 0.28, ry: 0.13, cy: 0 },
-      ], 10, 2), scaleMatSecondary, `toePad_${tag}_${ti}`,
-        [k[0], k[1] - 0.22, k[2]]));
-    });
-
-    // Rear dewclaw (3-joint theropod hallux).
-    const dewK = [0, -3.7, -0.4];
-    const dewToe = limbBetween(footPos, dewK, 0.55, 0.35, null, 0, scaleMatPrimary, 7, 8);
-    dewToe.name = `dewToe_${tag}`;
-    anklePivot.add(dewToe);
-    const dewClaw = new THREE.Mesh(tubeAlongCurve(
-      [dewK, [dewK[0], dewK[1] - 0.32, dewK[2] - 0.3], [dewK[0], dewK[1] - 0.7, dewK[2] - 0.65]],
-      (t) => 0.3 * (1 - t) + 0.035, 8, 7, true, true,
-    ), obsidianMat);
-    dewClaw.name = `dewClaw_${tag}`;
-    anklePivot.add(dewClaw);
-    anklePivot.add(mesh(tubeAlongCurve(
-      [dewK, [dewK[0], dewK[1] - 0.09, dewK[2] - 0.09], [dewK[0], dewK[1] - 0.18, dewK[2] - 0.17]],
-      (t) => 0.38 * (1 - 0.22 * t), 4, 9, true, true,
-    ), plateMat, `dewClawSheath_${tag}`));
-
-    return {
-      kneePivot, anklePivot,
-      thighGeo: thigh.geometry, shinGeo: shin.geometry, metaGeo: meta.geometry,
-    };
-  }
-
-  const leftLeg = buildLeg(-1, leftLegPivot);
-  const rightLeg = buildLeg(1, rightLegPivot);
-
-  // Snap both legs so the sickle talon bottoms rest EXACTLY on y = 0.00.
-  group.updateMatrixWorld(true);
-  const footBox = new THREE.Box3();
-  for (const pivot of [leftLegPivot, rightLegPivot]) {
-    footBox.setFromObject(pivot);
-    if (Number.isFinite(footBox.min.y)) pivot.position.y -= footBox.min.y;
-  }
-  group.updateMatrixWorld(true);
-
-  /* ------------------------------------------------------------------ *
-   * V3 AREA 1 (cont.) — Sculpted collared neck & tail segments, lateral
-   * tendon cords, Valyrian battle scars, and CONTINUOUS dense serrated
-   * obsidian dorsal crest (60+ curved blades + dark smoky webbing).
-   * ------------------------------------------------------------------ */
-
-  /** Smooth backward-overlapping collar loft for tail (extends along -Z).
-   *  Subtle 1.03x blend + linear taper — ZERO hard bulging accordion rings. */
-  function tailSegmentLoft(len, r0, r1) {
-    const at = (t) => r0 + (r1 - r0) * t;
-    return sculptedLoft([
-      { z: 0.45, rx: r0 * 1.03, ry: r0 * 1.03, cy: 0, fold: 0.004 },
-      { z: 0.0, rx: r0, ry: r0, cy: 0 },
-      { z: -len * 0.22, rx: at(0.22), ry: at(0.22), cy: 0 },
-      { z: -len * 0.45, rx: at(0.45), ry: at(0.45), cy: 0 },
-      { z: -len * 0.68, rx: at(0.68), ry: at(0.68), cy: 0 },
-      { z: -len * 0.88, rx: at(0.88), ry: at(0.88), cy: 0 },
-      { z: -len, rx: r1, ry: r1, cy: 0, fold: -0.003 },
-    ], r0 > 2 ? 34 : 24, 5, r0 > 2 ? 3 : 2);
-  }
-
-  /** Smooth backward-overlapping collar loft for neck (extends along +Z,
-   *  collar at z: -0.45 with a subtle 1.03x smooth blend so the neck reads
-   *  as ONE colossal continuous muscular pillar). */
-  function neckSegmentLoft(len, r0, r1) {
-    const at = (t) => r0 + (r1 - r0) * t;
-    return sculptedLoft([
-      { z: -0.45, rx: r0 * 1.03, ry: r0 * 1.03, cy: 0, fold: 0.004 },
-      { z: 0.0, rx: r0, ry: r0, cy: 0 },
-      { z: len * 0.22, rx: at(0.22), ry: at(0.22), cy: 0 },
-      { z: len * 0.45, rx: at(0.45), ry: at(0.45), cy: 0 },
-      { z: len * 0.68, rx: at(0.68), ry: at(0.68), cy: 0 },
-      { z: len * 0.88, rx: at(0.88), ry: at(0.88), cy: 0 },
-      { z: len, rx: r1, ry: r1, cy: 0, fold: -0.003 },
-    ], 36, 5, 3);
-  }
-
-  /** Serrated dark smoky webbing ribbon between consecutive crest blades. */
-  function crestWebbing(parent, name, bases, heights, sweep) {
-    const n = bases.length;
-    if (n < 2) return;
-    const pos = [];
-    const uv = [];
-    const idx = [];
-    for (let i = 0; i < n; i++) {
-      const b = bases[i];
-      const h = heights[i];
-      // 3 rows: base, mid-web (scalloped), blade join (below blade tip).
-      pos.push(b[0], b[1], b[2]); uv.push(i / (n - 1), 0);
-      pos.push(b[0], b[1] + h * 0.42, b[2] - sweep * 0.22); uv.push(i / (n - 1), 0.55);
-      pos.push(b[0], b[1] + h * 0.72, b[2] - sweep * 0.55); uv.push(i / (n - 1), 1);
-    }
-    for (let i = 0; i < n - 1; i++) {
-      for (let r = 0; r < 2; r++) {
-        const a = i * 3 + r;
-        const b = a + 3;
-        idx.push(a, b, a + 1, a + 1, b, b + 1);
-      }
-    }
-    const g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-    g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
-    g.setIndex(idx);
-    g.computeVertexNormals();
-    parent.add(mesh(G(g), crestWebMat, name, null, null, null, true));
-  }
-
-  /** Add a run of dense backward-swept obsidian crest blades + smoky webbing. */
-  function addCrestRun(parent, name, bases, heights, widths, sweep) {
-    for (let i = 0; i < bases.length; i++) {
-      const b = bases[i];
-      parent.add(mesh(
-        crestBlade(heights[i], widths[i], sweep), obsidianMat,
-        `${name}_blade_${i}`, b, [0, 0, 0],
-      ));
-    }
-    crestWebbing(parent, `${name}_web`, bases, heights, sweep);
-  }
-
-  // -- Tail: 10 chained sculpted segments (~53.75 m) + heavy spiked club --
-  const TAIL_SEG_COUNT = 10;
-  const TAIL_SEG_LEN = SPEC.TAIL_M / TAIL_SEG_COUNT; // 5.375 m
-  const tailSegments = [];
-  const tailBaseRotX = [];
-  const tailRadii = [];
-  const tailGeos = [];
-  for (let i = 0; i <= TAIL_SEG_COUNT; i++) {
-    const t = i / TAIL_SEG_COUNT;
-    tailRadii.push(0.22 + 4.78 * Math.pow(1 - t, 1.22));
-  }
-
-  let tailParent = tailRoot;
-  for (let i = 0; i < TAIL_SEG_COUNT; i++) {
-    const seg = new THREE.Group();
-    seg.name = `tailSegment_${i}`;
-    if (i > 0) seg.position.z = -TAIL_SEG_LEN;
-    tailParent.add(seg);
-    tailParent = seg;
-    tailSegments.push(seg);
-
-    const r0 = tailRadii[i];
-    const r1 = tailRadii[i + 1];
-    const droop = 0.015 - i * 0.0015;
-    seg.rotation.x = droop;
-    tailBaseRotX.push(droop);
-
-    const skin = craggyLoft(tailSegmentLoft(TAIL_SEG_LEN, r0, r1),
-      0, -TAIL_SEG_LEN, r0 * 0.10, 2.2 / (r0 + 0.8));
-    tailGeos.push(skin);
-    seg.add(mesh(skin, scaleMatPrimary, `tailSkin_${i}`));
-
-    // Dense serrated dorsal crest blades + smoky webbing (4 per segment).
-    const cb = [];
-    const ch = [];
-    const cw = [];
-    for (let k = 0; k < 4; k++) {
-      const z = -TAIL_SEG_LEN * (0.12 + k * 0.24);
-      const t = (i + (0.12 + k * 0.24)) / TAIL_SEG_COUNT;
-      const rr = tailRadii[0] * Math.pow(1 - t, 1.22);
-      cb.push([0, rr * 0.85, z]);
-      ch.push(Math.max(0.55, 2.2 * Math.pow(1 - t, 0.9)));
-      cw.push(Math.max(0.10, 0.42 * (1 - t * 0.8)));
-    }
-    addCrestRun(seg, `tailCrest_${i}`, cb, ch, cw, Math.max(0.45, r0 * 0.42));
-
-    // Heavy lateral stone-shattering tail spikes.
-    if (i < 8) {
-      for (const side of [-1, 1]) {
-        const h = Math.max(0.7, r0 * 1.2);
-        const sp = new THREE.Mesh(tubeAlongCurve(
-          [[side * r0 * 0.8, r0 * 0.05, -TAIL_SEG_LEN * 0.5],
-            [side * (r0 * 0.8 + h * 0.45), r0 * 0.15, -TAIL_SEG_LEN * 0.62],
-            [side * (r0 * 0.8 + h * 0.85), r0 * 0.35, -TAIL_SEG_LEN * 0.78]],
-          (t) => Math.max(0.04, r0 * 0.3 * (1 - t)), 8, 7, true, true,
-        ), obsidianMat);
-        sp.name = `tailLateralSpike_${tagSide(side)}_${i}`;
-        seg.add(sp);
-      }
-    }
-
-    // Ventral scutes on the heavy base segments, wrapped around the underside.
-    if (i < 6) {
-      for (let k = 0; k < 3; k++) {
-        const z = -TAIL_SEG_LEN * (0.04 + k * 0.32);
-        seg.add(mesh(bellyPlate(skin, z, z - TAIL_SEG_LEN * 0.40, 0.75, r0 * 0.07),
-          scaleMatSecondary, `tailScute_${i}_${k}`));
-      }
-    }
-
-    // Ancient Valyrian battle scars.
-    if (i === 2 || i === 5 || i === 8) {
-      const fa = (a) => (i % 2 ? Math.PI - a : a);
-      seg.add(mesh(hugScar(skin, -0.8, fa(0.55), -4.4, fa(0.0), 0.05 + r0 * 0.045), scarMat, `tailScar_${i}`));
-    }
-  }
-
-  // Heavy spiked tail-club / spade (sculpted loft + radiating obsidian blades).
-  const lastTail = tailSegments[TAIL_SEG_COUNT - 1];
-  const clubZ = -TAIL_SEG_LEN + 1.8;
-  const clubGeo = sculptedLoft([
-    { z: clubZ + 1.2, rx: 0.45, ry: 0.45, cy: 0 },
-    { z: clubZ + 0.3, rx: 1.35, ry: 1.20, cy: 0, bulge: 0.14 },
-    { z: clubZ - 0.6, rx: 1.55, ry: 1.35, cy: 0, bulge: 0.18 },
-    { z: clubZ - 1.4, rx: 0.85, ry: 0.75, cy: 0.05 },
-    { z: clubZ - 1.8, rx: 0.12, ry: 0.12, cy: 0.10 },
-  ], 18, 3);
-  lastTail.add(mesh(clubGeo, obsidianMat, 'tailClubSpade'));
-  for (let s = 0; s < 8; s++) {
-    const a = (s / 8) * TAU;
-    const blade = new THREE.Mesh(tubeAlongCurve(
-      [[Math.cos(a) * 0.9, Math.sin(a) * 0.9, clubZ - 0.2],
-        [Math.cos(a) * 2.1, Math.sin(a) * 2.1, clubZ - 0.9],
-        [Math.cos(a) * 2.9, Math.sin(a) * 2.9, clubZ - 1.8]],
-      (t) => 0.30 * (1 - t) + 0.02, 8, 6, true, true,
-    ), obsidianMat);
-    blade.name = `tailClubBlade_${s}`;
-    lastTail.add(blade);
-  }
-
-  // -- Neck: 6 chained sculpted segments (~27.25 m along +Z) --
-  const NECK_SEG_COUNT = 6;
-  const NECK_SEG_LEN = 4.65; // 27.9 m path -> ~27.25 m along +Z after curl
-  const neckSegments = [];
-  const neckBaseRotX = [];
-  const neckRadii = [];
-  const neckGeos = [];
-  for (let i = 0; i <= NECK_SEG_COUNT; i++) neckRadii.push(5.5 - i * 0.3833); // 5.5 m -> 3.2 m at skull
-
-  let neckParent = neckRoot;
-  for (let i = 0; i < NECK_SEG_COUNT; i++) {
-    const seg = new THREE.Group();
-    seg.name = `neckSegment_${i}`;
-    if (i > 0) seg.position.z = NECK_SEG_LEN;
-    const curl = i === 0 ? -0.01 : -0.028;
-    seg.rotation.x = curl;
-    neckParent.add(seg);
-    neckParent = seg;
-    neckSegments.push(seg);
-    neckBaseRotX.push(curl);
-
-    const r0 = neckRadii[i];
-    const r1 = neckRadii[i + 1];
-    const skin = craggyLoft(neckSegmentLoft(NECK_SEG_LEN, r0, r1), 0, NECK_SEG_LEN, r0 * 0.085, 0.62);
-    neckGeos.push(skin);
-    seg.add(mesh(skin, scaleMatPrimary, `neckSkin_${i}`));
-
-    // Lateral muscular neck tendon cords (pillar-like armored neck).
-    for (const side of [-1, 1]) {
-      const cord = new THREE.Mesh(tubeAlongCurve(
-        [[side * r0 * 0.92, r0 * 0.08, -0.2],
-          [side * (r0 * 0.95), r0 * 0.04, NECK_SEG_LEN * 0.5],
-          [side * r1 * 0.92, r1 * 0.08, NECK_SEG_LEN + 0.2]],
-        (t) => 0.36 * (1 - 0.22 * t) + 0.10 * Math.sin(Math.PI * t),
-        10, 8, true, true,
-      ), scaleMatSecondary);
-      cord.name = `neckTendon_${tagSide(side)}_${i}`;
-      seg.add(cord);
-    }
-
-    // Ventral throat scutes wrapped around the underside.
-    for (let k = 0; k < 3; k++) {
-      const z = NECK_SEG_LEN * (1.0 - k * 0.32);
-      seg.add(mesh(bellyPlate(skin, z, z - NECK_SEG_LEN * 0.40, 0.80, 0.30),
-        scaleMatSecondary, `neckThroatScale_${i}_${k}`));
-    }
-
-    // Ancient Valyrian battle scars on the neck flanks.
-    if (i === 1 || i === 4) {
-      const fa = (a) => (i === 1 ? a : Math.PI - a);
-      seg.add(mesh(hugScar(skin, 0.7, fa(0.40), 4.1, fa(-0.10), 0.22), scarMat, `neckScar_${i}`));
-    }
-
-    // Dense serrated dorsal crest blades + smoky webbing (4 per segment).
-    const cb = [];
-    const ch = [];
-    const cw = [];
-    for (let k = 0; k < 4; k++) {
-      const z = NECK_SEG_LEN * (0.12 + k * 0.24);
-      const rr = r0 + (r1 - r0) * (0.12 + k * 0.24);
-      cb.push([0, rr * 0.88, z]);
-      ch.push(Math.max(1.1, 2.3 - i * 0.14));
-      cw.push(Math.max(0.22, 0.5 - i * 0.03));
-    }
-    addCrestRun(seg, `neckCrest_${i}`, cb, ch, cw, 1.05);
-  }
-
-  // -- Torso dorsal crest: 24 curved blades + smoky webbing from neck to pelvis --
-  {
-    const cb = [];
-    const ch = [];
-    const cw = [];
-    for (let i = 0; i < 24; i++) {
-      const z = 21.8 - i * 1.30;
-      cb.push([0, torsoTopY(z) - 0.25, z]);
-      ch.push(Math.max(0.9, 6.45 - (i / 23) * 2.0));
-      cw.push(Math.max(0.20, 0.52 - (i / 23) * 0.24));
-    }
-    addCrestRun(torsoGroup, 'backCrest', cb, ch, cw, 1.35);
-  }
-
-  /* ------------------------------------------------------------------ *
-   * V3 AREA 2 — MAMMOTH-SWALLOWING 11.5m OBSIDIAN SKULL
-   * Continuous angular theropod sculptedLoft, overhanging brow shelves,
-   * paired staggered armor bosses, flaring nostrils, sculpted gum/lip
-   * ridges, longsword-sized CURVED INTERLOCKING OBSIDIAN FANGS visible
-   * when closed, crown of horns with carved growth ridges, sunken
-   * molten amber-red slit-pupil eyes, forked tongue, recessed throatCore.
-   * ------------------------------------------------------------------ */
-
-  headGroup.position.z = NECK_SEG_LEN;
-  headGroup.rotation.x = 0.16;
-  neckSegments[NECK_SEG_COUNT - 1].add(headGroup);
-
-  const SKULL_RINGS = [
-    { z: 0.0, rx: 2.75, ry: 2.40, cy: 0.70, bulge: 0.12, pinch: 0.12 },   // occiput / jaw joint
-    { z: 0.7, rx: 2.98, ry: 2.60, cy: 0.78, bulge: 0.16, pinch: 0.13 },
-    { z: 1.4, rx: 3.22, ry: 2.80, cy: 0.87, bulge: 0.24, pinch: 0.14 },   // cranium rear
-    { z: 2.2, rx: 3.40, ry: 2.92, cy: 0.93, bulge: 0.34, pinch: 0.15 },   // OVERHANGING brow shelf
-    { z: 3.0, rx: 3.45, ry: 2.95, cy: 0.95, bulge: 0.36, pinch: 0.16 },   // brow peak
-    { z: 3.8, rx: 3.30, ry: 2.70, cy: 0.80, bulge: 0.22, pinch: 0.15 },   // heavy brow front
-    { z: 4.5, rx: 3.02, ry: 2.42, cy: 0.65, bulge: -0.14, pinch: 0.13 },  // socket rim
-    { z: 5.0, rx: 2.72, ry: 2.10, cy: 0.52, bulge: -0.24, pinch: 0.12 },  // SUNKEN eye socket
-    { z: 5.5, rx: 2.58, ry: 1.96, cy: 0.44, bulge: -0.12, pinch: 0.11 },
-    { z: 6.2, rx: 2.36, ry: 1.74, cy: 0.36, bulge: -0.04, pinch: 0.10 },  // socket front
-    { z: 7.4, rx: 2.05, ry: 1.48, cy: 0.28, bulge: 0.04, pinch: 0.09 },   // brutal snout
-    { z: 8.8, rx: 1.58, ry: 1.14, cy: 0.18, bulge: 0.02, pinch: 0.07 },
-    { z: 10.2, rx: 1.05, ry: 0.78, cy: 0.08, pinch: 0.05 },
-    { z: 11.5, rx: 0.55, ry: 0.44, cy: -0.02, pinch: 0.02 },              // snout tip (11.5 m)
-  ];
-  function skullProfile(z) {
-    const st = SKULL_RINGS;
-    if (z >= st[st.length - 1].z) return st[st.length - 1];
-    if (z <= st[0].z) return st[0];
-    for (let i = 0; i < st.length - 1; i++) {
-      if (z >= st[i].z && z <= st[i + 1].z) {
-        const t = (z - st[i].z) / (st[i + 1].z - st[i].z);
-        const L = (k) => (st[i][k] || 0) + ((st[i + 1][k] || 0) - (st[i][k] || 0)) * t;
-        return { rx: L('rx'), ry: L('ry'), cy: L('cy') };
-      }
-    }
-    return st[0];
-  }
-
-  // ONE continuous angular sculptedLoft (cranium + brow + snout seamless).
-  const skullGeo = sculptedLoft(SKULL_RINGS, 44, 4, 2);
-  headGroup.add(mesh(skullGeo, cranialMat, 'skull'));
-
-  // Paired STAGGERED nasal-bridge & forehead armor bosses.
-  const bossGeo = scuteGeometry(1.55, 0.55, 1.9, 7, 4);
-  for (let i = 0; i < 8; i++) {
-    const z = 2.2 + i * 1.08;
-    const side = i % 2 === 0 ? 1 : -1;
-    const boss = mesh(bossGeo, plateMat, `skullBoss_${i}`, null, null,
-      [(1 - i * 0.07) * 0.75, 1 - i * 0.06, (1 - i * 0.05) * 0.8]);
-    headGroup.add(seat(boss, loftSurf(skullGeo, z, Math.PI / 2 - side * (i < 4 ? 0.30 : 0.22)), 0.12));
-  }
-
-  // Sculpted flaring nostrils (curved rim tubes + dark recess).
-  for (const side of [-1, 1]) {
-    const tag = tagSide(side);
-    const z = 10.35;
-    const p = skullProfile(z);
-    const rim = new THREE.Mesh(tubeAlongCurve(
-      [[side * (p.rx * 0.45), p.cy + p.ry * 0.85, z - 0.35],
-        [side * (p.rx * 0.72), p.cy + p.ry * 0.95, z + 0.05],
-        [side * (p.rx * 0.42), p.cy + p.ry * 0.80, z + 0.50]],
-      (t) => 0.20 * (1 - 0.35 * t), 8, 7, true, true,
-    ), plateMat);
-    rim.name = `nostrilRim_${tag}`;
-    headGroup.add(rim);
-    headGroup.add(mesh(scuteGeometry(0.55, 0.12, 0.7, 5, 3), nostrilMat,
-      `nostril_${tag}`, [side * (p.rx * 0.55), p.cy + p.ry * 0.88, z + 0.1],
-      [0, 0, side * -0.3]));
-  }
-
-  // Sculpted upper gum / lip ridge (curved tube following the snout rim).
-  const upperLipPts = [];
-  for (let i = 0; i <= 8; i++) {
-    const z = 3.2 + i * 1.02;
-    const p = skullProfile(z);
-    upperLipPts.push([p.rx * 0.92, p.cy - p.ry * 0.55, z]);
-  }
-  for (const side of [-1, 1]) {
-    const lip = new THREE.Mesh(tubeAlongCurve(
-      upperLipPts.map((q) => [q[0] * side, q[1], q[2]]),
-      (t) => 0.32 * (1 - 0.55 * t), 16, 8, true, true,
-    ), gumMat);
-    lip.name = `upperLipRidge_${tagSide(side)}`;
-    headGroup.add(lip);
-  }
-
-  /* -- CANONICAL BALERION DETAIL: longsword-sized CURVED INTERLOCKING
-   *    FANGS in dark iron-infused obsidian black (#18181d,
-   *    roughness 0.28, metalness 0.45), protruding visibly along the
-   *    grimacing jawline even when the mouth is closed. -- */
-
-  /** Moist clearcoat dark-crimson gum collar seating each obsidian fang. */
-  function fangGumCollar(base, r, up) {
-    const s = up ? 1 : -1;
-    return tubeAlongCurve(
-      [[base[0], base[1] + s * 0.20, base[2] - 0.05],
-        [base[0], base[1], base[2]],
-        [base[0], base[1] - s * 0.22, base[2] + 0.04]],
-      (t) => r * (1.45 - 0.42 * t), 4, 9, true, true,
-    );
-  }
-
-  function curvedFang(base, len, radius, curveDir, up) {
-    const s = up ? 1 : -1;
-    return tubeAlongCurve(
-      [base,
-        [base[0] + curveDir * 0.12, base[1] + s * len * 0.38, base[2] + len * 0.05],
-        [base[0] + curveDir * 0.28, base[1] + s * len * 0.74, base[2] + len * 0.12],
-        [base[0] + curveDir * 0.38, base[1] + s * len, base[2] + len * 0.16]],
-      (t) => Math.max(0.02, radius * Math.pow(1 - t, 0.85)),
-      9, 8, true, true,
-    );
-  }
-
-  const toothRow = [[], []]; // [upper, lower] needle teeth + gum collars
-  const toothGums = [[], []];
-  function needleTooth(x, y, z, len, r, up, slot) {
-    const base = [x, y, z];
-    const s = up ? 1 : -1;
-    toothRow[slot].push(tubeAlongCurve(
-      [base, [x, y + s * len * 0.55, z + len * 0.08], [x, y + s * len, z + len * 0.22]],
-      (t) => Math.max(0.012, r * (1 - t)), 6, 7, true, true,
-    ));
-    toothGums[slot].push(tubeAlongCurve(
-      [[x, y + s * 0.11, z - 0.02], base, [x, y - s * 0.12, z + 0.02]],
-      (t) => r * (1.55 - 0.45 * t), 3, 7, true, true,
-    ));
-  }
-
-  for (const side of [-1, 1]) {
-    const tag = tagSide(side);
-    // Interleaved needle teeth + premaxillary cluster at the snout tip.
-    for (let i = 0; i < 6; i++) {
-      const z = 4.0 + i * 0.80;
-      if (Math.abs(z - 8.4) < 0.45 || Math.abs(z - 10.1) < 0.4) continue;
-      const p = skullProfile(z);
-      needleTooth(side * p.rx * 0.86, p.cy - p.ry * 0.62, z, 0.72 + (i % 2) * 0.2, 0.12, false, 0);
-    }
-    [10.6, 10.98, 11.32].forEach((z, i) => {
-      const p = skullProfile(z);
-      needleTooth(side * p.rx * 0.74, p.cy - p.ry * 0.62, z, 0.95 - i * 0.17, 0.13 - i * 0.012, false, 0);
-    });
-    // Great primary fangs (longsword-sized, clearly outside the closed jaw).
-    const zF = 8.4;
-    const pF = skullProfile(zF);
-    const greatBase = [side * pF.rx * 0.95, pF.cy - pF.ry * 0.42, zF];
-    headGroup.add(mesh(curvedFang(greatBase, 3.45, 0.52, side * 0.5, false),
-      fangMat, `greatFang_${tag}`));
-    headGroup.add(mesh(fangGumCollar(greatBase, 0.52, false), gumMat, `fangGum_${tag}_0`));
-    // Second oversized canine pair.
-    const zF2 = 10.1;
-    const pF2 = skullProfile(zF2);
-    const foreBase = [side * pF2.rx * 0.96, pF2.cy - pF2.ry * 0.40, zF2];
-    headGroup.add(mesh(curvedFang(foreBase, 2.25, 0.36, side * 0.4, false),
-      fangMat, `foreFang_${tag}`));
-    headGroup.add(mesh(fangGumCollar(foreBase, 0.36, false), gumMat, `fangGum_${tag}_1`));
-    // Interlocking upper fang row along the grimacing jawline.
-    for (let i = 0; i < 8; i++) {
-      const z = 3.6 + i * 0.80;
-      if (Math.abs(z - zF) < 0.65 || Math.abs(z - zF2) < 0.55) continue;
-      const p = skullProfile(z);
-      const len = 1.35 - i * 0.06 + (i % 2) * 0.16;
-      const r = 0.25 - i * 0.012;
-      const base = [side * p.rx * 0.92, p.cy - p.ry * 0.56, z];
-      headGroup.add(mesh(curvedFang(base, len, r, side * 0.2, false),
-        fangMat, `upperFang_${tag}_${i}`));
-      headGroup.add(mesh(fangGumCollar(base, r, false), gumMat, `upperFangGum_${tag}_${i}`));
-    }
-  }
-
-  /* -- Crown of Horns (tubeAlongCurve along CatmullRomCurve3 with carved
-   *    growth ridges): 2 titanic swept-back jagged primary horns +
-   *    2 secondary upper crown horns + 10 swept cheek/jaw armor spikes per
-   *    side. -- */
-
-  function ridgedHorn(points, rBase, taper, growthRings) {
-    const nicks = Array.from({ length: 7 }, () => ({
-      t: 0.10 + rng() * 0.75, a: rng() * TAU - Math.PI, d: 0.12 + rng() * 0.22, w: 0.014 + rng() * 0.018,
-    }));
-    const geo = tubeAlongCurve(points, (t, ca, sa) => {
-      const th = Math.atan2(sa, ca);
-      const flute = 1 - 0.22 * Math.pow(0.5 + 0.5 * Math.cos(7 * th), 4); // 7 carved grooves
-      const rings = 1 + 0.08 * Math.sin(t * Math.PI * growthRings) * (1 - t * 0.5); // growth ridges
-      let nick = 0;
-      for (const k of nicks) {
-        const da = Math.atan2(Math.sin(th - k.a), Math.cos(th - k.a));
-        nick += k.d * Math.exp(-Math.pow((t - k.t) / k.w, 2) - Math.pow(da / 0.55, 2));
-      }
-      return Math.max(0.02, rBase * (1 - t * taper) * flute * rings * (1 - nick));
-    }, 34, 28, true, true);
-    // Black groove floors, iron-gray flute crests, charred tips.
-    const { stride, rows } = geo.userData.grid;
-    const count = geo.attributes.position.count;
-    const colors = new Float32Array(count * 3);
-    const floor = new THREE.Color(0x07070a);
-    const crest = new THREE.Color(0x2c2f38);
-    const tip = new THREE.Color(0x3a1c18);
-    const c = new THREE.Color();
-    for (let v = 0; v < count; v++) {
-      const i = Math.floor(v / stride);
-      const th = ((v % stride) / (stride - 1)) * TAU;
-      const t = v < rows * stride ? i / (rows - 1) : 0;
-      c.copy(crest).lerp(floor, Math.pow(0.5 + 0.5 * Math.cos(7 * th), 2));
-      c.lerp(tip, Math.max(0, t - 0.7) * 2.2).toArray(colors, v * 3);
-    }
-    geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+    geo.computeVertexNormals(); // recompute outward normals after displacement
+    weldSeamNormals(geo);
     return geo;
   }
 
-  for (const side of [-1, 1]) {
-    const tag = tagSide(side);
-    // 2 titanic swept-back jagged obsidian primary horns.
-    headGroup.add(mesh(ridgedHorn([
-      [side * 2.25, 2.85, 3.0],
-      [side * 3.65, 4.65, 0.4],
-      [side * 4.55, 6.05, -2.8],
-      [side * 4.85, 6.85, -5.4],
-      [side * 4.55, 7.10, -7.4],
-    ], 0.92, 0.90, 11), hornMat, `primaryHorn_${tag}`));
-    // Jagged barbs along the primary horn.
-    for (let b = 0; b < 3; b++) {
-      const bx = side * (3.3 + b * 0.55);
-      const by = 4.3 + b * 0.85;
-      const bz = 0.2 - b * 2.2;
-      const barb = new THREE.Mesh(tubeAlongCurve(
-        [[bx, by, bz], [bx + side * 0.75, by + 0.95, bz - 0.55], [bx + side * 0.95, by + 1.45, bz - 1.1]],
-        (t) => 0.28 * (1 - t) + 0.03, 7, 6, true, true,
-      ), obsidianMat);
-      barb.name = `primaryHornBarb_${tag}_${b}`;
-      headGroup.add(barb);
+  // ------------------------------------------------------------------
+  // V5.1 — dermal thorn anchors: filled while the skeleton is built, then
+  // consumed by the `dermalThorns` InstancedMesh (re-derived every frame from
+  // the anchor bone, so thorns ride idle/fly/roar/attack with zero drift).
+  // ------------------------------------------------------------------
+  const thornAnchors = [];
+  const THORN_BACK = new THREE.Vector3(0, 0, -1);
+  const _thY = new THREE.Vector3();
+  const _thZ = new THREE.Vector3();
+  const _thX = new THREE.Vector3();
+  const _thP = new THREE.Vector3();
+  const _thS = new THREE.Vector3();
+  const _thBasis = new THREE.Matrix4();
+  const _thQ = new THREE.Quaternion();
+  const _thRake = new THREE.Quaternion();
+  const _thAxisX = new THREE.Vector3(1, 0, 0);
+  /**
+   * anchor: bone group; pos/normal in its local space; height (m);
+   * rake: backward lean (rad) toward `sweep` (default local -Z).
+   * wx / wz: optional width / fore-aft stretch (dorsal fins are thin and long).
+   * The base is sunk below the surface so craggy relief never floats it.
+   */
+  function addThorn(anchor, pos, normal, height, rake, sweep, wx, wz) {
+    _thY.copy(normal).normalize();
+    const sw = sweep || THORN_BACK;
+    _thZ.copy(sw).addScaledVector(_thY, -sw.dot(_thY));
+    if (_thZ.lengthSq() < 1e-6) {
+      _thZ.set(0, Math.abs(_thY.y) < 0.9 ? 1 : 0, Math.abs(_thY.y) < 0.9 ? 0 : -1);
+      _thZ.addScaledVector(_thY, -_thZ.dot(_thY));
     }
-    // 2 secondary upper crown horns per side.
-    headGroup.add(mesh(ridgedHorn([
-      [side * 1.35, 3.25, 2.0],
-      [side * 1.95, 4.85, -0.6],
-      [side * 2.35, 5.85, -3.4],
-    ], 0.62, 0.86, 8), hornMat, `secondaryCrownHorn_${tag}`));
-    headGroup.add(mesh(ridgedHorn([
-      [side * 3.05, 2.15, 1.4],
-      [side * 4.35, 3.20, -1.2],
-      [side * 5.05, 3.95, -4.0],
-    ], 0.58, 0.88, 8), hornMat, `templeCrownHorn_${tag}`));
-
-    // 10 swept cheek / jaw armor spikes per side.
-    for (let j = 0; j < 10; j++) {
-      const z = 1.4 - j * 0.52;
-      const y = 1.6 - j * 0.32;
-      const x = side * (2.6 + (j < 5 ? 0.25 : -0.15));
-      const len = 1.35 + (j % 3) * 0.35;
-      const sp = new THREE.Mesh(tubeAlongCurve(
-        [[x, y, z],
-          [x + side * len * 0.55, y + 0.15, z - len * 0.45],
-          [x + side * len * 0.95, y + 0.45, z - len * 0.95]],
-        (t) => 0.30 * (1 - t) + 0.02, 8, 7, true, true,
-      ), obsidianMat);
-      sp.name = `cheekJawSpike_${tag}_${j}`;
-      headGroup.add(sp);
-    }
-    // Second tier: shorter spikes below, filling the jaw-hinge silhouette.
-    for (let j = 0; j < 10; j++) {
-      const x = side * (2.75 - j * 0.04);
-      const y = 0.55 - j * 0.24;
-      const z = 2.5 - j * 0.46;
-      const len = 0.85 + ((j + 1) % 3) * 0.28;
-      headGroup.add(mesh(tubeAlongCurve(
-        [[x - side * 0.3, y, z],
-          [x + side * len * 0.55, y - 0.05, z - len * 0.45],
-          [x + side * len * 0.85, y + 0.12, z - len * 1.0]],
-        (t) => 0.23 * (1 - t) + 0.015, 7, 7, true, true,
-      ), obsidianMat, `cheekJawSpike_${tag}_${10 + j}`));
+    _thZ.normalize();
+    _thX.crossVectors(_thY, _thZ).normalize();
+    _thBasis.makeBasis(_thX, _thY, _thZ);
+    _thQ.setFromRotationMatrix(_thBasis);
+    _thQ.multiply(_thRake.setFromAxisAngle(_thAxisX, rake));
+    _thP.copy(pos).addScaledVector(_thY, -(0.035 + 0.08 * height));
+    thornAnchors.push(bindAnchor(anchor, pos.z, new THREE.Matrix4().compose(_thP, _thQ, _thS.set(height * (wx || 1), height, height * (wz || 1)))));
+  }
+  /** Seat `count` thorns along a CatmullRom limb curve (matches tubeAlongCurve). */
+  function thornsAlongCurve(anchor, pts, radiusFn, t0, t1, count, dirs, hFn, rake) {
+    const curve = new THREE.CatmullRomCurve3(pts.map((p) => p.clone()), false, 'catmullrom', 0.5);
+    const P = new THREE.Vector3();
+    const T = new THREE.Vector3();
+    const N = new THREE.Vector3();
+    for (let k = 0; k < count; k++) {
+      const t = t0 + (t1 - t0) * (count > 1 ? k / (count - 1) : 0.5);
+      curve.getPointAt(t, P);
+      curve.getTangentAt(t, T);
+      const dir = dirs[k % dirs.length];
+      N.copy(dir).addScaledVector(T, -dir.dot(T)).normalize();
+      P.addScaledVector(N, radiusFn(t));
+      addThorn(anchor, P, N, hFn(t, k), rake);
     }
   }
 
-  /* -- Sunken molten amber-red eyes with CanvasTexture vertical slit pupils
-   *    rotated forward-outward (eye.rotation.y = s * 0.48), layered armored
-   *    eyelids. NO BoxGeometry brows/pupils. -- */
-
-  // SphereGeometry puts the painted pupil on +X; the left eye needs it on -X.
-  const eyeGeoR = G(new THREE.SphereGeometry(0.42, 18, 12));
-  const eyeGeoL = G(new THREE.SphereGeometry(0.42, 18, 12).rotateY(Math.PI));
-  for (const side of [-1, 1]) {
-    const tag = tagSide(side);
-    const eyeGeo = side > 0 ? eyeGeoR : eyeGeoL;
-    // Dark craggy orbital rim ringing the eye.
-    const gazeC = Math.cos(0.48), gazeS = Math.sin(0.48);
-    const rimPts = [];
-    for (let i = 0; i <= 12; i++) {
-      const a = (i / 12) * TAU;
-      rimPts.push([
-        side * (2.10 - 0.52 * Math.cos(a) * gazeS),
-        1.92 + 0.50 * Math.sin(a),
-        4.82 + 0.56 * Math.cos(a) * gazeC,
-      ]);
-    }
-    headGroup.add(mesh(tubeAlongCurve(rimPts, (t) => 0.17 + 0.05 * Math.sin(t * 40), 24, 8, false, false),
-      nostrilMat, `eyeSocket_${tag}`));
-    // Scaly armored eyelids tapering into the eye corners.
-    const lidUp = new THREE.Mesh(tubeAlongCurve(
-      [[side * 2.05, 2.08, 4.05], [side * 2.62, 2.40, 4.50], [side * 2.72, 2.40, 5.05], [side * 2.15, 1.98, 5.58]],
-      (t) => 0.04 + 0.21 * Math.sin(Math.PI * t), 16, 9, true, true,
-    ), scaleMatSecondary);
-    lidUp.name = `eyelidUp_${tag}`;
-    headGroup.add(lidUp);
-    const lidLo = new THREE.Mesh(tubeAlongCurve(
-      [[side * 2.05, 1.80, 4.08], [side * 2.60, 1.47, 4.52], [side * 2.68, 1.47, 5.05], [side * 2.18, 1.78, 5.55]],
-      (t) => 0.03 + 0.16 * Math.sin(Math.PI * t), 16, 9, true, true,
-    ), scaleMatSecondary);
-    lidLo.name = `eyelidLo_${tag}`;
-    headGroup.add(lidLo);
-    // Heavy overhanging brow hood: thick craggy ridge sweeping back over the eye.
-    headGroup.add(mesh(tubeAlongCurve(
-      [[side * 1.95, 2.35, 6.1], [side * 2.75, 2.72, 5.1], [side * 3.10, 2.95, 3.9], [side * 3.25, 3.35, 2.4]],
-      (t, ca, sa) => (0.20 + 0.34 * Math.sin(Math.PI * Math.min(1, t * 0.85 + 0.08)))
-        * (1 + 0.07 * Math.sin(t * 24) + 0.10 * Math.cos(3 * Math.atan2(sa, ca))),
-      22, 14, true, true,
-    ), scaleMatPrimary, `browShelf_${tag}`));
-
-    // Small, deeply sunken eye — fierce realistic glow, NOT a protruding orb.
-    const eye = mesh(eyeGeo, eyeMat, `eye_${tag}`,
-      [side * 2.18, 1.92, 4.82], [0, -side * 0.48, 0], null, true);
-    headGroup.add(eye);
-    // Wet glossy corneal glass dome (clearcoat 1.0) over the slit eye.
-    const cornea = mesh(eyeGeo, corneaMat, `cornea_${tag}`,
-      [side * 2.22, 1.92, 4.82], [0, -side * 0.48, 0], 1.08, true);
-    headGroup.add(cornea);
-    // Sculpted inner tear-duct caruncle.
-    headGroup.add(mesh(eyeGeo, gumMat, `caruncle_${tag}`,
-      [side * 2.34, 1.74, 5.27], [0, -side * 0.48, 0], [0.55, 0.28, 0.34], true));
-  }
-
-  /* -- Articulated lower jaw: jawPivot.rotation.x opens up to 50 degrees -- */
-
-  jawPivot.position.set(0, -1.25, 2.6);
-  headGroup.add(jawPivot);
-
-  const JAW_RINGS = [
-    { z: 0.0, rx: 2.30, ry: 1.35, cy: -0.25, bulge: 0.08 },
-    { z: 2.2, rx: 2.10, ry: 1.15, cy: -0.30, bulge: 0.06, fold: -0.03 },
-    { z: 4.4, rx: 1.75, ry: 0.92, cy: -0.30 },
-    { z: 6.6, rx: 1.30, ry: 0.68, cy: -0.26, fold: -0.03 },
-    { z: 8.4, rx: 0.82, ry: 0.45, cy: -0.18 },
-    { z: 9.8, rx: 0.42, ry: 0.26, cy: -0.08 },
-  ];
-  function jawProfile(z) {
-    const st = JAW_RINGS;
-    if (z >= st[st.length - 1].z) return st[st.length - 1];
-    if (z <= st[0].z) return st[0];
-    for (let i = 0; i < st.length - 1; i++) {
-      if (z >= st[i].z && z <= st[i + 1].z) {
-        const t = (z - st[i].z) / (st[i + 1].z - st[i].z);
-        const L = (k) => (st[i][k] || 0) + ((st[i + 1][k] || 0) - (st[i][k] || 0)) * t;
-        return { rx: L('rx'), ry: L('ry'), cy: L('cy') };
+  /**
+   * Tapered tube along a CatmullRomCurve3 with per-t radius and optional
+   * per-t vertex color (used for ridged horns with worn tips, fangs, talons).
+   */
+  function tubeAlongCurve(points, radiusFn, tubularSegs, radialSegs, colorFn, capStart, capEnd, flute) {
+    const curve = new THREE.CatmullRomCurve3(points.map((p) => p.clone()), false, 'catmullrom', 0.5);
+    const tub = tubularSegs || 16;
+    const rad = radialSegs || 8;
+    const frames = curve.computeFrenetFrames(tub, false);
+    const positions = [];
+    const uvs = [];
+    const colors = [];
+    const indices = [];
+    const axial = [];
+    const col = new THREE.Color();
+    const prevP = new THREE.Vector3();
+    let acc = 0;
+    let vAcc = 0;
+    let mean = 0;
+    for (let i = 0; i <= tub; i++) mean += Math.PI * 2 * radiusFn(i / tub) / (tub + 1);
+    const uRep = plateRepeat(mean);
+    for (let i = 0; i <= tub; i++) {
+      const t = i / tub;
+      // V5.1 — arc-length sampling to match computeFrenetFrames (which is
+      // arc-length based); V4's getPoint(t) tilted rings on short thick
+      // tubes (fangs) until neighbouring rings folded into inverted faces.
+      const P = curve.getPointAt(t);
+      const seg = i > 0 ? P.distanceTo(prevP) : 0;
+      acc += seg;
+      prevP.copy(P);
+      axial.push(acc);
+      const r = radiusFn(t);
+      vAcc += seg * uRep / Math.max(0.6, Math.PI * 2 * r);
+      const N = frames.normals[i];
+      const B = frames.binormals[i];
+      if (colorFn) colorFn(t, col);
+      for (let j = 0; j <= rad; j++) {
+        const ang = (j / rad) * Math.PI * 2;
+        // V6 — optional longitudinal fluting: carved keratin grooves on horns
+        const fl = flute ? 1 + flute.amp * (1 - t) * Math.cos(ang * flute.n) : 1;
+        const cx = Math.cos(ang) * fl;
+        const sy = Math.sin(ang) * fl;
+        positions.push(
+          P.x + (N.x * cx + B.x * sy) * r,
+          P.y + (N.y * cx + B.y * sy) * r,
+          P.z + (N.z * cx + B.z * sy) * r
+        );
+        uvs.push((j / rad) * uRep, vAcc);
+        if (colorFn) colors.push(col.r, col.g, col.b);
       }
     }
-    return st[0];
-  }
-  jawPivot.add(mesh(sculptedLoft(JAW_RINGS, 24, 3), cranialMat, 'jaw'));
-
-  // Flat ridged palate lining seated just on top of the mandible.
-  const palateRings = [];
-  for (let i = 0; i <= 12; i++) {
-    const z = 0.8 + i * 0.66;
-    const p = jawProfile(z);
-    palateRings.push({ z, rx: p.rx * 0.74, ry: 0.15, cy: p.cy + p.ry * 0.93, fold: i % 2 ? -0.07 : 0.03 });
-  }
-  jawPivot.add(mesh(sculptedLoft(palateRings, 18, 2), mouthMat, 'palateLining'));
-  for (const side of [-1, 1]) {
-    const gum = [];
-    for (let i = 0; i <= 6; i++) {
-      const z = 0.8 + i * 1.35;
-      const p = jawProfile(z);
-      gum.push([side * p.rx * 0.86, p.cy + p.ry * 0.55, z]);
-    }
-    jawPivot.add(mesh(tubeAlongCurve(gum, (t) => 0.26 * (1 - 0.5 * t), 12, 7, true, true),
-      gumMat, `lowerGumRidge_${tagSide(side)}`));
-  }
-
-  // Lower interlocking curved obsidian fangs.
-  for (const side of [-1, 1]) {
-    const tag = tagSide(side);
-    for (let i = 0; i < 8; i++) {
-      const z = 1.4 + i * 1.02;
-      const p = jawProfile(z);
-      const len = 0.95 - i * 0.05 + (i % 2) * 0.14;
-      const r = 0.21 - i * 0.011;
-      const base = [side * p.rx * 0.88, p.cy + p.ry * 0.60, z];
-      jawPivot.add(mesh(curvedFang(base, len, r, side * 0.18, true),
-        fangMat, `lowerFang_${tag}_${i}`));
-      jawPivot.add(mesh(fangGumCollar(base, r, true), gumMat, `lowerFangGum_${tag}_${i}`));
-    }
-    for (let i = 0; i < 7; i++) {
-      const z = 1.9 + i * 1.02;
-      const p = jawProfile(z);
-      needleTooth(side * p.rx * 0.84, p.cy + p.ry * 0.66, z, 0.52 + (i % 2) * 0.14, 0.10, true, 1);
-    }
-    [9.4, 9.72].forEach((z) => {
-      const p = jawProfile(z);
-      needleTooth(side * p.rx * 0.72, p.cy + p.ry * 0.66, z, 0.6, 0.095, true, 1);
-    });
-    // Third cheek-armor tier riding the lower mandible.
-    for (let k = 0; k < 10; k++) {
-      const z = 3.6 - k * 0.38;
-      const p = jawProfile(Math.max(0, z));
-      const x = side * p.rx * 0.90;
-      const y = p.cy - p.ry * 0.40;
-      const len = 0.65 + (k % 3) * 0.25 + k * 0.03;
-      jawPivot.add(mesh(tubeAlongCurve(
-        [[x, y, z],
-          [x + side * len * 0.55, y - len * 0.25, z - len * 0.45],
-          [x + side * len * 0.75, y - len * 0.30, z - len * 1.0]],
-        (t) => 0.20 * (1 - t) + 0.015, 7, 7, true, true,
-      ), obsidianMat, `cheekJawSpike_${tag}_${20 + k}`));
-    }
-  }
-  headGroup.add(mesh(mergeGeos(toothRow[0]), fangMat, 'needleFangs_upper'));
-  headGroup.add(mesh(mergeGeos(toothGums[0]), gumMat, 'needleGums_upper'));
-  jawPivot.add(mesh(mergeGeos(toothRow[1]), fangMat, 'needleFangs_lower'));
-  jawPivot.add(mesh(mergeGeos(toothGums[1]), gumMat, 'needleGums_lower'));
-
-  // Muscular forked tongue (base + 2 forks) riding above the palate lining.
-  jawPivot.add(mesh(sculptedLoft([
-    { z: 1.0, rx: 0.70, ry: 0.34, cy: 1.00 },
-    { z: 2.6, rx: 0.92, ry: 0.36, cy: 0.98, pinch: 0.22 },
-    { z: 4.4, rx: 0.64, ry: 0.27, cy: 0.82, pinch: 0.24 },
-    { z: 5.6, rx: 0.36, ry: 0.18, cy: 0.66, pinch: 0.20 },
-  ], 18, 3, 3), tongueMat, 'tongue'));
-  for (const side of [-1, 1]) {
-    jawPivot.add(mesh(tubeAlongCurve(
-      [[side * 0.18, 0.66, 5.4], [side * 0.46, 0.62, 6.4], [side * 0.72, 0.86, 7.2]],
-      (t) => 0.20 * (1 - t) + 0.02, 10, 8, true, true,
-    ), tongueMat, `tongueFork_${tagSide(side)}`));
-  }
-
-  /* -- Dark organic buccal / cheek jaw-hinge muscle membranes connecting
-   *    upper and lower jaw corners (ZERO hollow gap at 50° open). Two layers
-   *    per side: outer scaly cheek + inner dark buccal lining, deformed
-   *    per frame by jawPivot.rotation.x. -- */
-
-  const jawMembranes = [];
-  const JM_U = 13, JM_V = 11; // live-deforming 13x11 striated buccal webs
-  for (const side of [-1, 1]) {
-    const tag = tagSide(side);
-    for (let layer = 0; layer < 2; layer++) {
-      const positions = new Float32Array(JM_U * JM_V * 3);
-      const uvs = new Float32Array(JM_U * JM_V * 2);
-      const indices = [];
-      for (let r = 0; r < JM_V; r++) {
-        for (let c = 0; c < JM_U; c++) {
-          const idx = (r * JM_U + c) * 2;
-          uvs[idx] = c / (JM_U - 1);
-          uvs[idx + 1] = r / (JM_V - 1);
-          if (r < JM_V - 1 && c < JM_U - 1) {
-            const a = r * JM_U + c;
-            const b = a + JM_U;
-            if (side > 0) indices.push(a, b, a + 1, a + 1, b, b + 1);
-            else indices.push(a, a + 1, b, a + 1, b + 1, b);
-          }
-        }
-      }
-      const geo = G(new THREE.BufferGeometry());
-      if (layer === 1) {
-        const colors = new Float32Array(JM_U * JM_V * 3);
-        const dark = new THREE.Color(0x1a0405);
-        const red = new THREE.Color(0x5c1210);
-        const c0 = new THREE.Color();
-        for (let r = 0; r < JM_V; r++) {
-          for (let c = 0; c < JM_U; c++) {
-            const band = Math.pow(0.5 + 0.5 * Math.sin((c / (JM_U - 1)) * Math.PI * 11 + Math.sin(r * 0.9)), 2);
-            c0.copy(dark).lerp(red, band).toArray(colors, (r * JM_U + c) * 3);
-          }
-        }
-        geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
-      }
-      const attr = new THREE.BufferAttribute(positions, 3);
-      attr.setUsage(THREE.DynamicDrawUsage);
-      geo.setAttribute('position', attr);
-      geo.setAttribute('uv', new THREE.BufferAttribute(uvs, 2));
-      geo.setIndex(indices);
-      geo.computeVertexNormals();
-      const m = new THREE.Mesh(geo, layer === 0 ? scaleMatSecondary : buccalMat);
-      m.name = `jawHingeMembrane_${tag}_${layer}`;
-      m.frustumCulled = false;
-      headGroup.add(m);
-      jawMembranes.push({ side, layer, attr, geo, positions });
-    }
-  }
-
-  const _jmUpper = new THREE.Vector3();
-  const _jmLower = new THREE.Vector3();
-  function updateJawMembranes(angle) {
-    const ca = Math.cos(angle), sa = Math.sin(angle);
-    const py = jawPivot.position.y, pz = jawPivot.position.z;
-    for (const jm of jawMembranes) {
-      const s = jm.side;
-      const off = jm.layer === 0 ? 0.18 : -0.18;
-      const arr = jm.positions;
-      for (let r = 0; r < JM_V; r++) {
-        const v = r / (JM_V - 1);
-        for (let c = 0; c < JM_U; c++) {
-          const u = c / (JM_U - 1);
-          // Upper jaw cheek line (headGroup-local), front -> rear.
-          _jmUpper.set(
-            s * (2.05 + u * 0.90),
-            -0.45 + u * 0.60,
-            5.90 - u * 4.00,
-          );
-          // Lower mandible corner line (jawPivot-local), rotated by jaw angle.
-          const lx = s * (1.75 + u * 0.40);
-          const ly = 0.05 - u * 0.15;
-          const lz = 3.40 - u * 4.00;
-          _jmLower.set(
-            lx,
-            ly * ca - lz * sa + py,
-            ly * sa + lz * ca + pz,
-          );
-          const x = _jmUpper.x + (_jmLower.x - _jmUpper.x) * v;
-          const y = _jmUpper.y + (_jmLower.y - _jmUpper.y) * v;
-          const z = _jmUpper.z + (_jmLower.z - _jmUpper.z) * v;
-          const striation = (jm.layer === 0 ? 0.07 : 0.14) * Math.sin(u * Math.PI * 11 + v * 1.6) * Math.sin(Math.PI * v);
-          const bulge = (off + (jm.layer === 0 ? 0.42 : -0.10) * Math.sin(Math.PI * v)) * Math.sin(Math.PI * u) + striation;
-          const idx = (r * JM_U + c) * 3;
-          arr[idx] = x + s * bulge;
-          arr[idx + 1] = y;
-          arr[idx + 2] = z;
-        }
-      }
-      jm.attr.needsUpdate = true;
-      jm.geo.computeVertexNormals();
-    }
-  }
-
-  /* -- Deep sculpted dark pharyngeal throat tunnel (BackSide glowing
-   *    furnace interior) — zero outer-neck bleed. -- */
-
-  headGroup.add(mesh(sculptedLoft([
-    { z: 2.55, rx: 1.95, ry: 1.10, cy: -1.55 },
-    { z: 1.40, rx: 2.55, ry: 1.90, cy: -0.95, fold: 0.02 },
-    { z: 0.40, rx: 2.90, ry: 2.55, cy: -0.45 },
-    { z: -0.50, rx: 3.22, ry: 3.18, cy: -0.05 },
-  ], 26, 3, 2), scaleMatPrimary, 'gularPouch'));
-
-  const pharynxGeo = tubeAlongCurve(
-    [[0, -1.75, 2.66], [0, -1.86, 3.2], [0, -2.0, 3.8], [0, -2.12, 4.5]],
-    (t) => 0.95 * (1 - 0.16 * t) + 0.09 * Math.sin(t * Math.PI * 5),
-    14, 18, true, false,
-  );
-  // uv.v = 0..1 along the gullet so the furnace gradient maps back -> front.
-  const pharynxUv = pharynxGeo.attributes.uv;
-  for (let i = 0; i < pharynxUv.count; i++) pharynxUv.setY(i, pharynxUv.getY(i) / 4);
-  headGroup.add(mesh(pharynxGeo, pharynxMat, 'pharyngealTunnel', null, null, null, true));
-
-  /* -- 6 subtle translucent heat-saliva strands stretching between the
-   *    upper and lower fangs when jawPivot.rotation.x > 0.25. -- */
-
-  const salivaStrands = [];
-  for (let i = 0; i < 6; i++) {
-    const side = i % 2 === 0 ? 1 : -1;
-    const zAnchor = 4.4 + Math.floor(i / 2) * 2.4;
-    const geo = G(new THREE.BufferGeometry());
-    const pos = new Float32Array(5 * 4 * 3);
-    const idx = [];
-    for (let r = 0; r < 4; r++) {
-      for (let c = 0; c < 4; c++) {
-        const a = r * 4 + c;
-        const a1 = r * 4 + ((c + 1) % 4);
-        idx.push(a, a1, a + 4, a1, a1 + 4, a + 4);
+    for (let i = 0; i < tub; i++) {
+      for (let j = 0; j < rad; j++) {
+        const a = i * (rad + 1) + j;
+        const b = a + rad + 1;
+        // V4 winding audit: Frenet frames give B = T x N, so the ring sweep is
+        // CCW about the tangent; (a, a+1, b) faces strictly outward.
+        indices.push(a, a + 1, b, b, a + 1, b + 1);
       }
     }
-    geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-    geo.setIndex(idx);
+    if (capStart) {
+      const P0 = curve.getPointAt(0);
+      const ci = positions.length / 3;
+      positions.push(P0.x, P0.y, P0.z);
+      uvs.push(0, 0);
+      if (colorFn) { colorFn(0, col); colors.push(col.r, col.g, col.b); }
+      for (let j = 0; j < rad; j++) indices.push(ci, j + 1, j);
+    }
+    if (capEnd) {
+      const P1 = curve.getPointAt(1);
+      const start = tub * (rad + 1);
+      const ci = positions.length / 3;
+      positions.push(P1.x, P1.y, P1.z);
+      uvs.push(1, 0);
+      if (colorFn) { colorFn(1, col); colors.push(col.r, col.g, col.b); }
+      for (let j = 0; j < rad; j++) indices.push(ci, start + j, start + j + 1);
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+    geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+    if (colorFn) geo.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+    geo.setIndex(indices);
+    geo.userData.grid = { stride: rad + 1, rows: tub + 1, axial };
     geo.computeVertexNormals();
-    const m = new THREE.Mesh(geo, salivaMat);
-    m.name = `salivaStrand_${i}`;
-    m.visible = false;
-    m.frustumCulled = false;
-    m.userData.noShadow = true;
-    headGroup.add(m);
-    salivaStrands.push({ mesh: m, geo, pos, side, zAnchor, r: 0.012 + (i % 3) * 0.003 });
+    weldSeamNormals(geo);
+    return geo;
   }
 
-  function updateSaliva(angle, t) {
-    const active = angle > 0.25;
-    const ca = Math.cos(angle), sa = Math.sin(angle);
-    const py = jawPivot.position.y, pz = jawPivot.position.z;
-    for (let i = 0; i < salivaStrands.length; i++) {
-      const st = salivaStrands[i];
-      st.mesh.visible = active;
-      if (!active) continue;
-      const s = st.side;
-      const z = st.zAnchor;
-      const up = skullProfile(z);
-      const upper = new THREE.Vector3(s * up.rx * 0.86, up.cy - up.ry * 0.52, z);
-      const lz = Math.min(9.2, z - pz);
-      const lp = jawProfile(lz);
-      const lower = new THREE.Vector3(
-        s * lp.rx * 0.84,
-        lp.cy + lp.ry * 0.58 * ca - lz * sa + py,
-        lp.cy + lp.ry * 0.58 * sa + lz * ca + pz,
-      );
-      const arr = st.pos;
-      for (let r = 0; r < 5; r++) {
-        const v = r / 4;
-        const cx = upper.x + (lower.x - upper.x) * v + Math.sin(v * Math.PI) * Math.sin(t * 3 + i) * 0.09;
-        const cy = upper.y + (lower.y - upper.y) * v;
-        const cz = upper.z + (lower.z - upper.z) * v + Math.sin(v * Math.PI) * 0.14;
-        const rr = st.r * (0.5 + 0.5 * Math.sin(v * Math.PI));
-        for (let c = 0; c < 4; c++) {
-          const a = (c / 4) * TAU;
-          const idx = (r * 4 + c) * 3;
-          arr[idx] = cx + Math.cos(a) * rr;
-          arr[idx + 1] = cy;
-          arr[idx + 2] = cz + Math.sin(a) * rr;
+  /** Small cone spike (osteoderms, nostril ridges, frills). */
+  function spike(pos, dir, r, h, mat, radial) {
+    _v1.copy(dir).normalize();
+    const geo = new THREE.ConeGeometry(r, h, radial || 7, 1, false);
+    geo.translate(0, h / 2, 0);
+    const mesh = new THREE.Mesh(geo, mat);
+    mesh.position.copy(pos);
+    mesh.quaternion.setFromUnitVectors(_up, _v1);
+    return mesh;
+  }  function hash01(n) {
+    const x = Math.sin(n * 127.1 + 311.7) * 43758.5453;
+    return x - Math.floor(x);
+  }
+  /** Smooth piecewise profile through [t, value] knots. */
+  function profile(knots, t) {
+    for (let i = 0; i < knots.length - 1; i++) {
+      const a = knots[i];
+      const b = knots[i + 1];
+      if (t <= b[0]) {
+        const k = Math.max(0, Math.min(1, (t - a[0]) / ((b[0] - a[0]) || 1)));
+        return a[1] + (b[1] - a[1]) * k * k * (3 - 2 * k);
+      }
+    }
+    return knots[knots.length - 1][1];
+  }
+
+  // ------------------------------------------------------------------
+  // V6 — anatomical stamps: soft muscle / bone volumes pressed into a loft
+  // along its normals. stamp = { a, b?, r, amp } (capsule a-b, radius r).
+  // Defined on +X and mirrored through |x|, so both flanks match exactly.
+  // ------------------------------------------------------------------
+  function stampAmount(stamps, x, y, z) {
+    const px = Math.abs(x);
+    let sum = 0;
+    for (const s of stamps) {
+      const a = s.a;
+      let dx = px - a[0];
+      let dy = y - a[1];
+      let dz = z - a[2];
+      if (s.b) {
+        const ex = s.b[0] - a[0];
+        const ey = s.b[1] - a[1];
+        const ez = s.b[2] - a[2];
+        const t = Math.max(0, Math.min(1, (dx * ex + dy * ey + dz * ez) / (ex * ex + ey * ey + ez * ez)));
+        dx -= ex * t;
+        dy -= ey * t;
+        dz -= ez * t;
+      }
+      const q = (dx * dx + dy * dy + dz * dz) / (s.r * s.r);
+      if (q < 1) sum += s.amp * (1 - q) * (1 - q);
+    }
+    return sum;
+  }
+  function applyStamps(geo, stamps) {
+    const pos = geo.attributes.position;
+    const nrm = geo.attributes.normal;
+    const g = geo.userData.grid;
+    const count = g.rows * g.stride;
+    for (let v = 0; v < count; v++) {
+      const x = pos.getX(v);
+      const y = pos.getY(v);
+      const z = pos.getZ(v);
+      const d = stampAmount(stamps, x, y, z);
+      if (d !== 0) pos.setXYZ(v, x + nrm.getX(v) * d, y + nrm.getY(v) * d, z + nrm.getZ(v) * d);
+    }
+    geo.computeVertexNormals();
+    return weldSeamNormals(geo);
+  }
+  /** loftSurface() that also rides the stamped muscle relief. */
+  function stampedSurface(rings, stamps, z, a, P, N) {
+    loftSurface(rings, z, a, P, N);
+    return P.addScaledVector(N, stampAmount(stamps, P.x, P.y, P.z));
+  }
+  /** Re-sample coarse rings to an even axial step (dense, isotropic quads). */
+  function denseRings(rings, step) {
+    const out = [];
+    for (let i = 0; i < rings.length - 1; i++) {
+      const n = Math.max(1, Math.round(Math.abs(rings[i + 1].z - rings[i].z) / step));
+      for (let k = 0; k < n; k++) out.push(ringBetween(rings, i, k / n));
+    }
+    out.push(ringBetween(rings, rings.length - 2, 1));
+    return out;
+  }
+
+  /**
+   * V6 — continuous limb loft: ONE skin from hip to foot with elliptical
+   * stations { p, rx (lateral), rz (fore-aft) } and a muscle shape function
+   * shape(t, a) (a = 0 lateral +X, PI/2 forward). No joint seams to pinch.
+   */
+  function limbSampler(stations, shape) {
+    const curve = new THREE.CatmullRomCurve3(stations.map((s) => s.p.clone()), false, 'catmullrom', 0.5);
+    const rings = stations.map((s, i) => ({ z: i, rx: s.rx, ry: s.rz }));
+    const T = new THREE.Vector3();
+    const X = new THREE.Vector3();
+    const F = new THREE.Vector3();
+    return (t, a, P, N) => {
+      const u = Math.max(0, Math.min(1, t));
+      // section planes follow a smoothed tangent, so neighbouring rings never
+      // cross on the inside of the knee / hock bend (no fold, no pinch)
+      curve.getPoint(Math.min(1, u + 0.13), T).sub(curve.getPoint(Math.max(0, u - 0.13), P)).normalize();
+      curve.getPoint(u, P);
+      X.set(1, 0, 0).addScaledVector(T, -T.x).normalize();
+      F.crossVectors(T, X).normalize();
+      const r = ringAtZ(rings, u * (stations.length - 1));
+      const k = shape ? shape(u, a) : 1;
+      N.set(0, 0, 0).addScaledVector(X, Math.cos(a) * r.rx * k).addScaledVector(F, Math.sin(a) * r.ry * k);
+      P.add(N);
+      // ellipse gradient = outward normal of the un-shaped section
+      N.set(0, 0, 0).addScaledVector(X, Math.cos(a) / r.rx).addScaledVector(F, Math.sin(a) / r.ry).normalize();
+      return P;
+    };
+  }
+  function limbLoft(sample, rows, rad, uRep) {
+    const positions = [];
+    const uvs = [];
+    const indices = [];
+    const axial = [];
+    const P = new THREE.Vector3();
+    const N = new THREE.Vector3();
+    const C = new THREE.Vector3();
+    const prev = new THREE.Vector3();
+    let acc = 0;
+    let vAcc = 0;
+    for (let i = 0; i <= rows; i++) {
+      const t = i / rows;
+      const row = [];
+      C.set(0, 0, 0);
+      let girth = 0;
+      for (let j = 0; j <= rad; j++) {
+        sample(t, (j / rad) * Math.PI * 2, P, N);
+        if (j > 0) girth += Math.hypot(P.x - row[row.length - 3], P.y - row[row.length - 2], P.z - row[row.length - 1]);
+        row.push(P.x, P.y, P.z);
+        if (j < rad) C.addScaledVector(P, 1 / rad);
+      }
+      const seg = i > 0 ? C.distanceTo(prev) : 0;
+      prev.copy(C);
+      acc += seg;
+      vAcc += seg * uRep / Math.max(0.6, girth);
+      axial.push(acc);
+      for (const q of row) positions.push(q);
+      for (let j = 0; j <= rad; j++) uvs.push((j / rad) * uRep, vAcc);
+    }
+    for (let i = 0; i < rows; i++) {
+      for (let j = 0; j < rad; j++) {
+        const a = i * (rad + 1) + j;
+        const b = a + rad + 1;
+        indices.push(a, a + 1, b, b, a + 1, b + 1); // X x F = T => CCW about T
+      }
+    }
+    for (const end of [0, 1]) { // closed caps
+      const start = end ? rows * (rad + 1) : 0;
+      const ci = positions.length / 3;
+      C.set(0, 0, 0);
+      for (let j = 0; j < rad; j++) C.add(P.fromArray(positions, (start + j) * 3));
+      C.multiplyScalar(1 / rad);
+      positions.push(C.x, C.y, C.z);
+      uvs.push(0.5, end ? vAcc : 0);
+      for (let j = 0; j < rad; j++) {
+        if (end) indices.push(ci, start + j, start + j + 1);
+        else indices.push(ci, start + j + 1, start + j);
+      }
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+    geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+    geo.setIndex(indices);
+    geo.userData.grid = { stride: rad + 1, rows: rows + 1, axial };
+    geo.computeVertexNormals();
+    return weldSeamNormals(geo);
+  }
+
+  /** Merge indexed geometries that share the position / uv layout. */
+  function mergeGeos(geos) {
+    const positions = [];
+    const uvs = [];
+    const indices = [];
+    for (const g of geos) {
+      const off = positions.length / 3;
+      for (const q of g.attributes.position.array) positions.push(q);
+      for (const q of g.attributes.uv.array) uvs.push(q);
+      for (const q of g.index.array) indices.push(q + off);
+      g.dispose();
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+    geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+    geo.setIndex(indices);
+    geo.computeVertexNormals();
+    return geo;
+  }
+
+  // ------------------------------------------------------------------
+  // Root & pivot hierarchy
+  // ------------------------------------------------------------------
+  const group = new THREE.Group();
+  group.name = 'balerion_root';
+  // design units -> meters. Scaled at the very end of the build, so every rest
+  // pose, skin bind and surface query below lives in plain design units.
+  const rig = new THREE.Group();
+  rig.name = 'balerion_rig';
+  group.add(rig);
+
+  const bodyPivot = new THREE.Group();
+  bodyPivot.name = 'bodyPivot';
+  rig.add(bodyPivot);
+
+  const torsoGroup = new THREE.Group();
+  torsoGroup.name = 'torsoGroup';
+  const pelvisGroup = new THREE.Group();
+  pelvisGroup.name = 'pelvisGroup';
+  const neckRoot = new THREE.Group();
+  neckRoot.name = 'neckRoot';
+  const tailRoot = new THREE.Group();
+  tailRoot.name = 'tailRoot';
+  const leftLegPivot = new THREE.Group();
+  leftLegPivot.name = 'leftLegPivot';
+  const rightLegPivot = new THREE.Group();
+  rightLegPivot.name = 'rightLegPivot';
+  const leftWingPivot = new THREE.Group();
+  leftWingPivot.name = 'leftWingPivot';
+  const rightWingPivot = new THREE.Group();
+  rightWingPivot.name = 'rightWingPivot';
+
+  bodyPivot.add(torsoGroup, pelvisGroup, leftLegPivot, rightLegPivot, tailRoot, neckRoot);
+  torsoGroup.add(leftWingPivot, rightWingPivot);
+
+  // ------------------------------------------------------------------
+  // Debug bounds box (options.debugBounds): [205, 34, 125] m, bottom y = 0
+  // ------------------------------------------------------------------
+  if (opts.debugBounds) {
+    const boundsGeo = new THREE.BoxGeometry(BALERION_META.wingspan_m, BALERION_META.height_m, BALERION_META.length_m);
+    const edges = new THREE.EdgesGeometry(boundsGeo);
+    boundsGeo.dispose();
+    const boundsMat = new THREE.LineBasicMaterial({ color: 0x33ff66, transparent: true, opacity: 0.4 });
+    const bounds = new THREE.LineSegments(edges, boundsMat);
+    bounds.name = 'debugBounds';
+    bounds.position.set(0, BALERION_META.height_m / 2, 0);
+    group.add(bounds);
+  }
+
+  // ------------------------------------------------------------------
+  // V6 — SPINE RIG. One continuous hide runs tail tip -> pelvis -> chest ->
+  // neck -> skull base and is skinned over the articulated pivots, so there
+  // is no collar, step or gap anywhere: the skin itself bends.
+  //
+  // "Rest space" = bodyPivot space with the spine dead straight along Z. All
+  // spine lofts, ventral plates, fins, thorns and osteoderms are authored
+  // there; the pivots then pose them.
+  // ------------------------------------------------------------------
+  const TAIL_Y = 7.30;
+  const tailSegments = [];
+  const tailLengths = [2.6, 2.4, 2.2, 2.0, 1.9, 1.8, 1.7, 1.5, 1.2, 0.76];
+  tailRoot.position.set(0, TAIL_Y, TORSO_REAR_Z);
+  for (let i = 0; i < tailLengths.length; i++) {
+    const seg = new THREE.Group();
+    seg.name = 'tailSegment' + i;
+    if (i > 0) seg.position.z = -tailLengths[i - 1];
+    (i === 0 ? tailRoot : tailSegments[i - 1]).add(seg);
+    tailSegments.push(seg);
+  }
+
+  const NECK_SEGMENTS = 6;
+  const NECK_LENGTH = 10.0;
+  const neckSegLen = NECK_LENGTH / NECK_SEGMENTS;
+  const NECK_ROOT_Y = 8.95;
+  const NECK_ROOT_Z = 5.2;
+  const neckSegments = [];
+  neckRoot.position.set(0, NECK_ROOT_Y, NECK_ROOT_Z);
+  for (let i = 0; i < NECK_SEGMENTS; i++) {
+    const seg = new THREE.Group();
+    seg.name = 'neckSegment' + i;
+    if (i > 0) seg.position.z = neckSegLen;
+    (i === 0 ? neckRoot : neckSegments[i - 1]).add(seg);
+    neckSegments.push(seg);
+  }
+  const headGroup = new THREE.Group();
+  headGroup.name = 'headGroup';
+  headGroup.position.set(0, 0, neckSegLen);
+  neckSegments[NECK_SEGMENTS - 1].add(headGroup);
+  const HEAD_Z = NECK_ROOT_Z + NECK_LENGTH; // rest-space z of the skull origin
+
+  // breathing chest: scales about the body axis (V5.1 scaled about the ground)
+  const chestBone = new THREE.Group();
+  chestBone.name = 'chestBone';
+  chestBone.position.set(0, 8.1, 0.8);
+  torsoGroup.add(chestBone);
+
+  // bones ordered tail tip -> head, joints between neighbours in rest space
+  const spineBones = [...tailSegments].reverse();
+  spineBones.push(chestBone, ...neckSegments, headGroup);
+  const spineJoints = [];
+  {
+    let z = TORSO_REAR_Z;
+    const zs = [z];
+    for (let i = 0; i < tailLengths.length - 1; i++) { z -= tailLengths[i]; zs.push(z); }
+    zs.reverse(); // joint k sits between bone k and bone k + 1
+    for (let i = 0; i <= NECK_SEGMENTS; i++) zs.push(NECK_ROOT_Z + i * neckSegLen);
+    for (let k = 0; k < zs.length; k++) {
+      const lo = k > 0 ? zs[k] - zs[k - 1] : tailLengths[tailLengths.length - 1];
+      const hi = k < zs.length - 1 ? zs[k + 1] - zs[k] : 1.0;
+      // blend over (almost) half of each neighbour => curvature spreads evenly
+      spineJoints.push({ z: zs[k], lo: Math.min(1.5, lo * 0.49), hi: Math.min(1.5, hi * 0.49) });
+    }
+  }
+  const _sw = { lo: 0, hi: 0, t: 0 };
+  function spineWeight(z) {
+    for (let k = 0; k < spineJoints.length; k++) {
+      const j = spineJoints[k];
+      if (z < j.z - j.lo) { _sw.lo = k; _sw.hi = k; _sw.t = 0; return _sw; }
+      if (z <= j.z + j.hi) {
+        const x = (z - j.z + j.lo) / (j.lo + j.hi);
+        _sw.lo = k;
+        _sw.hi = k + 1;
+        _sw.t = x * x * (3 - 2 * x);
+        return _sw;
+      }
+    }
+    _sw.lo = spineJoints.length;
+    _sw.hi = _sw.lo;
+    _sw.t = 0;
+    return _sw;
+  }
+  group.updateMatrixWorld(true);
+  const spineSkeleton = new THREE.Skeleton(spineBones); // inverses = straight rest pose
+  const spineSkins = [];
+  function addSpineSkin(geo, mat, name) {
+    const p = geo.attributes.position;
+    const si = new Uint16Array(p.count * 4);
+    const sw = new Float32Array(p.count * 4);
+    for (let v = 0; v < p.count; v++) {
+      const w = spineWeight(p.getZ(v));
+      si[v * 4] = w.lo;
+      si[v * 4 + 1] = w.hi;
+      sw[v * 4] = 1 - w.t;
+      sw[v * 4 + 1] = w.t;
+    }
+    geo.setAttribute('skinIndex', new THREE.BufferAttribute(si, 4));
+    geo.setAttribute('skinWeight', new THREE.BufferAttribute(sw, 4));
+    const mesh = new THREE.SkinnedMesh(geo, mat);
+    mesh.name = name;
+    mesh.frustumCulled = false; // bounds follow the bones, not the rest pose
+    bodyPivot.add(mesh);
+    mesh.updateMatrixWorld(true);
+    mesh.bind(spineSkeleton, mesh.matrixWorld);
+    spineSkins.push(mesh);
+    return mesh;
+  }
+  /** Instance anchor: a plain bone group, or SPINE = skinned like the hide. */
+  const SPINE = { spine: true };
+  function bindAnchor(anchor, z, local) {
+    if (anchor !== SPINE) return { anchor, local };
+    const w = spineWeight(z);
+    return { anchor: null, lo: w.lo, hi: w.hi, t: w.t, local };
+  }
+
+  // ------------------------------------------------------------------
+  // BODY RINGS. The old torso read as an egg with a neck plugged into it. This
+  // one is a ribcage: widest high up at the shoulder girdle, narrowing to a
+  // keel (vee), drawn up into the waist, and rising tangentially into the neck.
+  // Belly line: chest 5.0 du, waist 5.75 du, hips 5.4 du.
+  // ------------------------------------------------------------------
+  const bodyRings = [];
+  {
+    const N = 12;
+    const TAIL_LEN = 18.06;
+    for (let k = N; k >= 1; k--) {
+      const s = k / N;
+      const r = 0.13 + 1.36 * Math.pow(1 - s, 1.10);
+      bodyRings.push({
+        z: TORSO_REAR_Z - TAIL_LEN * s, cy: TAIL_Y, rx: r, ry: r * 1.05,
+        ridge: 0.24 * (1 - s), keel: 0.06 * (1 - s), tendon: 0.035 * (1 - s), sq: 0.95,
+      });
+    }
+    bodyRings.push(
+      { z: TORSO_REAR_Z, cy: TAIL_Y, rx: 1.55, ry: 1.62, ridge: 0.28, keel: 0.08, tendon: 0.035, sq: 0.95 },
+      { z: -4.2, cy: 7.38, rx: 1.86, ry: 1.80, ridge: 0.32, keel: 0.08, sq: 0.95 },
+      { z: -2.9, cy: 7.50, rx: 1.98, ry: 1.82, ridge: 0.34, keel: 0.08, sq: 0.95 },
+      { z: -1.5, cy: 7.72, rx: 2.00, ry: 1.80, ridge: 0.36, keel: 0.08, vee: 0.14, sq: 0.94 },
+      { z: 0.0, cy: 7.96, rx: 2.30, ry: 2.16, ridge: 0.38, keel: 0.12, vee: 0.26, sq: 0.93 },
+      { z: 1.5, cy: 8.10, rx: 2.64, ry: 2.50, ridge: 0.40, keel: 0.18, vee: 0.36, sq: 0.91 },
+      { z: 2.9, cy: 8.18, rx: 2.72, ry: 2.60, ridge: 0.40, keel: 0.24, vee: 0.42, sq: 0.91 },
+      { z: 4.2, cy: 8.32, rx: 2.48, ry: 2.42, ridge: 0.38, keel: 0.22, vee: 0.40, sq: 0.92 },
+      { z: 5.4, cy: 8.58, rx: 2.08, ry: 2.08, ridge: 0.34, keel: 0.16, vee: 0.28, tendon: 0.02, sq: 0.94 },
+      { z: 6.6, cy: 8.82, rx: 1.74, ry: 1.78, ridge: 0.30, keel: 0.12, vee: 0.16, tendon: 0.05, sq: 0.96 },
+      { z: 7.9, cy: NECK_ROOT_Y, rx: 1.50, ry: 1.56, ridge: 0.27, keel: 0.10, vee: 0.08, tendon: 0.075, sq: 0.97 },
+      { z: 9.4, cy: NECK_ROOT_Y, rx: 1.34, ry: 1.41, ridge: 0.25, keel: 0.07, tendon: 0.085, sq: 0.97 },
+      { z: 10.9, cy: NECK_ROOT_Y, rx: 1.24, ry: 1.30, ridge: 0.23, keel: 0.06, tendon: 0.085, sq: 0.97 },
+      { z: 12.4, cy: NECK_ROOT_Y, rx: 1.17, ry: 1.22, ridge: 0.21, keel: 0.05, tendon: 0.080, sq: 0.97 },
+      { z: 13.7, cy: NECK_ROOT_Y, rx: 1.15, ry: 1.17, ridge: 0.19, keel: 0.05, tendon: 0.065, sq: 0.95 },
+      { z: 14.7, cy: NECK_ROOT_Y + 0.03, rx: 1.20, ry: 1.12, ridge: 0.16, keel: 0.03, tendon: 0.04, sq: 0.93 },
+      { z: HEAD_Z + 0.22, cy: NECK_ROOT_Y + 0.08, rx: 1.22, ry: 0.98, ridge: 0.10, keel: 0.02, tendon: 0.02, sq: 0.91 }
+    );
+  }
+  const bodyStamps = [
+    { a: [1.75, 9.75, 2.9], b: [2.55, 9.05, 1.9], r: 1.85, amp: 0.42 },   // scapula + deltoid mass
+    { a: [0.80, 6.15, 4.4], b: [2.45, 8.70, 3.2], r: 1.40, amp: 0.36 },   // pectoralis major, keel -> shoulder
+    { a: [0.62, 5.90, 2.9], b: [2.20, 7.90, 1.6], r: 1.00, amp: 0.20 },   // lower pectoral strake
+    { a: [0.0, 5.90, 5.0], b: [0.0, 5.35, 2.6], r: 0.55, amp: -0.10 },    // sternal cleft between the pectorals
+    { a: [1.15, 7.30, 5.9], b: [2.10, 8.90, 4.5], r: 0.95, amp: 0.20 },   // brachiocephalic: neck -> shoulder
+    { a: [2.10, 9.10, 0.6], b: [1.60, 8.50, -2.6], r: 1.25, amp: 0.17 },  // latissimus to the hip
+    { a: [1.15, 8.30, -3.3], b: [1.85, 7.00, -3.0], r: 2.15, amp: 0.50 }, // haunch swell into the thigh
+    { a: [1.05, 7.70, -4.8], b: [0.75, 7.45, -9.4], r: 1.05, amp: 0.15 }, // caudofemoral tail muscle
+    { a: [1.80, 7.00, -1.3], r: 1.35, amp: -0.16 },                       // tucked flank hollow
+    { a: [1.40, 9.75, 4.9], b: [1.10, 9.80, 7.6], r: 0.95, amp: 0.17 },   // trapezius into the neck
+  ];
+  for (let i = 0; i < 8; i++) { // ribcage relief
+    const z = 2.3 - i * 0.56;
+    bodyStamps.push({ a: [2.35, 8.70, z + 0.15], b: [1.75, 6.55, z - 0.35], r: 0.27, amp: 0.085 });
+  }
+  const bodySurface = (z, a, P, N) => stampedSurface(bodyRings, bodyStamps, z, a, P, N);
+  {
+    const geo = sculptedLoft(denseRings(bodyRings, 0.185), 76, true, false, 1, 3); // open inside the skull: the gullet runs through
+    applyStamps(geo, bodyStamps);
+    addSpineSkin(craggyDisplace(geo, 0.062, 1.30, 0.8), matScale, 'torso');
+  }
+
+  // V6 — flush overlapping ventral plates, throat -> belly -> tail base. They
+  // only span the underside (no rings around the neck) and their free edges
+  // point tailward like a snake's gastrosteges.
+  {
+    const P = new THREE.Vector3();
+    const N = new THREE.Vector3();
+    const SU = 10;
+    const rowsV = [[0, 0.004], [0.30, 0.030], [0.72, 0.052], [1.0, 0.062], [1.0, -0.02]];
+    const geos = [];
+    let z = HEAD_Z - 1.15;
+    let i = 0;
+    while (z > -8.6) {
+      const r = ringAtZ(bodyRings, z);
+      const pitch = 0.20 + 0.105 * r.rx;                // plates grow with the girth
+      const half = 0.60 - 0.05 * Math.min(1, Math.max(0, (z - 6) / 6));
+      const positions = [];
+      const uvs = [];
+      const indices = [];
+      for (const [v, lift] of rowsV) {
+        for (let j = 0; j <= SU; j++) {
+          const u = (j / SU) * 2 - 1;
+          const edge = 1 - Math.pow(Math.abs(u), 5);
+          const zz = z + 0.10 * pitch - v * pitch * 1.42 + 0.26 * pitch * u * u; // chevron free edge
+          bodySurface(zz, -Math.PI / 2 + u * half, P, N);
+          P.addScaledVector(N, 0.012 + (lift * (0.6 + 0.35 * r.rx)) * edge - 0.03 * (1 - edge));
+          positions.push(P.x, P.y, P.z);
+          uvs.push((u * half * r.rx) / PLATE_TILE + i * 0.37, (v * pitch) / PLATE_TILE + i * 0.23);
+        }
+      }
+      for (let q = 0; q < rowsV.length - 1; q++) {
+        for (let j = 0; j < SU; j++) {
+          const a = q * (SU + 1) + j;
+          const b = a + SU + 1;
+          indices.push(a, b, a + 1, b, b + 1, a + 1); // rows run -Z
+        }
+      }
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+      g.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+      g.setIndex(indices);
+      geos.push(g);
+      z -= pitch;
+      i++;
+    }
+    addSpineSkin(mergeGeos(geos), matScaleDark, 'ventralPlates');
+  }
+
+  // Tail tip: tower-breaking spiked club (rides the last tail segment)
+  {
+    const tip = tailSegments[tailSegments.length - 1];
+    const z0 = -tailLengths[tailLengths.length - 1] + 0.95;
+    const club = new THREE.Mesh(craggyDisplace(sculptedLoft([
+      { z: z0 + 0.55, rx: 0.15, ry: 0.15 },
+      { z: z0 + 0.15, rx: 0.27, ry: 0.24, ridge: 0.04 },
+      { z: z0 - 0.30, rx: 0.42, ry: 0.33, ridge: 0.06 },
+      { z: z0 - 0.72, rx: 0.36, ry: 0.28, ridge: 0.06 },
+      { z: z0 - 1.10, rx: 0.17, ry: 0.13, ridge: 0.03 },
+      { z: z0 - 1.45, rx: 0.02, ry: 0.02 },
+    ], 22, true, true, 5), 0.03, 4.0, 0.3), matScaleDark);
+    club.name = 'tailClub';
+    tip.add(club);
+    for (let i = 0; i < 9; i++) {
+      const a = (i / 9) * Math.PI * 2 + 0.35;
+      const zr = z0 - 0.10 - (i % 3) * 0.28;
+      const L = 0.62 + 0.26 * ((i * 7) % 3);
+      const c = Math.cos(a);
+      const s = Math.sin(a);
+      tip.add(new THREE.Mesh(tubeAlongCurve([
+        new THREE.Vector3(c * 0.22, s * 0.18, zr),
+        new THREE.Vector3(c * (0.30 + L * 0.5), s * (0.24 + L * 0.42), zr - L * 0.28),
+        new THREE.Vector3(c * (0.30 + L * 0.8), s * (0.24 + L * 0.66), zr - L * 0.85),
+      ], (t) => 0.115 * Math.pow(1 - t, 0.8) + 0.008, 12, 9, null, true, true), matClaw));
+    }
+  }
+
+  // ------------------------------------------------------------------
+  // V6 — Muscular digitigrade hind legs: each leg is ONE continuous loft from
+  // inside the pelvis through haunch, knee, calf and hock to the foot.
+  // Talon tips rest exactly on world y = 0 (hip pivot at y = 6.4 du).
+  // ------------------------------------------------------------------
+  const HIP_X = 1.72;
+  const HIP_Y = 6.4;
+  const HIP_Z = -3.15;
+  const legSamplers = {};
+  const HALF_PI = Math.PI / 2;
+  const bump = (x, c, w) => { const q = (x - c) / w; return Math.exp(-q * q); };
+  function buildLeg(side) {
+    const pivot = side < 0 ? leftLegPivot : rightLegPivot;
+    pivot.position.set(side * HIP_X, HIP_Y, HIP_Z);
+    const V = (x, y, z) => new THREE.Vector3(side * x, y, z);
+    const stations = [
+      { p: V(-0.75, 1.15, -0.30), rx: 0.95, rz: 1.35 },
+      { p: V(-0.12, 0.15, 0.02), rx: 1.36, rz: 1.86 },
+      { p: V(0.36, -0.92, 0.40), rx: 1.34, rz: 1.60 },
+      { p: V(0.56, -1.95, 0.66), rx: 1.10, rz: 1.28 },   // knee
+      { p: V(0.62, -2.85, 0.30), rx: 0.98, rz: 1.13 },   // gastrocnemius
+      { p: V(0.64, -3.68, -0.32), rx: 0.74, rz: 0.86 },
+      { p: V(0.66, -4.45, -0.90), rx: 0.55, rz: 0.66 },  // hock
+      { p: V(0.68, -5.10, -0.52), rx: 0.54, rz: 0.55 },
+      { p: V(0.70, -5.66, 0.04), rx: 0.62, rz: 0.58 },   // foot
+      { p: V(0.70, -5.98, 0.46), rx: 0.48, rz: 0.30 },   // instep, buried between the toes
+    ];
+    const out = side > 0 ? 0 : Math.PI; // angle of the lateral (outer) face
+    const shape = (tt, a) => {
+      const t = tt * 9 / 8; // keyed to the hip..foot stations, instep excluded
+      const dOut = dAng(a, out);
+      const dFront = dAng(a, HALF_PI);
+      const dBack = dAng(a, -HALF_PI);
+      return 1
+        + 0.11 * bump(t, 0.22, 0.13) * bump(dAng(a, HALF_PI + dAng(out, HALF_PI) * 0.5), 0, 0.50) // quadriceps
+        + 0.09 * bump(t, 0.20, 0.12) * bump(dBack, 0, 0.55)       // hamstring
+        - 0.07 * bump(t, 0.20, 0.14) * bump(dAng(a, out - Math.sign(dAng(HALF_PI, out)) * 0.42), 0, 0.22) // groove
+        + 0.10 * bump(t, 0.385, 0.05) * bump(dFront, 0, 0.55)     // kneecap
+        + 0.17 * bump(t, 0.50, 0.085) * bump(dBack, 0, 0.62)      // calf belly
+        + 0.07 * bump(t, 0.50, 0.10) * bump(dOut, 0, 0.45)
+        + 0.24 * bump(t, 0.685, 0.075) * bump(dBack, 0, 0.30)     // Achilles tendon
+        + 0.12 * bump(t, 0.755, 0.04) * bump(dBack, 0, 0.60)      // hock point
+        + 0.06 * bump(t, 0.90, 0.07) * Math.cos(a * 4);           // metatarsal tendons
+    };
+    const sample = limbSampler(stations, shape);
+    legSamplers[side] = sample;
+    const leg = new THREE.Mesh(craggyDisplace(limbLoft(sample, 84, 36, 2), 0.034, 1.9, 0.7), matScale);
+    leg.name = (side < 0 ? 'left' : 'right') + 'Leg';
+    pivot.add(leg);
+
+    // V6 — wide-splayed heavy toes with knuckles, pads and sickle talons
+    const foot = stations[stations.length - 2].p;
+    const FLOOR = -HIP_Y; // world y = 0
+    const toes = [
+      { yaw: side * 0.80, len: 1.62, r: 0.335, talon: 1.05 },   // outer
+      { yaw: side * 0.10, len: 1.92, r: 0.360, talon: 1.18 },   // middle
+      { yaw: side * -0.58, len: 1.55, r: 0.335, talon: 1.05 },  // inner
+      { yaw: Math.PI - side * 0.35, len: 0.95, r: 0.270, talon: 0.82 }, // hallux
+    ];
+    for (const toe of toes) {
+      const d = new THREE.Vector3(Math.sin(toe.yaw), 0, Math.cos(toe.yaw));
+      const at = (f, h) => new THREE.Vector3(foot.x, FLOOR + h, foot.z).addScaledVector(d, f);
+      const L = toe.len;
+      const r = toe.r;
+      pivot.add(new THREE.Mesh(
+        tubeAlongCurve([at(-0.05, 0.62), at(L * 0.34, 0.62), at(L * 0.66, 0.48), at(L * 0.92, r * 0.98), at(L * 1.05, r * 0.95)],
+          (t) => r * (1.12 - 0.26 * t) * (1 + 0.13 * Math.pow(Math.sin(t * Math.PI * 3), 2)) * (t > 0.94 ? 1 - (t - 0.94) * 5 : 1),
+          22, 14, null, true, true),
+        matScale
+      ));
+      // plantar pads: flattened cushions kissing the ground under each joint
+      for (const f of [0.42, 0.86]) {
+        const pad = new THREE.Mesh(new THREE.SphereGeometry(r * 0.95, 12, 8), matScaleDark);
+        pad.scale.set(0.95, 0.52, 1.25);
+        pad.position.copy(at(L * f, r * 0.95 * 0.52 + 0.012));
+        pad.rotation.y = toe.yaw;
+        pivot.add(pad);
+      }
+      // keratin cuff + sickle talon: arcs up and over, stabs down to y = 0
+      const K = toe.talon;
+      const cuff = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.60, r * 0.86, 0.22, 14, 1, true), matKeratin);
+      cuff.position.copy(at(L * 1.03, r * 1.10));
+      // baked rotation: a loose Box3 of the tilted mesh would dip below y = 0
+      cuff.geometry.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(_up, new THREE.Vector3(d.x, 0.10, d.z).normalize()));
+      pivot.add(cuff);
+      const TIP = 0.004;
+      pivot.add(new THREE.Mesh(
+        tubeAlongCurve([
+          at(L * 0.98, r * 1.05), at(L * 1.03 + K * 0.30, r * 1.42), at(L * 1.03 + K * 0.64, r * 1.12),
+          at(L * 1.03 + K * 0.88, r * 0.52), at(L * 1.03 + K * 0.95, TIP),
+        ], (t) => r * 0.66 * Math.pow(1 - t, 0.72) + TIP, 22, 12, null, true, true),
+        matClaw
+      ));
+    }
+  }
+  buildLeg(-1);
+  buildLeg(1);
+
+  // ------------------------------------------------------------------
+  // SKULL. Not Drogon's lance: a siege ram. Broad, deep and blunt, the muzzle
+  // nearly as wide as the braincase, crowned with short thick horns.
+  // Everything below hangs on `cranium`, which only scales (11.5 m, +Z = snout).
+  // ------------------------------------------------------------------
+  const SKULL_SCALE = 0.920;       // 4.2 authored units -> 3.864 du = 11.5 m
+  const cranium = new THREE.Group();
+  cranium.name = 'cranium';
+  cranium.scale.set(SKULL_SCALE * 1.10, SKULL_SCALE, SKULL_SCALE); // x may differ: the jaw hinges about x
+  cranium.updateMatrix();
+  headGroup.add(cranium);
+  // Broadening field: how much wider / deeper the head gets toward the muzzle
+  const FX = (z) => profile([[-0.6, 1.10], [0.8, 1.16], [2.1, 1.28], [3.2, 1.42], [4.2, 1.46]], z);
+  const FY = (z) => profile([[-0.6, 1.12], [0.8, 1.18], [2.1, 1.30], [3.2, 1.38], [4.2, 1.36]], z);
+  const broad = (p) => new THREE.Vector3(p[0] * FX(p[2]), p[1] * FY(p[2]), p[2]);
+  const broadRing = (r) => ({ ...r, cy: r.cy * FY(r.z), rx: r.rx * FX(r.z), ry: r.ry * FY(r.z), ridge: r.ridge ? r.ridge * 1.15 : 0 });
+  const broadStamp = (s) => ({ ...s, a: broad(s.a).toArray(), b: s.b ? broad(s.b).toArray() : undefined, r: s.r * 1.12 });
+  const skullRings = [
+    { z: -0.62, cy: 0.10, rx: 0.84, ry: 0.70, ridge: 0.12, sq: 0.92 },
+    { z: 0.10, cy: 0.20, rx: 1.10, ry: 0.86, ridge: 0.16, vault: 0.10, sq: 0.80 },
+    { z: 0.80, cy: 0.20, rx: 1.10, ry: 0.80, ridge: 0.16, vault: 0.22, sq: 0.76 },
+    { z: 1.45, cy: 0.12, rx: 0.96, ry: 0.68, ridge: 0.15, vault: 0.27, sq: 0.74 },
+    { z: 2.10, cy: 0.02, rx: 0.76, ry: 0.55, ridge: 0.15, vault: 0.27, sq: 0.76 },
+    { z: 2.80, cy: -0.05, rx: 0.61, ry: 0.46, ridge: 0.14, vault: 0.24, sq: 0.78 },
+    { z: 3.40, cy: -0.07, rx: 0.56, ry: 0.42, ridge: 0.10, vault: 0.20, sq: 0.80 },
+    { z: 3.85, cy: -0.10, rx: 0.48, ry: 0.36, ridge: 0.06, vault: 0.12, sq: 0.84 },
+    { z: 4.10, cy: -0.16, rx: 0.33, ry: 0.27, ridge: 0.03, vault: 0.05, sq: 0.90 },
+    { z: 4.20, cy: -0.21, rx: 0.17, ry: 0.16, sq: 1.0 },
+  ].map(broadRing);
+  const skullStamps = [
+    { a: [0.98, 0.34, 1.58], r: 0.42, amp: -0.24 },                       // deep orbit
+    { a: [0.80, 0.86, 0.70], b: [0.80, 0.56, 2.05], r: 0.34, amp: 0.15 }, // supraorbital shelf
+    { a: [0.76, -0.04, 2.45], b: [1.12, -0.06, 0.55], r: 0.29, amp: 0.19 }, // zygomatic ridge
+    { a: [0.92, 0.72, 0.15], r: 0.36, amp: -0.09 },                       // temporal fossa
+    { a: [1.05, 0.05, -0.10], r: 0.55, amp: 0.10 },                       // jaw-muscle bulge
+    { a: [0.26, 0.56, 2.05], b: [0.23, 0.33, 3.45], r: 0.17, amp: 0.085 }, // paired nasal ridges
+    { a: [0.50, 0.12, 2.90], r: 0.32, amp: -0.05 },                       // antorbital hollow
+    { a: [0.44, 0.12, 3.62], r: 0.36, amp: 0.13 },                        // flared nostril boss
+    { a: [0.50, 0.20, 3.76], r: 0.15, amp: -0.15 },                       // nostril pit
+    { a: [0.52, -0.34, 3.55], r: 0.26, amp: 0.06 },                       // war-canine root swell
+    { a: [0.60, -0.36, 2.62], r: 0.26, amp: 0.06 },                       // mid-canine root swell
+    { a: [0.42, 0.62, 0.95], b: [0.30, 0.50, 2.30], r: 0.26, amp: 0.10 }, // frontal crest rails
+  ].map(broadStamp);
+  const skullSurface = (z, a, P, N) => stampedSurface(skullRings, skullStamps, z, a, P, N);
+  {
+    const geo = sculptedLoft(denseRings(skullRings, 0.070), 64, true, true, 1, 2);
+    applyStamps(geo, skullStamps);
+    const skull = new THREE.Mesh(craggyDisplace(geo, 0.026, 3.4, 0.3), matScaleHead);
+    skull.name = 'skull';
+    cranium.add(skull);
+  }
+
+  /** Match a small tube's plate size to the big skull plates around it. */
+  function scaleUv(geo, k) {
+    const uv = geo.attributes.uv;
+    for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * k, uv.getY(i) * k);
+    return geo;
+  }
+
+  // Hooked premaxillary beak: a low armored lip wedge, not a ball
+  cranium.add(new THREE.Mesh(
+    craggyDisplace(sculptedLoft([
+      { z: 3.72, cy: -0.10, rx: 0.44, ry: 0.32, sq: 0.80 },
+      { z: 4.00, cy: -0.20, rx: 0.43, ry: 0.34, ridge: 0.06, sq: 0.78 },
+      { z: 4.20, cy: -0.30, rx: 0.33, ry: 0.32, ridge: 0.06, sq: 0.80 },
+      { z: 4.32, cy: -0.42, rx: 0.20, ry: 0.25, ridge: 0.04, sq: 0.85 },
+      { z: 4.38, cy: -0.52, rx: 0.06, ry: 0.13, sq: 0.95 },
+    ], 24, true, true, 4), 0.016, 5.0, 0.15), matScaleHead
+  ));
+
+  // Heavy craggy brow hoods: thick bone eaves roofing the orbit
+  for (const s of [-1, 1]) {
+    cranium.add(new THREE.Mesh(
+      scaleUv(craggyDisplace(tubeAlongCurve([
+        broad([s * 0.62, 0.46, -0.10]),
+        broad([s * 0.80, 0.78, 0.36]),
+        broad([s * 0.98, 0.84, 0.90]),
+        broad([s * 1.07, 0.70, 1.50]),
+        broad([s * 0.90, 0.52, 2.00]),
+        broad([s * 0.46, 0.24, 2.62]),
+      ], (t) => profile([[0, 0.07], [0.22, 0.20], [0.42, 0.28], [0.62, 0.27], [0.85, 0.16], [1, 0.04]], t), 36, 16, null, true, true),
+      0.030, 5.0, 0.25), 0.5),
+      matScaleHead
+    ));
+    // flared armored nostril rim + dark opening
+    cranium.add(new THREE.Mesh(
+      tubeAlongCurve([
+        broad([s * 0.40, 0.20, 3.98]),
+        broad([s * 0.40, 0.33, 3.82]),
+        broad([s * 0.49, 0.32, 3.62]),
+        broad([s * 0.60, 0.17, 3.60]),
+        broad([s * 0.56, 0.05, 3.76]),
+      ], (t) => 0.078 * Math.sin(Math.PI * (0.15 + 0.7 * t)) + 0.012, 22, 10, null, true, true),
+      matScaleHead
+    ));
+    const nostril = new THREE.Mesh(new THREE.SphereGeometry(0.145, 14, 10), matNostril);
+    nostril.position.copy(broad([s * 0.475, 0.175, 3.77]));
+    nostril.scale.set(0.75, 0.80, 1.20);
+    nostril.rotation.y = s * 0.45;
+    cranium.add(nostril);
+  }
+
+  // Deep-set fiery slit eyes under lowered, angry armored lids
+  for (const s of [-1, 1]) {
+    const R = 0.200;
+    const eyePos = broad([s * 0.755, 0.375, 1.56]);
+    const yaw = s * 1.02; // gaze: outward + forward
+    const eye = new THREE.Mesh(new THREE.SphereGeometry(R, 24, 18), matEye);
+    eye.position.copy(eyePos);
+    eye.rotation.y = yaw;
+    cranium.add(eye);
+    const cornea = new THREE.Mesh(new THREE.SphereGeometry(R * 1.05, 20, 14), matCornea);
+    cornea.position.copy(eyePos);
+    cornea.rotation.y = yaw;
+    cranium.add(cornea);
+    // lids = shell caps rolled over the eyeball, slanted down toward the snout
+    const lid = (scale, theta, roll, pitch) => {
+      const m = new THREE.Mesh(new THREE.SphereGeometry(R * scale, 24, 8, 0, Math.PI * 2, 0, theta), matScaleHead);
+      m.position.copy(eyePos);
+      m.rotation.set(pitch, yaw, roll, 'YXZ');
+      cranium.add(m);
+    };
+    lid(1.16, 1.32, s * 0.30, 0.10);            // upper: covers the top of the iris
+    lid(1.12, 0.98, Math.PI + s * 0.16, 0.0);   // lower
+  }
+
+  // V6 — black-obsidian horns: growth rings + carved longitudinal flutes
+  const _hornA = new THREE.Color(0x0d0c0f);
+  const _hornB = new THREE.Color(0x26222a);
+  const _hornC = new THREE.Color(0x4c4c52);
+  function hornColor(t, col) {
+    col.copy(_hornA).lerp(_hornB, 0.35 + 0.35 * Math.sin(t * 46) * (1 - t));
+    col.lerp(_hornC, THREE.MathUtils.smoothstep(t, 0.70, 1.0) * 0.80);
+  }
+  function hornRadius(base, rings) {
+    return (t) => {
+      const saw = (t * (rings || 14)) % 1; // stepped growth rings, not beads
+      return base * Math.pow(1 - t, 0.72) * (1 + 0.085 * (1 - saw) * (1 - t)) + 0.010;
+    };
+  }
+  const H = (pts, base, segs, rad, rings, parent) => {
+    (parent || cranium).add(new THREE.Mesh(
+      tubeAlongCurve(pts, hornRadius(base, rings), segs, rad, hornColor, true, true, { amp: 0.07, n: Math.floor(rad / 2) }),
+      matHorn
+    ));
+  };
+  const _hp = new THREE.Vector3();
+  const _hn = new THREE.Vector3();
+  for (const s of [-1, 1]) {
+    const V = (x, y, z) => new THREE.Vector3(s * x, y, z);
+    // the crown: thick, short, blunt-rooted horns flaring out and back
+    H([V(0.62, 0.62, 0.55), V(1.10, 1.24, -0.25), V(1.66, 1.62, -1.20), V(1.98, 1.66, -2.15), V(1.96, 1.50, -2.95)], 0.50, 60, 18, 16);
+    H([V(0.34, 0.86, 0.72), V(0.58, 1.52, -0.05), V(0.82, 1.92, -0.95), V(0.90, 2.00, -1.75)], 0.33, 44, 14, 12);
+    H([V(0.86, 0.42, 0.66), V(1.62, 0.76, -0.25), V(2.14, 0.86, -1.10), V(2.34, 0.76, -1.85)], 0.35, 46, 14, 12);
+    H([V(0.92, 0.08, 0.62), V(1.66, 0.12, -0.22), V(2.06, 0.02, -0.90), V(2.20, -0.16, -1.45)], 0.26, 36, 12, 10);
+    H([V(0.90, -0.22, 0.60), V(1.50, -0.42, -0.08), V(1.78, -0.62, -0.58), V(1.88, -0.86, -0.98)], 0.19, 28, 11, 9);
+    // brow-hood spurs
+    H([V(1.06, 0.88, 1.28), V(1.40, 1.32, 0.66), V(1.52, 1.44, 0.16)], 0.17, 22, 11, 8);
+    H([V(1.18, 0.80, 1.72), V(1.46, 1.12, 1.26), V(1.56, 1.20, 0.90)], 0.115, 18, 10, 7);
+    // bridge of the snout: a double row of blunt bosses
+    for (let k = 0; k < 4; k++) {
+      const z = 2.05 + k * 0.42;
+      skullSurface(z, Math.PI / 2 - s * 0.42, _hp, _hn);
+      H([_hp.clone().addScaledVector(_hn, -0.10), _hp.clone().addScaledVector(_hn, 0.16 - 0.015 * k).add(new THREE.Vector3(0, 0, -0.06)), _hp.clone().addScaledVector(_hn, 0.30 - 0.03 * k).add(new THREE.Vector3(0, 0, -0.22))], 0.115 - 0.010 * k, 12, 9, 5);
+    }
+  }
+  // nasal horn boss on the snout bridge
+  H([new THREE.Vector3(0, 0.48, 3.46), new THREE.Vector3(0, 0.80, 3.34), new THREE.Vector3(0, 1.02, 3.06)], 0.17, 18, 11, 7);
+
+  // ------------------------------------------------------------------
+  // V6 — Lower jaw. Hinge sits at the mouth corner; opens to ~50 deg.
+  // ------------------------------------------------------------------
+  const jawPivot = new THREE.Group();
+  jawPivot.name = 'jawPivot';
+  jawPivot.position.set(0, -0.64, 0.12);
+  cranium.add(jawPivot);
+  const jawRings = [
+    { z: -0.38, cy: -0.20, rx: 0.66, ry: 0.30, sq: 0.88 },
+    { z: 0.25, cy: -0.27, rx: 0.88, ry: 0.36, keel: 0.04, trough: 0.16, sq: 0.80 },
+    { z: 1.00, cy: -0.29, rx: 0.84, ry: 0.34, keel: 0.05, trough: 0.22, sq: 0.78 },
+    { z: 1.75, cy: -0.27, rx: 0.68, ry: 0.29, keel: 0.05, trough: 0.21, sq: 0.80 },
+    { z: 2.50, cy: -0.25, rx: 0.54, ry: 0.25, keel: 0.05, trough: 0.18, sq: 0.82 },
+    { z: 3.15, cy: -0.26, rx: 0.48, ry: 0.26, keel: 0.07, trough: 0.15, sq: 0.84 }, // chin swell
+    { z: 3.62, cy: -0.24, rx: 0.36, ry: 0.22, keel: 0.05, trough: 0.08, sq: 0.90 },
+    { z: 3.86, cy: -0.20, rx: 0.18, ry: 0.13, sq: 1.0 },
+  ].map((r) => ({ ...r, rx: r.rx * FX(r.z + 0.12), ry: r.ry * 1.28, cy: r.cy * 1.12, trough: r.trough ? r.trough * 1.25 : 0 }));
+  const jawStamps = [
+    { a: [0.86, -0.30, 0.45], r: 0.55, amp: 0.08 },                        // masseter
+    { a: [0.60, -0.42, 2.9], b: [0.86, -0.46, 0.7], r: 0.20, amp: 0.05 },  // mandibular ridge
+    { a: [0.34, -0.42, 3.25], r: 0.26, amp: 0.06 },                        // chin knuckles
+  ].map((s) => ({ ...s, a: [s.a[0] * FX(s.a[2]), s.a[1] * 1.2, s.a[2]], b: s.b && [s.b[0] * FX(s.b[2]), s.b[1] * 1.2, s.b[2]], r: s.r * 1.1 }));
+  {
+    const geo = sculptedLoft(denseRings(jawRings, 0.085), 52, true, true, 1, 2);
+    applyStamps(geo, jawStamps);
+    const jaw = new THREE.Mesh(craggyDisplace(geo, 0.022, 3.4, 0.3), matScaleHead);
+    jaw.name = 'jaw';
+    jawPivot.add(jaw);
+  }
+  for (const s of [-1, 1]) {
+    const V = (x, y, z) => new THREE.Vector3(s * x, y, z);
+    // jaw-angle horns + chin spikes (ride the hinge)
+    H([V(0.81, -0.41, 0.90), V(1.28, -0.76, 0.20), V(1.44, -0.98, -0.30)], 0.167, 22, 10, 9, jawPivot);
+    H([V(0.74, -0.49, 1.42), V(1.09, -0.88, 0.88), V(1.18, -1.10, 0.48)], 0.131, 18, 9, 8, jawPivot);
+    for (let k = 0; k < 4; k++) { // chin and mandible spikes, rooted in the bone itself
+      stampedSurface(jawRings, jawStamps, 3.36 - k * 0.46, -HALF_PI + s * (0.62 + 0.06 * k), _hp, _hn);
+      const L = 0.62 - 0.07 * k;
+      const at = (out, back) => _hp.clone().addScaledVector(_hn, out * L).add(new THREE.Vector3(0, 0, -back * L));
+      H([at(-0.18, -0.05), at(0.48, 0.18), at(0.80, 0.72)], 0.135 - 0.014 * k, 18, 10, 8, jawPivot);
+    }
+  }
+
+  // Mouth linings: thin wet sheets that follow the bony vault / tongue bed
+  const LIP_A = -0.74;                       // upper lip rim angle on the skull
+  const LIP_B = 0.74;                        // lower lip rim angle on the jaw
+  function rim(rings, a, z, s, out) {
+    const r = ringAtZ(rings, z);
+    const p = sculptedCross(r, a);
+    return out.set(s * p.x, r.cy + p.y, z);
+  }
+  function liningSheet(rings, z0, z1, aMid, aHalf, rows, cols, offset) {
+    const positions = [];
+    const uvs = [];
+    const indices = [];
+    for (let i = 0; i <= rows; i++) {
+      const z = z0 + (z1 - z0) * (i / rows);
+      const r = ringAtZ(rings, z);
+      for (let j = 0; j <= cols; j++) {
+        const u = (j / cols) * 2 - 1;
+        const p = sculptedCross(r, aMid + u * aHalf);
+        positions.push(p.x * 0.985, r.cy + p.y + offset(z, u), z);
+        uvs.push(j / cols, i / rows);
+      }
+    }
+    for (let i = 0; i < rows; i++) {
+      for (let j = 0; j < cols; j++) {
+        const a = i * (cols + 1) + j;
+        const b = a + cols + 1;
+        indices.push(a, a + 1, b, b, a + 1, b + 1);
+      }
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+    geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+    geo.setIndex(indices);
+    geo.computeVertexNormals();
+    return geo;
+  }
+  {
+    // vaulted palate: transverse rugae + median raphe
+    const palate = new THREE.Mesh(liningSheet(skullRings, -0.45, 4.02, -HALF_PI, 0.80, 64, 16, (z, u) =>
+      -0.034 - (0.004 + 0.011 * Math.max(0, Math.min(1, z - 0.6))) * Math.pow(0.5 + 0.5 * Math.sin(z * 19 + u * u * 2.4), 2) * (1 - u * u) - 0.030 * Math.exp(-(u / 0.07) * (u / 0.07))), matMouth);
+    palate.name = 'palateLining';
+    cranium.add(palate);
+    const floor = new THREE.Mesh(liningSheet(jawRings, 0.10, 3.66, HALF_PI, 0.80, 32, 12, (z, u) =>
+      0.028 + 0.010 * Math.sin(z * 9) * (1 - u * u)), matMouth);
+    floor.name = 'jawLining';
+    jawPivot.add(floor);
+  }
+
+  // Dark fleshy tongue: deep median groove, papillae ripple, lifted forked tip
+  {
+    const tongue = new THREE.Mesh(craggyDisplace(sculptedLoft([
+      { z: -0.10, cy: -0.16, rx: 0.34, ry: 0.20, sq: 0.95 },
+      { z: 0.45, cy: -0.08, rx: 0.42, ry: 0.22, trough: 0.06, sq: 0.90 },
+      { z: 1.05, cy: -0.02, rx: 0.40, ry: 0.20, trough: 0.11, sq: 0.88 },
+      { z: 1.65, cy: -0.05, rx: 0.33, ry: 0.16, trough: 0.11, sq: 0.88 },
+      { z: 2.20, cy: -0.04, rx: 0.26, ry: 0.12, trough: 0.08, sq: 0.90 },
+      { z: 2.65, cy: 0.03, rx: 0.19, ry: 0.085, trough: 0.05, sq: 0.92 },
+      { z: 2.92, cy: 0.11, rx: 0.12, ry: 0.055, trough: 0.03, sq: 0.95 },
+    ], 28, true, true, 7), 0.012, 9.0, 0.2), matTongue);
+    tongue.name = 'tongue';
+    tongue.scale.x = 1.30;
+    jawPivot.add(tongue);
+    for (const s of [-1, 1]) {
+      jawPivot.add(new THREE.Mesh(tubeAlongCurve([
+        new THREE.Vector3(s * 0.05, 0.09, 2.82), new THREE.Vector3(s * 0.09, 0.16, 3.04), new THREE.Vector3(s * 0.17, 0.25, 3.26),
+      ], (t) => 0.052 * Math.pow(1 - t, 0.7) + 0.006, 10, 9, null, true, true), matTongue));
+    }
+  }
+
+  // ------------------------------------------------------------------
+  // V6 — Iron-black fangs with worn steel tips. Tooth tables: [z, length]. War-canines
+  // alternate with smaller recurved teeth; every tooth gets its own lean,
+  // recurve and wear from a hash, so left and right never mirror exactly.
+  // ------------------------------------------------------------------
+  const toothRoot = new THREE.Color(0x0b0b0d);
+  const toothMid = new THREE.Color(0x25262b);
+  const toothTip = new THREE.Color(0x9a9ba2);
+  function toothColor(seed) {
+    const stain = 0.75 + 0.5 * hash01(seed + 3.3);
+    return (t, col) => {
+      if (t < 0.30) col.copy(toothRoot).lerp(toothMid, t / 0.30);
+      else col.copy(toothMid).lerp(toothTip, Math.pow(Math.min(1, (t - 0.30) / (0.70 * stain)), 1.6));
+      col.multiplyScalar(0.92 + 0.08 * Math.sin(t * 34 + seed)); // enamel banding
+    };
+  }
+  /** up = -1 hangs from the maxilla, +1 rises from the mandible. */
+  function addTooth(parent, base, s, up, len, seed) {
+    const L = len * (0.86 + 0.28 * hash01(seed));
+    const outX = s * (0.05 + 0.13 * hash01(seed + 1.7)) * L;
+    const zj = (hash01(seed + 2.9) - 0.5) * 0.10 * L;
+    const r = 0.032 + 0.105 * L;
+    const blunt = hash01(seed + 5.1) < 0.22 ? 0.020 : 0.006; // some tips are worn
+    const at = (k, x, z) => new THREE.Vector3(base.x + x, base.y + up * L * k, base.z + z);
+    const mesh = new THREE.Mesh(tubeAlongCurve([
+      at(-0.12, 0, 0), at(0.24, outX * 0.7, 0.075 * L + zj), at(0.58, outX, 0.070 * L + zj),
+      at(0.84, outX * 0.85, -0.045 * L + zj), at(1.0, outX * 0.6, -0.175 * L + zj),
+    ], (t) => r * Math.pow(1 - t, 0.70) + blunt * t, L > 0.4 ? 18 : 12, L > 0.4 ? 12 : 9, toothColor(seed), true, true), matTooth);
+    parent.add(mesh);
+  }
+  const UPPER_TEETH = [[3.98, 0.62], [3.76, 0.98], [3.54, 0.66], [3.32, 0.86], [3.10, 0.56], [2.88, 0.74], [2.66, 0.94], [2.44, 0.56], [2.22, 0.66], [2.00, 0.46], [1.80, 0.52], [1.60, 0.38], [1.41, 0.34], [1.24, 0.28]];
+  const LOWER_TEETH = [[3.70, 0.60], [3.48, 0.90], [3.26, 0.58], [3.04, 0.74], [2.82, 0.50], [2.60, 0.66], [2.38, 0.80], [2.16, 0.48], [1.94, 0.56], [1.74, 0.40], [1.55, 0.42], [1.38, 0.30], [1.22, 0.26]];
+  {
+    const b = new THREE.Vector3();
+    for (const s of [-1, 1]) {
+      UPPER_TEETH.forEach(([z, len], i) => {
+        rim(skullRings, LIP_A - 0.06, z, s, b);
+        addTooth(cranium, b, s, -1, len, 11 + i * 3.7 + (s > 0 ? 0 : 71));
+      });
+      LOWER_TEETH.forEach(([z, len], i) => {
+        rim(jawRings, LIP_B + 0.08, z, s, b);
+        addTooth(jawPivot, b, s, 1, len, 131 + i * 4.3 + (s > 0 ? 0 : 53));
+      });
+      addTooth(cranium, b.set(s * 0.12, -0.50, 4.18), s, -1, 0.52, 201 + s);
+      addTooth(cranium, b.set(s * 0.31, -0.48, 4.09), s, -1, 0.70, 221 + s);
+      addTooth(jawPivot, b.set(s * 0.10, -0.12, 3.82), s, 1, 0.56, 211 + s);
+      addTooth(jawPivot, b.set(s * 0.27, -0.12, 3.76), s, 1, 0.70, 231 + s);
+    }
+  }
+  // Wet dark-plum gums: one continuous festooned band per jaw, swelling
+  // around every tooth root and closing around the front of the muzzle.
+  function gumBand(rings, a, teeth, zBack, front, r0) {
+    const pts = [];
+    const v = new THREE.Vector3();
+    const zMax = teeth[0][0] + 0.02;
+    const N = 9;
+    for (let i = 0; i <= N; i++) pts.push(rim(rings, a, zBack + (zMax - zBack) * (i / N), 1, v).clone());
+    pts.push(front);
+    for (let i = N; i >= 0; i--) pts.push(rim(rings, a, zBack + (zMax - zBack) * (i / N), -1, v).clone());
+    const curve = new THREE.CatmullRomCurve3(pts, false, 'catmullrom', 0.5);
+    const q = new THREE.Vector3();
+    return tubeAlongCurve(pts, (t) => {
+      curve.getPointAt(Math.max(0, Math.min(1, t)), q);
+      let swell = 0;
+      for (const [z, len] of teeth) swell = Math.max(swell, bump(q.z, z, 0.075 + 0.05 * len) * (0.4 + len));
+      return Math.min(1, 6 * Math.min(t, 1 - t) + 0.25) * (r0 + 0.048 * swell);
+    }, 124, 8, null, true, true);
+  }
+  cranium.add(new THREE.Mesh(gumBand(skullRings, LIP_A - 0.04, UPPER_TEETH, 0.95, new THREE.Vector3(0, -0.46, 4.22), 0.070), matGum));
+  jawPivot.add(new THREE.Mesh(gumBand(jawRings, LIP_B + 0.05, LOWER_TEETH, 0.95, new THREE.Vector3(0, -0.15, 3.86), 0.066), matGum));
+
+  // ------------------------------------------------------------------
+  // V6 — Buccal cheek muscle webs, REAR 35 % of the jaw only: from the hinge
+  // to the last molars (z <= 1.36 of 3.9 m). The front 65 % of the mouth is
+  // open air. The free front edge is drawn back toward the hinge in a
+  // concave arc as the jaw drops, like a stretched masseter.
+  // ------------------------------------------------------------------
+  const CHEW_COLS = 13;
+  const CHEW_ROWS = 15;
+  const CHEEK_FRONT_Z = 1.34;
+  const cheekWebs = [];
+  {
+    const matCheek = new THREE.MeshPhysicalMaterial({
+      vertexColors: true, roughness: 0.55, metalness: 0.0, clearcoat: 0.45, clearcoatRoughness: 0.35, side: THREE.DoubleSide,
+    });
+    const idx = [];
+    for (let r = 0; r < CHEW_ROWS - 1; r++) {
+      for (let c = 0; c < CHEW_COLS - 1; c++) {
+        const a = r * CHEW_COLS + c;
+        const b = a + CHEW_COLS;
+        idx.push(a, a + 1, b, b, a + 1, b + 1);
+      }
+    }
+    const cA = new THREE.Color(0x4c1518);
+    const cB = new THREE.Color(0x260a0d);
+    const tmpC = new THREE.Color();
+    for (const s of [-1, 1]) {
+      const maxA = [];
+      const jawB = [];
+      for (let c = 0; c < CHEW_COLS; c++) {
+        const t = c / (CHEW_COLS - 1);
+        const v = new THREE.Vector3();
+        maxA.push(rim(skullRings, LIP_A, -0.34 + t * (CHEEK_FRONT_Z + 0.34), s, v).clone());
+        jawB.push(rim(jawRings, LIP_B, -0.37 + t * (CHEEK_FRONT_Z + 0.25), s, v).clone());
+      }
+      const geo = new THREE.BufferGeometry();
+      const pos = new Float32Array(CHEW_COLS * CHEW_ROWS * 3);
+      const col = new Float32Array(CHEW_COLS * CHEW_ROWS * 3);
+      for (let r = 0; r < CHEW_ROWS; r++) {
+        for (let c = 0; c < CHEW_COLS; c++) {
+          const vi = r * CHEW_COLS + c;
+          tmpC.copy(c % 2 === 0 ? cA : cB).multiplyScalar(0.70 + 0.30 * (c / (CHEW_COLS - 1)));
+          col[vi * 3] = tmpC.r;
+          col[vi * 3 + 1] = tmpC.g;
+          col[vi * 3 + 2] = tmpC.b;
+        }
+      }
+      geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+      geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+      geo.setIndex(idx);
+      const mesh = new THREE.Mesh(geo, matCheek);
+      mesh.name = (s < 0 ? 'left' : 'right') + 'CheekWeb';
+      mesh.frustumCulled = false;
+      cranium.add(mesh);
+      cheekWebs.push({ s, mesh, geo, pos, maxA, jawB });
+    }
+  }
+
+  // V6 — live gular pouch: scaled throat skin from the jaw underside to the
+  // neck, rebuilt every frame so the furnace never shows through a gap.
+  const GULAR_COLS = 25;
+  const GULAR_ROWS = 11;
+  const gular = { jaw: [], neck: [], pos: new Float32Array(GULAR_COLS * GULAR_ROWS * 3), geo: new THREE.BufferGeometry() };
+  {
+    const P = new THREE.Vector3();
+    const N = new THREE.Vector3();
+    const uv = new Float32Array(GULAR_COLS * GULAR_ROWS * 2);
+    const idx = [];
+    for (let c = 0; c < GULAR_COLS; c++) {
+      const u = c / (GULAR_COLS - 1);
+      const a = Math.PI * (0.94 + 1.12 * u);          // left cheek -> under -> right cheek
+      stampedSurface(jawRings, jawStamps, 0.95, a, P, N);
+      gular.jaw.push(P.clone().addScaledVector(N, 0.012));
+      loftPoint(bodyRings, HEAD_Z - 1.05, a, P);        // rest space -> neckSegment5-local
+      gular.neck.push(new THREE.Vector3(P.x * 1.015, (P.y - NECK_ROOT_Y) * 1.015, P.z - (HEAD_Z - neckSegLen)));
+      for (let r = 0; r < GULAR_ROWS; r++) {
+        uv[(r * GULAR_COLS + c) * 2] = u;
+        uv[(r * GULAR_COLS + c) * 2 + 1] = (r / (GULAR_ROWS - 1)) * 0.7;
+      }
+    }
+    for (let r = 0; r < GULAR_ROWS - 1; r++) {
+      for (let c = 0; c < GULAR_COLS - 1; c++) {
+        const a = r * GULAR_COLS + c;
+        const b = a + GULAR_COLS;
+        idx.push(a, b, a + 1, b, b + 1, a + 1); // rows run -Z, sweep CCW => outward
+      }
+    }
+    gular.geo.setAttribute('position', new THREE.BufferAttribute(gular.pos, 3));
+    gular.geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+    gular.geo.setIndex(idx);
+    const mesh = new THREE.Mesh(gular.geo, matScale);
+    mesh.name = 'gularPouch';
+    mesh.frustumCulled = false;
+    cranium.add(mesh);
+  }
+
+  // V6 — 5 saliva filaments between the MID canines / premolars. Hourglass
+  // radius 0.010 m at the gums -> 0.005 m waist, inward-bowed catenary.
+  const SALIVA_R_END = 0.010;
+  const SALIVA_R_WAIST = 0.005;
+  const SAL_SEGS = 18;
+  const SAL_RAD = 6;
+  const salivaStrands = [];
+  {
+    const idx = [];
+    for (let i = 0; i < SAL_SEGS; i++) {
+      for (let j = 0; j < SAL_RAD; j++) {
+        const a = i * (SAL_RAD + 1) + j;
+        const b = a + SAL_RAD + 1;
+        idx.push(a, b, a + 1, b, b + 1, a + 1);
+      }
+    }
+    // [side, upper z, lower z, sag]
+    const defs = [[-1, 2.58, 2.34, 0.16], [1, 2.58, 2.34, 0.20], [-1, 2.06, 1.84, 0.13], [1, 2.30, 2.08, 0.15], [1, 1.82, 1.62, 0.10]];
+    for (const [s, zu, zl, sag] of defs) {
+      const up = rim(skullRings, LIP_A - 0.10, zu, s, new THREE.Vector3());
+      const lo = rim(jawRings, LIP_B + 0.12, zl, s, new THREE.Vector3());
+      up.y -= 0.16;   // hangs from the inner tooth flank, not the lip skin
+      lo.y += 0.14;
+      const geo = new THREE.BufferGeometry();
+      const pos = new Float32Array((SAL_SEGS + 1) * (SAL_RAD + 1) * 3);
+      geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+      geo.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(pos.length), 3));
+      geo.setIndex(idx);
+      geo.userData.strand = { rEnd: SALIVA_R_END, rWaist: SALIVA_R_WAIST, upperZ: zu, lowerZ: zl };
+      const mesh = new THREE.Mesh(geo, matSaliva);
+      mesh.frustumCulled = false;
+      mesh.visible = false;
+      cranium.add(mesh);
+      salivaStrands.push({ mesh, geo, pos, up, lo, sag, s });
+    }
+  }
+  const _cheekJM = new THREE.Matrix4();
+  const _cheekOne = new THREE.Vector3(1, 1, 1);
+  const _cheekB = new THREE.Vector3();
+  const _salA = new THREE.Vector3();
+  const _headInv = new THREE.Matrix4();
+
+  function updateMouth() {
+    _cheekJM.compose(jawPivot.position, jawPivot.quaternion, _cheekOne);
+    const open01 = Math.min(1, Math.max(0, jawPivot.rotation.x / MAX_JAW));
+    for (const cw of cheekWebs) {
+      const p = cw.pos;
+      for (let c = 0; c < CHEW_COLS; c++) {
+        const A = cw.maxA[c];
+        const f = c / (CHEW_COLS - 1);
+        _cheekB.copy(cw.jawB[c]).applyMatrix4(_cheekJM);
+        for (let r = 0; r < CHEW_ROWS; r++) {
+          const t = r / (CHEW_ROWS - 1);
+          const arc = Math.sin(Math.PI * t);
+          const vi = (r * CHEW_COLS + c) * 3;
+          const pull = arc * open01 * f * f;
+          p[vi] = A.x + (_cheekB.x - A.x) * t + cw.s * (0.035 * arc * (1 - open01) - 0.10 * pull)
+            - cw.s * 0.018 * (c % 2) * arc;                     // muscle striations
+          p[vi + 1] = A.y + (_cheekB.y - A.y) * t;
+          p[vi + 2] = A.z + (_cheekB.z - A.z) * t - 0.52 * pull; // concave free edge
+        }
+      }
+      cw.geo.attributes.position.needsUpdate = true;
+      cw.geo.computeVertexNormals();
+    }
+
+    // gular pouch: jaw rim (hinge space) -> neck rim (neckSegment5 space)
+    _headInv.compose(headGroup.position, headGroup.quaternion, _cheekOne).multiply(cranium.matrix).invert();
+    for (let c = 0; c < GULAR_COLS; c++) {
+      _cheekB.copy(gular.jaw[c]).applyMatrix4(_cheekJM);
+      _salA.copy(gular.neck[c]).applyMatrix4(_headInv);
+      for (let r = 0; r < GULAR_ROWS; r++) {
+        const t = r / (GULAR_ROWS - 1);
+        const vi = (r * GULAR_COLS + c) * 3;
+        const k = 1 + 0.10 * Math.sin(Math.PI * t) + 0.012 * Math.sin(t * 26); // slack folds
+        gular.pos[vi] = (_cheekB.x + (_salA.x - _cheekB.x) * t) * k;
+        gular.pos[vi + 1] = _cheekB.y + (_salA.y - _cheekB.y) * t;
+        gular.pos[vi + 2] = _cheekB.z + (_salA.z - _cheekB.z) * t;
+      }
+    }
+    gular.geo.attributes.position.needsUpdate = true;
+    gular.geo.computeVertexNormals();
+
+    const salivaOn = jawPivot.rotation.x > 0.25;
+    for (const st of salivaStrands) {
+      st.mesh.visible = salivaOn;
+      if (!salivaOn) continue;
+      _salA.copy(st.lo).applyMatrix4(_cheekJM);
+      const dx = _salA.x - st.up.x;
+      const dy = _salA.y - st.up.y;
+      const dz = _salA.z - st.up.z;
+      const nrm = st.geo.attributes.normal.array;
+      let v = 0;
+      for (let i = 0; i <= SAL_SEGS; i++) {
+        const t = i / SAL_SEGS;
+        const sag = st.sag * 4 * t * (1 - t);
+        const cx = st.up.x + dx * t - st.s * sag;             // bows into the mouth
+        const cy = st.up.y + dy * t;
+        const cz = st.up.z + dz * t - sag * 0.55;
+        const w = 2 * t - 1;
+        const r = SALIVA_R_WAIST + (SALIVA_R_END - SALIVA_R_WAIST) * w * w;
+        for (let j = 0; j <= SAL_RAD; j++) {
+          const a = (j / SAL_RAD) * Math.PI * 2;
+          nrm[v] = Math.cos(a);
+          nrm[v + 1] = 0;
+          nrm[v + 2] = Math.sin(a);
+          st.pos[v] = cx + nrm[v] * r;
+          st.pos[v + 1] = cy;
+          st.pos[v + 2] = cz + nrm[v + 2] * r;
+          v += 3;
         }
       }
       st.geo.attributes.position.needsUpdate = true;
-      st.geo.computeVertexNormals();
+      st.geo.attributes.normal.needsUpdate = true;
     }
   }
 
-  /* -- Throat fire glow: PointLight inside the gape, below the palate. -- */
-
-  const throatLight = new THREE.PointLight(C.flame, 0, 9, 1.6);
-  throatLight.name = 'throatLight';
-  throatLight.position.set(0, -2.15, 4.7);
-  throatLight.userData.noShadow = true;
-  headGroup.add(throatLight);
-
-  // Skull dorsal crest continuation (10 blades + smoky webbing onto the cranium).
+  // V6 — deep pharyngeal furnace: closed-back BackSide gullet, vertex-graded
+  // from black at the fauces to ember at the bottom of the throat.
   {
-    const cb = [];
-    const ch = [];
-    const cw = [];
-    for (let i = 0; i < 10; i++) {
-      const z = 0.8 + i * 0.90;
-      const p = skullProfile(z);
-      cb.push([0, p.cy + p.ry * 0.95, z]);
-      ch.push(Math.max(0.35, 1.45 - i * 0.14));
-      cw.push(Math.max(0.10, 0.32 - i * 0.025));
+    const geo = sculptedLoft([
+      { z: -1.60, cy: -0.34, rx: 0.26, ry: 0.24 },
+      { z: -1.05, cy: -0.44, rx: 0.42, ry: 0.34 },
+      { z: -0.45, cy: -0.58, rx: 0.56, ry: 0.38 },
+      { z: 0.10, cy: -0.68, rx: 0.54, ry: 0.42 },
+      { z: 0.55, cy: -0.68, rx: 0.58, ry: 0.40 },
+    ], 24, true, false, 4);
+    const p = geo.attributes.position;
+    const col = new Float32Array(p.count * 3);
+    for (let v = 0; v < p.count; v++) {
+      const d = Math.max(0, Math.min(1, (0.45 - p.getZ(v)) / 1.7)); // 0 fauces .. 1 gullet
+      const rib = 0.90 + 0.10 * Math.sin(p.getZ(v) * 17 + p.getX(v) * 3);
+      col[v * 3] = 0.010 + Math.pow(d, 1.9) * rib * 0.85;
+      col[v * 3 + 1] = 0.003 + Math.pow(d, 2.8) * rib * 0.27;
+      col[v * 3 + 2] = 0.002 + Math.pow(d, 4.0) * rib * 0.05;
     }
-    addCrestRun(headGroup, 'skullCrest', cb, ch, cw, 0.8);
+    geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+    const pharynx = new THREE.Mesh(geo, matPharynx);
+    pharynx.name = 'pharynx';
+    cranium.add(pharynx);
   }
-
-  /* ------------------------------------------------------------------ *
-   * V3 AREA 3 — TITANIC 205.0m MULTI-PANEL SCALLOPED BAT WINGS
-   * 5 HIGH-RES (20x14) per-frame FK-deformed BufferGeometry membrane panels
-   * per wing: flank->f3, f3->f2, f2->f1, f1->f0, plus leading-edge
-   * propatagium strictly between shoulder->elbow->wrist chord.
-   * FK includes each fingerGroup's local matrix (_mF) before
-   * _mW * _mE * _mP. flankAnchors strictly FRONT -> REAR to match finger3
-   * (wrist -> rear tip) so the inner panel NEVER twists under the belly.
-   * ------------------------------------------------------------------ */
-
-  const WING_S = [0.8, 0.9, 0.6];          // shoulder root (wing-local)
-  const WING_E = [21.5, 2.0, -4.0];        // elbow (wing-local)
-  const WING_Wrel = [30.0, 1.0, -3.0];     // wrist relative to elbow
-  const WING_W = [WING_E[0] + WING_Wrel[0], WING_E[1] + WING_Wrel[1], WING_E[2] + WING_Wrel[2]];
-
-  // Finger rays relative to wrist (k=0 leading edge -> k=3 rear tip).
-  // Wide bat fan: f0 reaches the wingtip, f1..f3 sweep ever further back so
-  // the sails stay deep and scalloped (f0 tip X fixes the 205.0 m wingspan).
-  const FINGER_MIDS = [
-    [22.0, -0.9, -0.8], [20.0, -1.2, -7.0], [15.5, -1.4, -12.5], [9.5, -1.6, -15.0],
-  ];
-  const FINGER_TIPS = [
-    [41.39, -3.4, -4.5], [36.0, -3.6, -18.0], [27.5, -3.9, -30.5], [16.5, -4.2, -37.0],
-  ];
-  // Extra per-finger closing so the fan furls when the wing folds.
-  const FINGER_FURL = [-0.09, 0.0, 0.39, 0.68];
-
-  const MEM_ROWS = SPEC.MEMBRANE_GRID[0] + 1; // 24 quads along the finger span
-  const MEM_COLS = SPEC.MEMBRANE_GRID[1] + 1; // 16 quads across the chord
-
-  function samplePoly4(src, t, out) {
-    const s = Math.max(0, Math.min(0.99999, t)) * 3;
-    const i = Math.floor(s);
-    const f = s - i;
-    out.copy(src[i]).lerp(src[i + 1], f);
-  }
-
+  const throatLight = new THREE.PointLight(BALERION_META.colors.fire, 0, 2.2 * DU, 2);
+  throatLight.position.set(0, -0.84, 0.20);
+  cranium.add(throatLight);
+  // ------------------------------------------------------------------
+  // WINGS — skeleton. Shoulder -> elbow -> wrist -> 4 fingers of 3 hinged
+  // phalanges each. Spread semi-span 34.4 du = 102.5 m.
+  // ------------------------------------------------------------------
+  const WING_SHOULDER_X = 2.25;
+  const WING_SHOULDER_Y = 9.72; // seated IN the shoulder girdle
+  const WING_SHOULDER_Z = 2.35;
   const wings = [];
-  const TENDON_ROWS = 25;
-  const TENDON_COLS = 7;
-  const _tc = new THREE.Vector3();
-  const _tt = new THREE.Vector3();
-  const _tn = new THREE.Vector3();
-  const _tb = new THREE.Vector3();
-  const _tUp = new THREE.Vector3(0, 1, 0);
+  const MEM_COLS = 25; // across the panel, bone to bone (u)
+  const MEM_ROWS = 17; // wrist -> trailing edge (v)
+  const MEM_N = MEM_COLS * MEM_ROWS;
+  const _one3 = new THREE.Vector3(1, 1, 1);
+  const _pt = new THREE.Vector3();
 
-  function buildPrimaryWing(side) {
-    const tag = tagSide(side);
-    const pivot = side > 0 ? rightWingPivot : leftWingPivot;
-    const E = [WING_E[0] * side, WING_E[1], WING_E[2]];
-    const Wrel = [WING_Wrel[0] * side, WING_Wrel[1], WING_Wrel[2]];
+  function samplePolyline(pts, v, out) {
+    const f = Math.min(0.9999, Math.max(0, v)) * 3;
+    const i = Math.floor(f);
+    return out.copy(pts[i]).lerp(pts[i + 1], f - i);
+  }
 
-    // Sculpted muscular shoulder mass blending into the torso flank.
-    const shoulderMass = limbBetween(
-      [0, 0.5, 0.5], [E[0] * 0.30, E[1] * 0.30, E[2] * 0.30],
-      3.9, 2.7, 0.25, 0.9, scaleMatPrimary, 12, 14,
-    );
-    shoulderMass.name = `wingShoulder_${tag}`;
-    pivot.add(shoulderMass);
+  /** Re-axis a slanted bone mesh so its bounding box hugs it (tight Box3 / culling). */
+  function alignToBone(mesh, dir) {
+    mesh.quaternion.setFromUnitVectors(new THREE.Vector3(1, 0, 0), dir.clone().normalize());
+    mesh.geometry.applyQuaternion(mesh.quaternion.clone().invert());
+    return mesh;
+  }
 
-    // Sculpted muscular humerus with deltoid bulge.
-    const humerus = limbBetween([0, 0, 0], E, 2.05, 1.45, 0.24, 0.75, scaleMatPrimary, 14, 12);
-    humerus.name = `humerus_${tag}`;
-    pivot.add(humerus);
+  function buildWing(side) {
+    const label = side < 0 ? 'left' : 'right';
+    const pivot = side < 0 ? leftWingPivot : rightWingPivot;
+    pivot.position.set(side * WING_SHOULDER_X, WING_SHOULDER_Y, WING_SHOULDER_Z);
+    const V = (x, y, z) => new THREE.Vector3(side * x, y, z);
 
-    // Thick scarred leading-edge cartilage blade along the humerus.
-    const leadArm = new THREE.Mesh(tubeAlongCurve(
-      [[(WING_S[0] + 0.4) * side, WING_S[1] + 0.9, WING_S[2] + 0.5],
-        [E[0] * 0.5, E[1] + 1.1, E[2] * 0.5 + 0.8],
-        [E[0], E[1] + 0.9, E[2] + 0.6]],
-      (t) => 0.75 * (1 - 0.3 * t) * (1 + 0.08 * Math.sin(t * 22)), 14, 8, true, true,
-    ), obsidianMat);
-    leadArm.name = `leadingEdgeArm_${tag}`;
-    pivot.add(leadArm);
+    const elbowPos = V(7.3, 1.25, -1.4);
+    const wristPos = V(9.0, -0.8, 2.1); // elbow-local
 
-    // Raised battle-scar tissue along the leading edge (Valyria / Aerea).
-    for (let s = 0; s < 4; s++) {
-      const t = 0.22 + s * 0.19;
-      pivot.add(mesh(scuteGeometry(1.2, 0.45, 3.0, 6, 3), scarMat,
-        `leadingScar_${tag}_${s}`,
-        [E[0] * t, E[1] * t + 1.3, E[2] * t + 0.7],
-        [0.2, side * 0.2, side * -0.9], [1, 1, 1]));
-    }
+    // Humerus rooted deep INSIDE the girdle: deltoid cap -> biceps / triceps
+    // belly -> elbow condyle. These arms also carry the front of the animal.
+    const humPts = [V(-1.25, -0.95, -0.10), V(0.10, 0.02, 0), V(3.7, 0.95, -0.70), elbowPos];
+    const humR = (t) => profile([[0, 1.25], [0.14, 1.24], [0.30, 1.04], [0.50, 0.92], [0.80, 0.60], [0.94, 0.70], [1, 0.64]], t);
+    pivot.add(new THREE.Mesh(
+      craggyDisplace(tubeAlongCurve(humPts, humR, 52, 30, null, true, true), 0.050, 1.6, 0.6), matScale));
+    thornsAlongCurve(pivot, humPts, humR, 0.26, 0.94, 18,
+      [V(0, 0.80, -0.60), V(0.15, 0.45, -0.89), V(0, 0.95, 0.10)],
+      (t, k) => (0.62 - 0.20 * t) * (0.85 + 0.3 * hash01(k * 2.3 + side * 53)), 0.80);
 
     const elbow = new THREE.Group();
-    elbow.name = `elbowPivot_${tag}`;
-    elbow.position.set(E[0], E[1], E[2]);
+    elbow.name = label + 'Elbow';
+    elbow.position.copy(elbowPos);
     pivot.add(elbow);
-
-    // Sculpted forearm with flexor bulge.
-    const forearm = limbBetween([0, 0, 0], Wrel, 1.45, 0.98, 0.30, 0.5, scaleMatPrimary, 14, 12);
-    forearm.name = `forearm_${tag}`;
-    elbow.add(forearm);
-    const forearmBlade = mesh(tubeAlongCurve(
-      [[0.2 * side, 0.8, 0.4], [Wrel[0] * 0.5, Wrel[1] + 1.0, Wrel[2] * 0.5 + 0.4],
-        [Wrel[0], Wrel[1] + 0.8, Wrel[2] + 0.5]],
-      (t) => 0.55 * (1 - 0.35 * t), 12, 9, true, true,
-    ), obsidianMat, `leadingEdgeForearm_${tag}`);
-    elbow.add(forearmBlade);
-
-    // Armored elbow spurs (curved obsidian blades).
-    for (let s = 0; s < 2; s++) {
-      const spur = new THREE.Mesh(tubeAlongCurve(
-        [[0.3 * side, -0.3, -0.3 - s * 0.5],
-          [1.4 * side, -1.6 - s * 0.3, -1.4 - s * 0.5],
-          [2.1 * side, -2.8 - s * 0.5, -2.6 - s * 0.6]],
-        (t) => 0.42 * (1 - t) + 0.03, 9, 7, true, true,
-      ), obsidianMat);
-      spur.name = `elbowSpur_${tag}_${s}`;
-      elbow.add(spur);
+    // armored elbow spurs, swept back so they never pierce the propatagium
+    for (const [x0, x1, y1, z1, r] of [[0, 0.40, -0.85, -1.75, 0.24], [0.14, 0.42, -0.20, -1.25, 0.15], [-0.10, -0.10, 0.55, -1.30, 0.14]]) {
+      elbow.add(new THREE.Mesh(tubeAlongCurve([
+        V(x0, 0.05, -0.10), V((x0 + x1) * 0.55, y1 * 0.35, z1 * 0.52), V(x1, y1, z1),
+      ], (t) => r * Math.pow(1 - t, 0.8) + 0.012, 16, 10, hornColor, true, true), matHorn));
     }
 
+    // the joint itself: a knobbed ball the two bones roll around when he folds
+    const joint = new THREE.Mesh(craggyDisplace(new THREE.SphereGeometry(0.735, 26, 18), 0.05, 1.8, 0.2), matScale);
+    joint.name = label + 'ElbowJoint';
+    elbow.add(joint);
+
+    // Forearm: flexor belly near the elbow, tendinous toward a heavy wrist
+    const forePts = [V(0, 0, 0), wristPos.clone().multiplyScalar(0.5).add(new THREE.Vector3(0, 0.22, 0)), wristPos];
+    const foreR = (t) => profile([[0, 0.64], [0.10, 0.70], [0.28, 0.76], [0.62, 0.52], [0.86, 0.42], [0.96, 0.52], [1, 0.48]], t);
+    elbow.add(alignToBone(new THREE.Mesh(
+      craggyDisplace(tubeAlongCurve(forePts, foreR, 52, 26, null, true, true), 0.040, 1.8, 0.6), matScale), wristPos));
+    thornsAlongCurve(elbow, forePts, foreR, 0.10, 0.90, 14,
+      [V(0, 0.70, -0.72), V(0.10, 0.40, -0.92), V(0, 0.98, 0.05)],
+      (t, k) => (0.48 - 0.16 * t) * (0.85 + 0.3 * hash01(k * 4.1 + side * 67)), 0.82);
+    for (let k = 0; k < 6; k++) {
+      const ed = [V(0.30, 0.60, -0.75), V(0.60, 0.30, -0.75), V(0, 0.90, -0.40), V(0.80, 0.50, -0.30), V(0.20, 0.20, -1.0), V(-0.4, 0.7, -0.6)][k].normalize();
+      addThorn(elbow, ed.clone().multiplyScalar(0.60), ed, 0.46 + 0.20 * hash01(k + side * 71), 0.85);
+    }
+
+    // Wrist: knuckle he walks on, massive thumb claw + secondary claw (+Z)
     const wrist = new THREE.Group();
-    wrist.name = `wristPivot_${tag}`;
-    wrist.position.set(Wrel[0], Wrel[1], Wrel[2]);
+    wrist.name = label + 'Wrist';
+    wrist.position.copy(wristPos);
     elbow.add(wrist);
-
-    // Massive triple curved obsidian wing-claws at the wrist.
-    for (let c = 0; c < 3; c++) {
-      const o = c * 0.68 - 0.15;
-      const claw = new THREE.Mesh(tubeAlongCurve(
-        [[(0.5 + o) * side, -0.3, 0.5],
-          [(1.6 + o) * side, -1.5, 1.8],
-          [(2.4 + o) * side, -3.0, 3.2],
-          [(2.6 + o) * side, -3.7, 3.7]],
-        (t) => 0.56 * (1 - t) + 0.04, 12, 9, true, true,
-      ), obsidianMat);
-      claw.name = `wingClaw${c}_${tag}`;
-      wrist.add(claw);
-      // Keratin claw-sheath collar at the wing-claw base.
-      const sheath = new THREE.Mesh(tubeAlongCurve(
-        [[(0.5 + o) * side, -0.3, 0.5],
-          [(0.9 + o) * side, -0.7, 1.05],
-          [(1.2 + o) * side, -1.05, 1.5]],
-        (t) => 0.66 * (1 - 0.22 * t) + 0.05, 5, 9, true, true,
-      ), plateMat);
-      sheath.name = `wingClawSheath_${tag}_${c}`;
-      wrist.add(sheath);
+    const knuckle = new THREE.Mesh(craggyDisplace(sculptedLoft([
+      { z: -0.62, rx: 0.20, ry: 0.18 },
+      { z: -0.40, rx: 0.50, ry: 0.44, sq: 0.92 },
+      { z: 0.05, rx: 0.64, ry: 0.55, ridge: 0.06, sq: 0.90 },
+      { z: 0.46, rx: 0.54, ry: 0.46, sq: 0.90 },
+      { z: 0.72, rx: 0.26, ry: 0.22 },
+    ], 22, true, true, 5), 0.03, 3.0, 0.2), matScale);
+    knuckle.name = label + 'WristKnuckle';
+    wrist.add(knuckle);
+    for (const [x, y, len, r, out] of [[0.10, -0.02, 2.05, 0.27, 0.30], [0.46, -0.08, 1.35, 0.19, 0.55], [-0.30, -0.08, 1.20, 0.18, -0.25]]) {
+      const pts = [V(x, y, 0.30), V(x + out * 0.35, y + 0.20 * len, 0.30 + 0.42 * len), V(x + out * 0.75, y + 0.10 * len, 0.30 + 0.80 * len), V(x + out, y - 0.22 * len, 0.30 + 1.0 * len)];
+      wrist.add(new THREE.Mesh(tubeAlongCurve(pts, (t) => r * Math.pow(1 - t, 0.75) + 0.012, 20, 12, null, true, true), matClaw));
+      wrist.add(new THREE.Mesh(tubeAlongCurve(pts.slice(0, 2), (t) => r * (1.34 - 0.30 * t), 8, 12, null, true, true), matKeratin));
     }
 
-    // 4 curved tapered wing-finger bones on individual finger pivots (flutter).
-    const fingerGroups = [];
-    const fingerJoints = [];
-    const knuckleGeo = G(new THREE.SphereGeometry(1, 10, 8));
-    for (let k = 0; k < 4; k++) {
-      const fg = new THREE.Group();
-      fg.name = `fingerGroup${k}_${tag}`;
-      wrist.add(fg);
-      fingerGroups.push(fg);
-
-      const m = FINGER_MIDS[k];
-      const t = FINGER_TIPS[k];
-      const joints = [
-        [0, 0, 0],
-        [m[0] * 0.5 * side, m[1] * 0.5, m[2] * 0.5],
-        [m[0] * side, m[1], m[2]],
-        [t[0] * side, t[1], t[2]],
-      ];
-      fingerJoints.push(joints.map((q) => new THREE.Vector3(q[0], q[1], q[2])));
-
-      // Two phalanx segments with carved knuckle bosses at every joint.
+    const chains = [
+      [[0, 0, 0], [5.0, 0.28, 0.45], [10.2, 0.30, 0.95], [15.75, 0.20, 1.10]],
+      [[0, 0, 0], [4.6, 0.10, -1.55], [9.1, -0.10, -3.60], [13.1, -0.40, -6.00]],
+      [[0, 0, 0], [3.8, -0.05, -2.85], [7.2, -0.40, -6.40], [10.1, -0.85, -10.20]],
+      [[0, 0, 0], [2.5, -0.20, -4.00], [4.6, -0.65, -8.60], [6.3, -1.15, -13.20]],
+    ];
+    // finger = 3 hinged phalanges; `link` = joint-to-joint vectors
+    const fingers = chains.map((chain, f) => {
+      const J = chain.map((p) => V(p[0], p[1], p[2]));
+      const link = [J[1].clone(), J[2].clone().sub(J[1]), J[3].clone().sub(J[2])];
+      const hinges = [];
+      let parent = wrist;
       for (let j = 0; j < 3; j++) {
-        const a = joints[j];
-        const b = joints[j + 1];
-        const mid = [a[0] + (b[0] - a[0]) * 0.5, a[1] + (b[1] - a[1]) * 0.5 - 0.15, a[2] + (b[2] - a[2]) * 0.5];
-        const r0 = (0.85 - k * 0.05) * (1 - j * 0.28);
-        const bone = new THREE.Mesh(tubeAlongCurve(
-          [a, mid, b], (u) => Math.max(0.04, r0 * (1 - 0.55 * u)), 10, 9, true, true,
-        ), obsidianMat);
-        bone.name = `finger${k}phalanx${j}_${tag}`;
-        fg.add(bone);
-        if (j > 0) {
-          const boss = mesh(knuckleGeo, plateMat, `knuckleBoss_${tag}_${k}_${j}`,
-            [a[0], a[1], a[2]], null, [r0 * 1.35, r0 * 1.0, r0 * 1.25]);
-          fg.add(boss);
+        const h = new THREE.Group();
+        h.name = `${label}Finger${f}_${j}`;
+        if (j > 0) h.position.copy(link[j - 1]);
+        parent.add(h);
+        hinges.push(h);
+        parent = h;
+        const r0 = [0.40, 0.33, 0.32, 0.34][f] * [1, 0.70, 0.46][j];
+        const r1 = [0.40, 0.33, 0.32, 0.34][f] * [0.70, 0.46, 0.10][j];
+        h.add(alignToBone(new THREE.Mesh(tubeAlongCurve(
+          [new THREE.Vector3(), link[j].clone().multiplyScalar(0.5).add(new THREE.Vector3(0, 0.05, 0)), link[j]],
+          (t) => (r0 + (r1 - r0) * t) * (0.86 + 0.14 * Math.cos(t * Math.PI * 2)) * (1 + 0.32 * (bump(t, 0, 0.06) + (j < 2 ? bump(t, 1, 0.06) : 0))) + 0.015,
+          18, 10, null, true, true), matScaleDark), link[j]));
+        if (j > 0) { // armored knuckle spur on the dorsal side of the joint
+          addThorn(h, new THREE.Vector3(0, r0 * 0.9, 0), new THREE.Vector3(0, 1, 0), 0.40 - 0.09 * j, 0.75, link[j].clone().normalize());
         }
       }
-    }
-
-    /* -- FK membrane sources (true FK including fingerGroup matrix _mF) -- */
-
-    const _mP = new THREE.Matrix4();
-    const _mE = new THREE.Matrix4();
-    const _mW = new THREE.Matrix4();
-    const _mF = new THREE.Matrix4();
-    const _pt = new THREE.Vector3();
-    const _one = new THREE.Vector3(1, 1, 1);
-
-    // Body-flank attachment row (torsoGroup-local), STRICTLY FRONT -> REAR
-    // to match finger3 (wrist -> rear tip) so the inner panel NEVER twists.
-    const flankAnchors = [
-      new THREE.Vector3(side * 10.0, 28.5, 17.5),
-      new THREE.Vector3(side * 12.0, 25.5, 5.5),
-      new THREE.Vector3(side * 10.5, 22.5, -5.0),
-      new THREE.Vector3(side * 7.2, 20.8, -15.5),
-    ];
-
-    function fingerSource(idx) {
-      return (out4) => {
-        const fg = fingerGroups[idx];
-        _mF.compose(fg.position, fg.quaternion, _one);
-        const joints = fingerJoints[idx];
-        for (let k = 0; k < 4; k++) {
-          _pt.copy(joints[k]).applyMatrix4(_mF).applyMatrix4(_mW).applyMatrix4(_mE).applyMatrix4(_mP);
-          out4[k].copy(_pt);
-        }
+      const d = J[3].clone().normalize();
+      const flat = Math.hypot(d.x, d.z);
+      return {
+        hinges, link, tipDir: d,
+        flexAxis: new THREE.Vector3(-d.z / flat, 0, d.x / flat), // +angle bends the finger dorsally
+        joints: [0, 1, 2, 3].map(() => new THREE.Vector3()),     // torso space, refreshed per frame
+        flex: 0, flexV: 0,
       };
-    }
+    });
 
-    const EVec = new THREE.Vector3(E[0], E[1], E[2]);
-    const WrelVec = new THREE.Vector3(Wrel[0], Wrel[1], Wrel[2]);
+    // Body attachment, FRONT -> REAR: armpit, flank, hip, tail root
+    const anchorRow = [[1.60, 1.10], [-1.00, 1.16], [-3.70, 1.12], [-7.60, 1.24]].map(([z, delta]) => {
+      const p = new THREE.Vector3();
+      const n = new THREE.Vector3();
+      bodySurface(z, Math.PI / 2 - side * delta, p, n);
+      return p.addScaledVector(n, -0.14);
+    });
 
-    function propatagiumArm(out4) {
-      const p0 = pivot.position; // shoulder origin in torsoGroup-local
-      const p1 = _pt.copy(EVec).applyMatrix4(_mE).applyMatrix4(_mP).clone();
-      const p2 = _pt.copy(WrelVec).applyMatrix4(_mW).applyMatrix4(_mE).applyMatrix4(_mP).clone();
-      out4[0].copy(p0);
-      out4[1].copy(p0).lerp(p1, 0.65);
-      out4[2].copy(p1).lerp(p2, 0.45);
-      out4[3].copy(p2);
-    }
-
-    function propatagiumChord(out4) {
-      const p0 = pivot.position;
-      const p3 = _pt.copy(WrelVec).applyMatrix4(_mW).applyMatrix4(_mE).applyMatrix4(_mP).clone();
+    const w = {
+      side, pivot, elbow, wrist, fingers, anchorRow, elbowPos, wristPos, humPts, humR, forePts, foreR,
+      L1: elbowPos.length(), L2: wristPos.length(), panels: [],
+      pElbow: new THREE.Vector3(), pWrist: new THREE.Vector3(), restChord: 0,
+      mP: new THREE.Matrix4(), mE: new THREE.Matrix4(), mW: new THREE.Matrix4(),
+    };
+    const fingerSource = (i) => (out4) => { for (let k = 0; k < 4; k++) out4[k].copy(fingers[i].joints[k]); };
+    const flankSource = (out4) => { for (let k = 0; k < 4; k++) out4[k].copy(anchorRow[k]); };
+    const armSource = (out4) => {
+      out4[0].copy(pivot.position);
+      out4[1].copy(pivot.position).lerp(w.pElbow, 0.62);
+      out4[2].copy(w.pElbow).lerp(w.pWrist, 0.28);
+      out4[3].copy(w.pWrist);
+    };
+    // Propatagial tendon: taut from shoulder to wrist; as the arm flexes it is
+    // drawn back toward the elbow instead of hanging in the air.
+    const chordSource = (out4) => {
+      const ratio = pivot.position.distanceTo(w.pWrist) / (w.restChord || 1);
+      const pull = 0.10 + 0.55 * Math.max(0, 1 - ratio);
       for (let k = 0; k < 4; k++) {
-        out4[k].copy(p0).lerp(p3, k / 3);
-        out4[k].z += Math.sin((k / 3) * Math.PI) * 1.4; // leading-edge forward bow
+        out4[k].copy(pivot.position).lerp(w.pWrist, k / 3);
+        if (k === 1 || k === 2) out4[k].lerp(w.pElbow, pull);
       }
-    }
+    };
 
-    function flankSource(out4) {
-      for (let k = 0; k < 4; k++) out4[k].copy(flankAnchors[k]);
-    }
-
-    // 5 panels: flank->f3, f3->f2, f2->f1, f1->f0, propatagium.
+    // `arch`: concave scallop of the hem as a fraction of the local chord
     const panelDefs = [
-      { a: fingerSource(3), b: flankSource,      scallop: 6.2, camber: 1.3, wrinkle: 0.18, isProp: false, notch: 0.85 },
-      { a: fingerSource(3), b: fingerSource(2),  scallop: 5.3, camber: 1.1, wrinkle: 0.16, isProp: false, notch: 0.75 },
-      { a: fingerSource(2), b: fingerSource(1),  scallop: 5.3, camber: 1.1, wrinkle: 0.16, isProp: false, notch: 0.75 },
-      { a: fingerSource(1), b: fingerSource(0),  scallop: 4.4, camber: 1.0, wrinkle: 0.14, isProp: false, notch: 0.65 },
-      { a: propatagiumArm,  b: propatagiumChord, scallop: 0.0, camber: 0.5, wrinkle: 0.05, isProp: true,  notch: 0.0  },
+      { a: fingerSource(3), b: flankSource, arch: 0.36, archPow: 0.80, skew: 0.10, arm: true, pleats: 7, pleatCap: 0.045 },
+      { a: fingerSource(3), b: fingerSource(2), arch: 0.18, archPow: 0.75, skew: 0, pleats: 5 },
+      { a: fingerSource(2), b: fingerSource(1), arch: 0.18, archPow: 0.75, skew: 0, pleats: 5 },
+      { a: fingerSource(1), b: fingerSource(0), arch: 0.17, archPow: 0.75, skew: 0, pleats: 5 },
+      { a: armSource, b: chordSource, arch: 0, archPow: 1, skew: 0, closed: true, pleats: 3 }, // propatagium
     ];
-
-    const panels = [];
-    for (let pi = 0; pi < panelDefs.length; pi++) {
-      const def = panelDefs[pi];
-      const positions = new Float32Array(MEM_ROWS * MEM_COLS * 3);
-      const uvs = new Float32Array(MEM_ROWS * MEM_COLS * 2);
+    const v4 = () => [0, 1, 2, 3].map(() => new THREE.Vector3());
+    panelDefs.forEach((def, pi) => {
+      const uvs = new Float32Array(MEM_N * 2);
+      const uv1 = new Float32Array(MEM_N * 2);
       const indices = [];
-      for (let r = 0; r < MEM_ROWS - 1; r++) {
-        for (let c = 0; c < MEM_COLS - 1; c++) {
-          const a = r * MEM_COLS + c;
-          const b = a + MEM_COLS;
-          if (side > 0) indices.push(a, b, a + 1, b, b + 1, a + 1);
-          else indices.push(a, a + 1, b, a + 1, b + 1, b);
-        }
-      }
+      const tile = pi < 4 ? (side < 0 ? 0 : 4) + pi : 8; // battle-damage atlas tile
+      const tu = (u) => ((tile % 3) + 0.01 + 0.98 * u) / 3;
+      const tv = (v) => (Math.floor(tile / 3) + 0.01 + 0.98 * v) / 3;
       for (let r = 0; r < MEM_ROWS; r++) {
         for (let c = 0; c < MEM_COLS; c++) {
-          const idx = (r * MEM_COLS + c) * 2;
-          uvs[idx] = pi % 2 ? 1 - c / (MEM_COLS - 1) : c / (MEM_COLS - 1);
-          uvs[idx + 1] = r / (MEM_ROWS - 1);
-        }
-      }
-      const geo = G(new THREE.BufferGeometry());
-      const posAttr = new THREE.BufferAttribute(positions, 3);
-      posAttr.setUsage(THREE.DynamicDrawUsage);
-      geo.setAttribute('position', posAttr);
-      geo.setAttribute('uv', new THREE.BufferAttribute(uvs, 2));
-      geo.setIndex(indices);
-      geo.computeVertexNormals();
-      const m = new THREE.Mesh(geo, membraneMat);
-      m.name = `wingPanel_${tag}_${pi}`;
-      m.userData.castOnly = true; // solid bat-wing ground shadow
-      m.frustumCulled = false;
-      torsoGroup.add(m);
-      panels.push({
-        def, geo, positions,
-        srcA: [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()],
-        srcB: [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()],
-        // Ancient Valyrian battle-notches along the trailing edge.
-        notches: Array.from({ length: MEM_ROWS }, (_, r) => {
+          const i = r * MEM_COLS + c;
+          const u = c / (MEM_COLS - 1);
           const v = r / (MEM_ROWS - 1);
-          return (rng() - 0.5) * def.notch * Math.pow(v, 2.2) * (rng() > 0.78 ? 3.2 : 1);
-        }),
-      });
-    }
-
-    const tendons = [[1.0, 0.42], [0.55, 0.22]].map(([u, radius], ti) => {
-      const positions = new Float32Array(TENDON_ROWS * TENDON_COLS * 3);
-      const indices = [];
-      for (let r = 0; r < TENDON_ROWS - 1; r++) {
-        for (let c = 0; c < TENDON_COLS - 1; c++) {
-          const a = r * TENDON_COLS + c;
-          const b = a + TENDON_COLS;
-          indices.push(a, a + 1, b, a + 1, b + 1, b);
+          uvs[i * 2] = pi % 2 ? 1 - u : u;
+          uvs[i * 2 + 1] = v;
+          uv1[i * 2] = tu(u);
+          uv1[i * 2 + 1] = tv(v);
+          if (r < MEM_ROWS - 1 && c < MEM_COLS - 1) indices.push(i, i + MEM_COLS, i + 1, i + MEM_COLS, i + MEM_COLS + 1, i + 1);
         }
       }
-      const geo = G(new THREE.BufferGeometry());
+      const geo = new THREE.BufferGeometry();
+      const positions = new Float32Array(MEM_N * 3);
+      const normals = new Float32Array(MEM_N * 3);
       geo.setAttribute('position', new THREE.BufferAttribute(positions, 3).setUsage(THREE.DynamicDrawUsage));
-      geo.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(positions.length), 3)
-        .setUsage(THREE.DynamicDrawUsage));
+      geo.setAttribute('normal', new THREE.BufferAttribute(normals, 3).setUsage(THREE.DynamicDrawUsage));
+      geo.setAttribute('uv', new THREE.BufferAttribute(uvs, 2));
+      geo.setAttribute('uv1', new THREE.BufferAttribute(uv1, 2));
       geo.setIndex(indices);
-      const m = new THREE.Mesh(geo, scarMat);
-      m.name = `propatagialTendon_${tag}_${ti}`;
-      m.frustumCulled = false;
-      m.userData.noShadow = true;
-      torsoGroup.add(m);
-      return { geo, u, radius };
-    });
-
-    wings.push({
-      side, pivot, elbow, wrist, fingerGroups, panels, tendons,
-      armGeo: leadArm.geometry, forearmGeo: forearmBlade.geometry,
-      _mP, _mE, _mW, _mF,
-      _pa: new THREE.Vector3(), _pb: new THREE.Vector3(),
-      _base: new THREE.Vector3(), _wristT: new THREE.Vector3(), _scDir: new THREE.Vector3(),
-    });
-  }
-
-  buildPrimaryWing(-1);
-  buildPrimaryWing(1);
-
-  /* ------------------------------------------------------------------ *
-   * V5 UPGRADE 2 — CONFORMED 3D OSTEODERMS + DERMAL THORNS
-   * Every instance is sampled from the displaced surface it sits on
-   * (position + normal + rear-facing tangent) and parented to that bone,
-   * so nothing floats or slides while the dragon animates.
-   * ------------------------------------------------------------------ */
-
-  function coloredGeo(pos, col, idx) {
-    const g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-    g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
-    g.setIndex(idx);
-    g.computeVertexNormals();
-    return G(g);
-  }
-  const pushColor = (arr, hex) => {
-    const c = new THREE.Color(hex);
-    arr.push(c.r, c.g, c.b);
-  };
-
-  /** Jagged, beveled, keeled scale: keel runs along local Z (head -> tail). */
-  function makeOsteodermGeo() {
-    const segs = 8;
-    const pos = [], col = [], idx = [];
-    const rings = [
-      { y: 0.00, s: 1.00, k: 0.00, c: 0x0b0b0f },
-      { y: 0.24, s: 0.78, k: 0.05, c: C.obsidian },
-      { y: 0.46, s: 0.38, k: 0.24, c: 0x262a33 },
-    ];
-    for (const r of rings) {
-      for (let i = 0; i < segs; i++) {
-        const a = (i / segs) * TAU;
-        const jag = i % 2 === 0 ? 1.0 : 0.84;
-        const keel = i % 4 === 2;
-        pos.push(Math.cos(a) * 0.55 * r.s * jag, r.y + (keel ? r.k : 0), Math.sin(a) * 0.74 * r.s * jag);
-        pushColor(col, keel && r.y > 0.2 ? C.keel : r.c);
-      }
-    }
-    const cBase = pos.length / 3;
-    pos.push(0, 0, 0); pushColor(col, 0x050507);
-    const cTop = pos.length / 3;
-    pos.push(0, 0.60, 0.05); pushColor(col, C.keel);
-    for (let i = 0; i < segs; i++) {
-      const ni = (i + 1) % segs;
-      idx.push(cBase, i, ni);
-      idx.push(i, segs + i, ni, ni, segs + i, segs + ni);
-      idx.push(segs + i, 2 * segs + i, segs + ni, segs + ni, 2 * segs + i, 2 * segs + ni);
-      idx.push(cTop, 2 * segs + ni, 2 * segs + i);
-    }
-    return coloredGeo(pos, col, idx);
-  }
-
-  /** Curved dermal thorn (unit height): obsidian root -> weathered iron tip. */
-  function makeThornGeo() {
-    const segs = 5;
-    const pos = [], col = [], idx = [];
-    const rings = [
-      { y: 0.00, r: 0.27, c: 0x08080b },
-      { y: 0.38, r: 0.15, c: 0x16171d },
-      { y: 0.72, r: 0.065, c: 0x3d424d },
-    ];
-    const bend = (y) => 0.42 * y * y;
-    for (const ring of rings) {
-      for (let i = 0; i < segs; i++) {
-        const a = (i / segs) * TAU;
-        pos.push(Math.cos(a) * ring.r, ring.y, Math.sin(a) * ring.r + bend(ring.y));
-        pushColor(col, ring.c);
-      }
-    }
-    const cBase = pos.length / 3;
-    pos.push(0, 0, 0); pushColor(col, 0x050507);
-    const tip = pos.length / 3;
-    pos.push(0, 1.0, bend(1.0)); pushColor(col, 0x8b8e99);
-    for (let i = 0; i < segs; i++) {
-      const ni = (i + 1) % segs;
-      idx.push(cBase, i, ni);
-      for (let b = 0; b < rings.length - 1; b++) {
-        const o = b * segs;
-        idx.push(o + i, o + segs + i, o + ni, o + ni, o + segs + i, o + segs + ni);
-      }
-      const o = (rings.length - 1) * segs;
-      idx.push(tip, o + ni, o + i);
-    }
-    return coloredGeo(pos, col, idx);
-  }
-
-  const osteodermGeo = makeOsteodermGeo();
-  const thornGeo = makeThornGeo();
-  const fields = new Map(); // bone -> { osteo: [], thorn: [] }
-  const rearBody = new THREE.Vector3(0, 0, -1);
-  const _ax = new THREE.Vector3();
-  const _az = new THREE.Vector3();
-  const _basis = new THREE.Matrix4();
-  const _rot = new THREE.Matrix4();
-
-  /** Instance matrix: local +Y = surface normal, +Z = toward `rear`. */
-  function conform(surf, rear, sx, sy, sz, lean, yaw, sink) {
-    _az.copy(rear).addScaledVector(surf.n, -rear.dot(surf.n));
-    if (_az.lengthSq() < 1e-4) _az.set(1, 0, 0).addScaledVector(surf.n, -surf.n.x);
-    _az.normalize();
-    _ax.crossVectors(surf.n, _az);
-    const m = new THREE.Matrix4().makeBasis(_ax, surf.n, _az);
-    m.multiply(_rot.makeRotationY(yaw));
-    m.multiply(_basis.makeRotationX(lean));
-    m.scale(_tc.set(sx, sy, sz));
-    m.setPosition(_tt.copy(surf.p).addScaledVector(surf.n, -sink));
-    return m;
-  }
-
-  function field(bone) {
-    if (!fields.has(bone)) fields.set(bone, { osteo: [], thorn: [] });
-    return fields.get(bone);
-  }
-
-  function addOsteo(bone, surf, size, rear) {
-    field(bone).osteo.push(conform(surf, rear || rearBody,
-      size * (0.9 + rng() * 0.2), size * (0.75 + rng() * 0.3), size * (1.1 + rng() * 0.25),
-      -0.14 - rng() * 0.10, (rng() - 0.5) * 0.35, 0.07 * size));
-  }
-
-  function addThorn(bone, surf, size, rear, lean) {
-    const h = size * (0.8 + rng() * 0.45);
-    const w = h * (0.75 + rng() * 0.35);
-    field(bone).thorn.push(conform(surf, rear || rearBody,
-      w, h, w, (lean === undefined ? 0.55 : lean) + (rng() - 0.5) * 0.25,
-      (rng() - 0.5) * 0.3, 0.12 * h));
-  }
-
-  /* -- ~800 keeled osteoderms -- */
-
-  // Skull, brow hoods and snout bridge.
-  for (let row = 0; row < 16; row++) {
-    const z = 0.6 + row * 0.62;
-    for (let k = 0; k < 11; k++) {
-      const a = -0.18 + (k / 10) * (Math.PI + 0.36) + (row % 2) * 0.09;
-      if (z > 3.9 && z < 5.8 && Math.abs(Math.cos(a)) > 0.55 && Math.sin(a) < 0.7) continue; // eyes
-      addOsteo(headGroup, loftSurf(skullGeo, z, a), 0.38 + rng() * 0.20);
-    }
-  }
-  // Neck flanks.
-  for (let si = 0; si < NECK_SEG_COUNT; si++) {
-    for (let row = 0; row < 5; row++) {
-      const z = NECK_SEG_LEN * (0.10 + row * 0.20);
-      for (let k = 0; k < 6; k++) {
-        const a = -0.22 + (k / 5) * (Math.PI + 0.44) + (row % 2) * 0.22;
-        addOsteo(neckSegments[si], loftSurf(neckGeos[si], z, a), 0.80 + rng() * 0.40 - si * 0.04);
-      }
-    }
-  }
-  // Ribcage, back and shoulders.
-  for (let row = 0; row < 21; row++) {
-    const z = 22.0 - row * 1.45;
-    for (let k = 0; k < 9; k++) {
-      const a = -0.20 + (k / 8) * (Math.PI + 0.40) + (row % 2) * 0.17;
-      addOsteo(torsoMesh, loftSurf(torsoGeo, z, a), 1.05 + rng() * 0.60);
-    }
-  }
-  for (const side of [-1, 1]) {
-    for (let k = 0; k < 24; k++) {
-      const a = 0.30 + rng() * 0.85;
-      addOsteo(torsoMesh, loftSurf(torsoGeo, 9.0 + rng() * 13.0, side > 0 ? a : Math.PI - a), 1.2 + rng() * 0.6);
-    }
-  }
-  // Haunches.
-  for (const [side, leg, pivot] of [[-1, leftLeg, leftLegPivot], [1, rightLeg, rightLegPivot]]) {
-    for (let k = 0; k < 40; k++) {
-      const dir = [side * (0.6 + rng() * 0.4), rng() * 1.6 - 0.6, rng() * 1.6 - 0.8];
-      addOsteo(pivot, tubeSurf(leg.thighGeo, 0.08 + rng() * 0.80, dir), 0.55 + rng() * 0.40,
-        _tb.set(0, 0.7, -0.7).clone());
-    }
-  }
-  // Tail keel and flanks.
-  for (let si = 0; si < TAIL_SEG_COUNT; si++) {
-    const r = tailRadii[si];
-    for (let row = 0; row < 4; row++) {
-      const z = -TAIL_SEG_LEN * (0.12 + row * 0.24);
-      for (let k = 0; k < 4; k++) {
-        const a = -0.05 + (k / 3) * (Math.PI + 0.10) + (row % 2) * 0.3;
-        addOsteo(tailSegments[si], loftSurf(tailGeos[si], z, a), Math.max(0.2, r * 0.22 + 0.12));
-      }
-    }
-  }
-
-  /* -- ~1,200 curved dermal thorns -- */
-
-  const HALF = Math.PI / 2;
-  const pair = (fn) => { for (const side of [-1, 1]) fn(side, (off) => HALF - side * off); };
-  const flank = (side, a) => (side > 0 ? a : Math.PI - a);
-
-  // Rows flanking the serrated dorsal crest: skull -> neck -> back -> tail.
-  pair((side, at) => {
-    for (let z = 0.3; z <= 6.0; z += 0.72) addThorn(headGroup, loftSurf(skullGeo, z, at(0.42)), 0.62);
-    for (let si = 0; si < NECK_SEG_COUNT; si++) {
-      for (let k = 0; k < 6; k++) {
-        const z = NECK_SEG_LEN * (0.08 + k * 0.165);
-        addThorn(neckSegments[si], loftSurf(neckGeos[si], z, at(0.36)), 1.55 - si * 0.09);
-        addThorn(neckSegments[si], loftSurf(neckGeos[si], z + 0.35, at(0.66)), 1.05 - si * 0.06);
-        if (k < 5) addThorn(neckSegments[si], loftSurf(neckGeos[si], z + 0.2, at(0.95)), 0.72);
-      }
-    }
-    for (let z = 23.0; z >= -8.0; z -= 1.12) {
-      addThorn(torsoMesh, loftSurf(torsoGeo, z, at(0.34)), 2.1);
-      addThorn(torsoMesh, loftSurf(torsoGeo, z - 0.5, at(0.62)), 1.45);
-    }
-    for (let k = 0; k < 20; k++) addThorn(torsoMesh, loftSurf(torsoGeo, 21.5 - k * 1.5, at(0.92)), 1.05);
-    for (let si = 0; si < TAIL_SEG_COUNT; si++) {
-      const r = tailRadii[si];
-      for (let k = 0; k < 7; k++) {
-        const z = -TAIL_SEG_LEN * (0.08 + k * 0.138);
-        addThorn(tailSegments[si], loftSurf(tailGeos[si], z, at(0.42)), Math.max(0.28, r * 0.34));
-        if (si < 7 && k < 5) {
-          addThorn(tailSegments[si], loftSurf(tailGeos[si], z - 0.4, at(0.78)), Math.max(0.22, r * 0.24));
-        }
-      }
-    }
-  });
-  // Heavy spiked tail-club.
-  for (let ring = 0; ring < 3; ring++) {
-    for (let k = 0; k < 10; k++) {
-      addThorn(lastTail, loftSurf(clubGeo, clubZ + 0.4 - ring * 0.75, (k + ring * 0.5) / 10 * TAU),
-        0.85 - ring * 0.12);
-    }
-  }
-
-  // Staggered flank spurs: ribcage, pelvic crests, neck and tail.
-  pair((side) => {
-    [0.20, -0.08, -0.38].forEach((a, row) => {
-      for (let k = 0; k < 14; k++) {
-        addThorn(torsoMesh, loftSurf(torsoGeo, 20.0 - k * 1.85 - row * 0.6, flank(side, a)), 1.25 - row * 0.2);
-      }
-    });
-    for (let k = 0; k < 18; k++) {
-      addThorn(torsoMesh, loftSurf(torsoGeo, -8.4 + (k % 9) * 0.95, flank(side, 0.55 + Math.floor(k / 9) * 0.45)), 1.35);
-    }
-    for (let si = 0; si < NECK_SEG_COUNT; si++) {
-      for (let k = 0; k < 6; k++) {
-        addThorn(neckSegments[si],
-          loftSurf(neckGeos[si], NECK_SEG_LEN * (0.1 + k * 0.16), flank(side, k % 2 ? -0.28 : 0.08)), 0.85);
-      }
-    }
-    for (let si = 0; si < TAIL_SEG_COUNT; si++) {
-      for (let k = 0; k < 3; k++) {
-        addThorn(tailSegments[si],
-          loftSurf(tailGeos[si], -TAIL_SEG_LEN * (0.18 + k * 0.3), flank(side, k % 2 ? -0.3 : 0.05)),
-          Math.max(0.2, tailRadii[si] * 0.28));
-      }
-    }
-  });
-
-  // Studs on the shoulder pauldrons' domes.
-  for (const plate of pauldrons) {
-    plate.updateMatrix();
-    for (let k = 0; k < 6; k++) {
-      const across = [-0.5, 0, 0.5][k % 3];
-      const v = 0.3 + Math.floor(k / 3) * 0.38;
-      const p = new THREE.Vector3(
-        across * 2.6 * (1 - 0.22 * v),
-        1.15 * Math.cos(across * 1.15) * (1 - 0.35 * v),
-        v * 3.6 + 0.8 * (1 - Math.abs(across)) * v,
-      ).applyMatrix4(plate.matrix);
-      const n = new THREE.Vector3(0, 1, 0).applyQuaternion(plate.quaternion);
-      addThorn(torsoMesh, { p, n }, 1.0);
-    }
-  }
-
-  // Wing-arm leading edges: humerus, forearm, wrist crest.
-  for (const w of wings) {
-    const out = new THREE.Vector3(w.side, 0, -0.35).normalize();
-    for (let k = 0; k < 16; k++) {
-      addThorn(w.pivot, tubeSurf(w.armGeo, 0.08 + k * 0.057, [0, 0.55 + (k % 2) * 0.35, 0.85]), 1.35, out);
-    }
-    for (let k = 0; k < 20; k++) {
-      addThorn(w.elbow, tubeSurf(w.forearmGeo, 0.05 + k * 0.047, [0, 0.5 + (k % 2) * 0.4, 0.85]),
-        k > 15 ? 1.4 : 0.95, out);
-    }
-    for (let k = 0; k < 8; k++) {
-      const a = -0.6 + k * 0.34;
-      const n = new THREE.Vector3(0, Math.cos(a), Math.sin(a));
-      addThorn(w.wrist, { p: n.clone().multiplyScalar(0.8), n }, 1.25, out);
-    }
-  }
-
-  // Outer thighs, knees, shins and ankle spurs.
-  const rearLeg = new THREE.Vector3(0, 0.8, -0.6);
-  for (const [side, leg, pivot] of [[-1, leftLeg, leftLegPivot], [1, rightLeg, rightLegPivot]]) {
-    for (let k = 0; k < 28; k++) {
-      addThorn(pivot, tubeSurf(leg.thighGeo, 0.1 + (k % 14) * 0.062, [side, 0.25 + Math.floor(k / 14) * 0.8, 0]),
-        1.05, rearLeg);
-    }
-    for (let k = 0; k < 8; k++) {
-      addThorn(leg.kneePivot, tubeSurf(leg.shinGeo, 0.02 + (k % 4) * 0.035, [side * (k < 4 ? 0.5 : -0.2), 0.4, 1]),
-        1.15, rearLeg);
-    }
-    for (let k = 0; k < 18; k++) {
-      addThorn(leg.kneePivot,
-        tubeSurf(leg.shinGeo, 0.2 + (k % 9) * 0.085, [side, 0, k < 9 ? 0.5 : -0.7]), 0.72, rearLeg);
-    }
-    for (let k = 0; k < 6; k++) {
-      addThorn(leg.anklePivot, tubeSurf(leg.metaGeo, 0.06 + k * 0.1, [side * (k % 2 ? 0.7 : -0.2), -0.5, -0.8]),
-        0.75, rearLeg);
-    }
-  }
-
-  // Brow hoods, snout bridge and mandible studs.
-  pair((side) => {
-    for (let k = 0; k < 8; k++) {
-      addThorn(headGroup, loftSurf(skullGeo, 2.0 + k * 0.32, flank(side, 0.72)), 0.5);
-    }
-    for (let k = 0; k < 14; k++) {
-      addThorn(headGroup, loftSurf(skullGeo, 5.9 + k * 0.36, flank(side, k % 2 ? 1.12 : 0.78)), 0.36);
-    }
-    for (let k = 0; k < 12; k++) {
-      const z = 0.6 + k * 0.68;
-      const p = jawProfile(z);
-      const n = new THREE.Vector3(side * 0.8, -0.6, 0);
-      addThorn(jawPivot, { p: new THREE.Vector3(side * p.rx * 0.82, p.cy - p.ry * 0.55, z), n }, 0.44);
-    }
-  });
-
-  // Studded jaw-hinge / cheek so no bare dome is left behind the eye.
-  pair((side) => {
-    for (let k = 0; k < 16; k++) {
-      addThorn(headGroup, loftSurf(skullGeo, 0.5 + (k % 8) * 0.48, flank(side, k < 8 ? 0.12 : -0.22)), 0.46);
-    }
-  });
-
-  const emberTint = new THREE.Color(1.5, 0.62, 0.52); // charred-crimson tips
-  const plainTint = new THREE.Color(1, 1, 1);
-  function instanceField(bone, name, geo, mat, list, tint) {
-    const im = new THREE.InstancedMesh(geo, mat, list.length);
-    im.name = `${name}_${bone.name}`;
-    for (let i = 0; i < list.length; i++) {
-      im.setMatrixAt(i, list[i]);
-      if (tint) im.setColorAt(i, rng() > 0.7 ? emberTint : plainTint);
-    }
-    bone.add(im);
-  }
-  for (const [bone, f] of fields) {
-    if (f.osteo.length) instanceField(bone, 'osteoField', osteodermGeo, osteoMat, f.osteo, false);
-    if (f.thorn.length) instanceField(bone, 'thornField', thornGeo, thornMat, f.thorn, true);
-  }
-
-  /** Per-frame FK deformation of all 5x24x16 membrane panels per wing. */
-  function updateMembranes(foldAmount, time, flyAmount) {
-    for (const w of wings) {
-      w._mP.compose(w.pivot.position, w.pivot.quaternion, _oneVec);
-      w._mE.compose(w.elbow.position, w.elbow.quaternion, _oneVec);
-      w._mW.compose(w.wrist.position, w.wrist.quaternion, _oneVec);
-      w._wristT.set(0, 0, 0).applyMatrix4(w._mW).applyMatrix4(w._mE).applyMatrix4(w._mP);
-
-      for (const panel of w.panels) {
-        panel.def.a(panel.srcA);
-        panel.def.b(panel.srcB);
-        const arr = panel.positions;
-        for (let r = 0; r < MEM_ROWS; r++) {
-          const v = r / (MEM_ROWS - 1);
-          samplePoly4(panel.srcA, v, w._pa);
-          samplePoly4(panel.srcB, v, w._pb);
-          for (let c = 0; c < MEM_COLS; c++) {
-            const u = c / (MEM_COLS - 1);
-            w._base.copy(w._pa).lerp(w._pb, u);
-            if (!panel.def.isProp) {
-              // Deep concave bat-like scallop pulling toward the wrist.
-              const v3 = v * v * v;
-              if (v3 > 0.001) {
-                w._scDir.subVectors(w._wristT, w._base);
-                const len = w._scDir.length() || 1;
-                w._scDir.multiplyScalar(1 / len);
-                w._base.addScaledVector(w._scDir, panel.def.scallop * Math.sin(Math.PI * u) * v3);
-              }
-              w._base.y -= panel.def.camber * Math.sin(Math.PI * u) * Math.sin(Math.PI * v) * 0.5;
-              w._base.y += panel.def.wrinkle * Math.sin(u * 22 + time * 1.4) * (1 - v) * 0.4;
-              w._base.y -= foldAmount * 0.45 * Math.sin(Math.PI * u) * Math.sin(Math.PI * v);
-              // Battle-notch irregularity + aerodynamic trailing-edge wind-ripple in fly.
-              if (u > 0.78) w._base.y += panel.notches[r] * (u - 0.78) / 0.22;
-              if (flyAmount > 0.01) {
-                w._base.y += Math.sin(u * 16 - time * 7 + r * 0.45) * 0.85 * flyAmount
-                  * Math.pow(v, 2) * Math.sin(Math.PI * u);
-              }
-            } else {
-              w._base.y -= panel.def.camber * Math.sin(Math.PI * u) * Math.sin(Math.PI * v);
+      const mesh = new THREE.Mesh(geo, matMembrane);
+      mesh.name = label + 'WingPanel';
+      mesh.frustumCulled = false;
+      torsoGroup.add(mesh);
+      // thickened hem following the scalloped trailing edge
+      let border = null;
+      if (pi < 4) {
+        const bpos = new Float32Array(MEM_COLS * 9);
+        const buv1 = new Float32Array(MEM_COLS * 6);
+        const bidx = [];
+        for (let c = 0; c < MEM_COLS; c++) {
+          for (let k = 0; k < 3; k++) {
+            buv1[(c * 3 + k) * 2] = tu(c / (MEM_COLS - 1));
+            buv1[(c * 3 + k) * 2 + 1] = tv(0.975 + 0.0125 * k);
+            if (c < MEM_COLS - 1 && k < 2) {
+              const a = c * 3 + k;
+              bidx.push(a, a + 3, a + 1, a + 3, a + 4, a + 1);
             }
-            const idx = (r * MEM_COLS + c) * 3;
-            arr[idx] = w._base.x;
-            arr[idx + 1] = w._base.y;
-            arr[idx + 2] = w._base.z;
           }
         }
-        panel.geo.attributes.position.needsUpdate = true;
-        panel.geo.computeVertexNormals();
+        const bgeo = new THREE.BufferGeometry();
+        bgeo.setAttribute('position', new THREE.BufferAttribute(bpos, 3).setUsage(THREE.DynamicDrawUsage));
+        bgeo.setAttribute('uv', new THREE.BufferAttribute(buv1, 2));
+        bgeo.setAttribute('uv1', new THREE.BufferAttribute(buv1, 2));
+        bgeo.setIndex(bidx);
+        bgeo.computeVertexNormals();
+        const bmesh = new THREE.Mesh(bgeo, matWingEdge);
+        bmesh.name = label + 'WingEdge' + pi;
+        bmesh.frustumCulled = false;
+        torsoGroup.add(bmesh);
+        border = { mesh: bmesh, geo: bgeo, positions: bpos };
       }
-      updateTendons(w);
+      w.panels.push({
+        def, mesh, geo, positions, normals, border, srcA: v4(), srcB: v4(),
+        base: new Float32Array(MEM_N * 3),     // rigid surface spanned by the bones
+        prev: new Float32Array(MEM_N * 3),     // same surface one frame ago
+        nrm: new Float32Array(MEM_N * 3),      // unit dorsal normal of `base`
+        h: new Float32Array(MEM_N),            // billow height along nrm  (state)
+        hv: new Float32Array(MEM_N),           // billow velocity          (state)
+        air: new Float32Array(MEM_N),          // normal airflow speed at the sheet
+        push: new Float32Array(MEM_N),         // gravity + gust drive
+        span: new Float32Array(MEM_ROWS),      // current bone-to-bone arc length
+        rest: new Float32Array(MEM_ROWS),      // natural (unstretched) length
+        ku: new Float32Array(MEM_ROWS),        // spanwise tension
+        dorsal: 1, load: 0,
+      });
+    });
+
+    // leading-edge propatagial tendon cord
+    const CORD = 6;
+    const cordGeo = new THREE.BufferGeometry();
+    const cordPos = new Float32Array(MEM_ROWS * (CORD + 1) * 3);
+    const cordIdx = [];
+    for (let r = 0; r < MEM_ROWS - 1; r++) {
+      for (let c = 0; c < CORD; c++) {
+        const a = r * (CORD + 1) + c;
+        cordIdx.push(a, a + 1, a + CORD + 1, a + 1, a + CORD + 2, a + CORD + 1);
+      }
+    }
+    cordGeo.setAttribute('position', new THREE.BufferAttribute(cordPos, 3).setUsage(THREE.DynamicDrawUsage));
+    cordGeo.setIndex(cordIdx);
+    cordGeo.computeVertexNormals();
+    const cord = new THREE.Mesh(cordGeo, matClaw);
+    cord.name = label + 'PropatagialTendon';
+    cord.frustumCulled = false;
+    torsoGroup.add(cord);
+    w.cord = { geo: cordGeo, pos: cordPos, n: CORD };
+    wings.push(w);
+  }
+  buildWing(-1);
+  buildWing(1);
+
+  // ------------------------------------------------------------------
+  // WING PHYSICS
+  //
+  // Every panel is a sheet stretched between two bones. Its shape is the rigid
+  // surface spanned by those bones (`base`) plus a simulated billow height h
+  // along the surface normal:
+  //
+  //   h'' = Tu * h_uu + Tv * h_vv + Cp * |Vn - h'| (Vn - h') + g.n + gust
+  //
+  //   Vn  normal component of the airflow in the frame of the moving sheet
+  //       (flight speed + body heave - velocity of the flapping bones). The
+  //       quadratic term both fills the sail and damps it.
+  //   Tu  spanwise tension: strain-stiffening. The sheet has a natural arc
+  //       length; beyond it the tension climbs steeply, so the sail bellies out
+  //       to a taut curve and stops. Bones closing => slack => it sags.
+  //
+  // h = 0 along the bones and the wrist, free at the trailing edge, so the
+  // sheet can never leave the skeleton. Integrated with semi-implicit Euler in
+  // substeps well inside its stability limit (see MEM_K_MAX).
+  // Skin length left over in a folded wing is laid into length-true pleats.
+  // ------------------------------------------------------------------
+  const GRAVITY = 9.81 / DU;           // du / s^2
+  const MEM_CP = 0.40;                 // aerodynamic pressure / area density
+  const MEM_K_SLACK = 260;
+  const MEM_K_STRAIN = 80000;
+  const MEM_K_MAX = 7000;
+  const MEM_KV = 420;                  // chordwise tension
+  const MEM_STEP = 1 / 150;            // 4 * (K_MAX + KV) * dt^2 = 1.3 < 4
+  const airflow = { speed: 0, heave: 0, time: 0, lift: 0 };
+
+  const _cA = new THREE.Vector3();
+  const _cB = new THREE.Vector3();
+  const _cC = new THREE.Vector3();
+  const _fkM = new THREE.Matrix4();
+  const _fkL = new THREE.Matrix4();
+
+  /** Forward kinematics of the whole wing in torso space. */
+  function wingFK(w) {
+    w.mP.compose(w.pivot.position, w.pivot.quaternion, _one3);
+    w.mE.compose(w.elbow.position, w.elbow.quaternion, _one3).premultiply(w.mP);
+    w.mW.compose(w.wrist.position, w.wrist.quaternion, _one3).premultiply(w.mE);
+    w.pElbow.setFromMatrixPosition(w.mE);
+    w.pWrist.setFromMatrixPosition(w.mW);
+    for (const f of w.fingers) {
+      _fkM.copy(w.mW);
+      f.joints[0].copy(w.pWrist);
+      for (let j = 0; j < 3; j++) {
+        const h = f.hinges[j];
+        _fkM.multiply(_fkL.compose(h.position, h.quaternion, _one3));
+        f.joints[j + 1].copy(f.link[j]).applyMatrix4(_fkM);
+      }
     }
   }
 
-  /** Cords riding the propatagium sheet (panel 4: A = arm, B = leading chord). */
-  function updateTendons(w) {
-    const prop = w.panels[4];
-    for (const cord of w.tendons) {
-      const pos = cord.geo.attributes.position;
-      const nrm = cord.geo.attributes.normal;
-      const at = (v, out) => {
-        samplePoly4(prop.srcA, v, w._pa);
-        samplePoly4(prop.srcB, v, w._pb);
-        out.copy(w._pa).lerp(w._pb, cord.u);
-        out.y -= prop.def.camber * Math.sin(Math.PI * cord.u) * Math.sin(Math.PI * v);
-      };
-      for (let r = 0; r < TENDON_ROWS; r++) {
-        const v = r / (TENDON_ROWS - 1);
-        at(Math.min(1, v + 0.02), _tt);
-        at(Math.max(0, v - 0.02), _tc);
-        _tt.sub(_tc).normalize();
-        _tn.crossVectors(_tt, _tUp).normalize();
-        _tb.crossVectors(_tt, _tn);
-        at(v, _tc);
-        const rad = cord.radius * (1 - 0.45 * v);
-        for (let c = 0; c < TENDON_COLS; c++) {
-          const a = (c / (TENDON_COLS - 1)) * TAU;
-          const i = r * TENDON_COLS + c;
-          const nx = _tn.x * Math.cos(a) + _tb.x * Math.sin(a);
-          const ny = _tn.y * Math.cos(a) + _tb.y * Math.sin(a);
-          const nz = _tn.z * Math.cos(a) + _tb.z * Math.sin(a);
-          pos.setXYZ(i, _tc.x + nx * rad, _tc.y + ny * rad, _tc.z + nz * rad);
-          nrm.setXYZ(i, nx, ny, nz);
+  /** Unit normals of a grid by central differences: n = dP/dv x dP/du. */
+  function gridNormals(P, out, sign) {
+    const C3 = MEM_COLS * 3;
+    for (let r = 0; r < MEM_ROWS; r++) {
+      const up = r < MEM_ROWS - 1 ? C3 : 0;
+      const dn = r > 0 ? C3 : 0;
+      for (let c = 0; c < MEM_COLS; c++) {
+        let i = (r * MEM_COLS + c) * 3;
+        const o = i;
+        // rows that collapse into one joint have no spanwise tangent: borrow
+        let ri = c < MEM_COLS - 1 ? 3 : 0;
+        let le = c > 0 ? 3 : 0;
+        let ux = P[i + ri] - P[i - le];
+        let uy = P[i + ri + 1] - P[i - le + 1];
+        let uz = P[i + ri + 2] - P[i - le + 2];
+        if (ux * ux + uy * uy + uz * uz < 1e-8) {
+          const q = r === 0 ? i + C3 : i - C3;
+          ux = P[q + ri] - P[q - le]; uy = P[q + ri + 1] - P[q - le + 1]; uz = P[q + ri + 2] - P[q - le + 2];
+        }
+        const vx = P[i + up] - P[i - dn];
+        const vy = P[i + up + 1] - P[i - dn + 1];
+        const vz = P[i + up + 2] - P[i - dn + 2];
+        const nx = vy * uz - vz * uy;
+        const ny = vz * ux - vx * uz;
+        const nz = vx * uy - vy * ux;
+        const l = sign / (Math.sqrt(nx * nx + ny * ny + nz * nz) || 1);
+        out[o] = nx * l; out[o + 1] = ny * l; out[o + 2] = nz * l;
+      }
+    }
+  }
+
+  /** Rigid surface spanned by the two bones, with its concave hem. */
+  function panelBase(w, p) {
+    const def = p.def;
+    def.a(p.srcA);
+    def.b(p.srcB);
+    const B = p.base;
+    for (let c = 0; c < MEM_COLS; c++) {
+      const u = c / (MEM_COLS - 1);
+      const su = Math.max(0, Math.sin(Math.PI * Math.pow(u, 1 - def.skew)));
+      const keep = 1 - def.arch * Math.pow(su, def.archPow);
+      for (let r = 0; r < MEM_ROWS; r++) {
+        const v = r / (MEM_ROWS - 1);
+        samplePolyline(p.srcA, v * keep, _cA);
+        samplePolyline(p.srcB, v * keep, _cB);
+        _cA.lerp(_cB, u);
+        if (def.arm) { // leading row hugs the arm: wrist -> elbow -> flank
+          const lead = (1 - v) * (1 - v) * (1 - v);
+          if (u < 0.55) _cB.copy(p.srcA[0]).lerp(w.pElbow, u / 0.55);
+          else _cB.copy(w.pElbow).lerp(p.srcB[0], (u - 0.55) / 0.45);
+          _cC.copy(p.srcA[0]).lerp(p.srcB[0], u);
+          _cA.addScaledVector(_cB.sub(_cC), lead);
+        }
+        const i = (r * MEM_COLS + c) * 3;
+        B[i] = _cA.x; B[i + 1] = _cA.y; B[i + 2] = _cA.z;
+      }
+    }
+    for (let r = 0; r < MEM_ROWS; r++) {
+      let len = 0;
+      for (let c = 1; c < MEM_COLS; c++) {
+        const i = (r * MEM_COLS + c) * 3;
+        len += Math.hypot(B[i] - B[i - 3], B[i + 1] - B[i - 2], B[i + 2] - B[i - 1]);
+      }
+      p.span[r] = Math.max(0.02, len);
+    }
+    gridNormals(B, p.nrm, p.dorsal);
+  }
+
+  /** Advance the billow of one panel by dt under the current airflow. */
+  function panelSimulate(p, dt) {
+    const B = p.base;
+    const Q = p.prev;
+    const n = p.nrm;
+    const U = airflow.speed;
+    const t = airflow.time;
+    const inv = 1 / dt;
+    const lastRow = p.def.closed ? MEM_ROWS - 1 : MEM_ROWS;
+    for (let i = 0, k = 0; i < MEM_N; i++, k += 3) {
+      const lim = 45; // a pose snap must not read as a hurricane
+      const vx = Math.max(-lim, Math.min(lim, (B[k] - Q[k]) * inv));
+      const vy = Math.max(-lim, Math.min(lim, (B[k + 1] - Q[k + 1]) * inv));
+      const vz = Math.max(-lim, Math.min(lim, (B[k + 2] - Q[k + 2]) * inv));
+      p.air[i] = -vx * n[k] - (vy + airflow.heave) * n[k + 1] - (vz + U) * n[k + 2];
+      // turbulence carried back over the sail by the airstream
+      const v = ((i / MEM_COLS) | 0) / (MEM_ROWS - 1);
+      const eddy = Math.sin(1.05 * (B[k + 2] + U * 0.62 * t) + 0.55 * B[k]) + 0.6 * Math.sin(2.1 * (B[k + 2] + U * 0.5 * t) - 0.9 * B[k] + 1.7);
+      p.push[i] = -GRAVITY * n[k + 1] + eddy * (0.35 + 0.030 * U * U * v * v);
+    }
+    const steps = Math.max(1, Math.ceil(dt / MEM_STEP));
+    const s = dt / steps;
+    const h = p.h;
+    const hv = p.hv;
+    for (let q = 0; q < steps; q++) {
+      for (let r = 1; r < lastRow; r++) { // strain-stiffening spanwise tension
+        let arc = 0;
+        const o = r * MEM_COLS;
+        for (let c = 1; c < MEM_COLS; c++) { const d = h[o + c] - h[o + c - 1]; arc += d * d; }
+        const L = p.span[r] + arc * (MEM_COLS - 1) / (2 * p.span[r]);
+        const strain = L / p.rest[r] - 1;
+        p.ku[r] = Math.min(MEM_K_MAX, MEM_K_SLACK + MEM_K_STRAIN * Math.max(0, strain));
+      }
+      for (let r = 1; r < lastRow; r++) {
+        const free = r === MEM_ROWS - 1;
+        const ku = p.ku[r];
+        for (let c = 1; c < MEM_COLS - 1; c++) {
+          const i = r * MEM_COLS + c;
+          const lu = h[i - 1] - 2 * h[i] + h[i + 1];
+          const lv = free ? 2 * (h[i - MEM_COLS] - h[i]) : h[i - MEM_COLS] - 2 * h[i] + h[i + MEM_COLS];
+          const rel = p.air[i] - hv[i];
+          hv[i] = (hv[i] + s * (ku * lu + MEM_KV * lv + MEM_CP * rel * Math.abs(rel) + p.push[i])) / (1 + 1.1 * s);
         }
       }
-      pos.needsUpdate = true;
-      nrm.needsUpdate = true;
+      for (let i = MEM_COLS; i < lastRow * MEM_COLS; i++) h[i] += hv[i] * s;
+    }
+    // what the bones feel: mean pressure on the dorsal normal, and its lift
+    let load = 0;
+    let lift = 0;
+    for (let i = 0; i < MEM_N; i++) {
+      const rel = p.air[i] - hv[i];
+      const f = MEM_CP * rel * Math.abs(rel);
+      load += f;
+      lift += f * n[i * 3 + 1] * p.span[(i / MEM_COLS) | 0];
+    }
+    p.load = load / MEM_N;
+    airflow.lift += lift / MEM_N;
+  }
+
+  /** Bones + billow + pleats -> vertices, normals, hem. */
+  function panelMesh(p) {
+    const B = p.base;
+    const n = p.nrm;
+    const P = p.positions;
+    for (let r = 0; r < MEM_ROWS; r++) {
+      const v = r / (MEM_ROWS - 1);
+      const span = p.span[r];
+      const slack = Math.max(0, p.rest[r] / span - 1);
+      const lim = 0.02 + 0.34 * span;
+      // a sine of k half-waves and height a is longer than its chord by
+      // (pi k a / 2W)^2 — invert that for the skin still to be stowed
+      const k = p.def.pleats;
+      const pleat = Math.min((p.def.pleatCap || 0.13) * span, (2 * span / (Math.PI * k)) * Math.sqrt(slack * 0.45)) * Math.min(1, v * 3.5);
+      for (let c = 0; c < MEM_COLS; c++) {
+        const i = r * MEM_COLS + c;
+        const u = c / (MEM_COLS - 1);
+        const d = lim * Math.tanh(p.h[i] / lim) + pleat * Math.sin(Math.PI * k * u);
+        P[i * 3] = B[i * 3] + n[i * 3] * d;
+        P[i * 3 + 1] = B[i * 3 + 1] + n[i * 3 + 1] * d;
+        P[i * 3 + 2] = B[i * 3 + 2] + n[i * 3 + 2] * d;
+      }
+    }
+    gridNormals(P, p.normals, 1);
+    p.geo.attributes.position.needsUpdate = true;
+    p.geo.attributes.normal.needsUpdate = true;
+    p.geo.boundingBox = p.geo.boundingSphere = null; // cached bounds would go stale
+    if (!p.border) return;
+    p.border.geo.boundingBox = p.border.geo.boundingSphere = null;
+    const bp = p.border.positions;
+    const r1 = (MEM_ROWS - 2) * MEM_COLS;
+    const r2 = (MEM_ROWS - 1) * MEM_COLS;
+    for (let c = 0; c < MEM_COLS; c++) {
+      const i1 = (r1 + c) * 3;
+      const i2 = (r2 + c) * 3;
+      let ox = P[i2] - P[i1];
+      let oy = P[i2 + 1] - P[i1 + 1];
+      let oz = P[i2 + 2] - P[i1 + 2];
+      const ol = Math.sqrt(ox * ox + oy * oy + oz * oz) || 1;
+      ox /= ol; oy /= ol; oz /= ol;
+      const nx = p.normals[i2];
+      const ny = p.normals[i2 + 1];
+      const nz = p.normals[i2 + 2];
+      const o = c * 9;
+      const put = (q, back, lift) => {
+        bp[o + q] = P[i2] - ox * back + nx * lift;
+        bp[o + q + 1] = P[i2 + 1] - oy * back + ny * lift;
+        bp[o + q + 2] = P[i2 + 2] - oz * back + nz * lift;
+      };
+      put(0, 0.17, 0.015);
+      put(3, 0.075, 0.065);
+      put(6, 0, 0.012);
+    }
+    p.border.geo.attributes.position.needsUpdate = true;
+    p.border.geo.computeVertexNormals();
+  }
+
+  function cordMesh(w) {
+    const p = w.panels[4];
+    const { pos, n, geo } = w.cord;
+    for (let r = 0; r < MEM_ROWS; r++) {
+      const i = (r * MEM_COLS + MEM_COLS - 1) * 3;
+      const a = i - (r > 0 ? MEM_COLS * 3 : 0);
+      const b = i + (r < MEM_ROWS - 1 ? MEM_COLS * 3 : 0);
+      const P = p.positions;
+      _cA.set(P[b] - P[a], P[b + 1] - P[a + 1], P[b + 2] - P[a + 2]).normalize();
+      _cB.set(-_cA.y, _cA.x, 0).normalize();
+      _cC.crossVectors(_cA, _cB);
+      const rad = 0.10 + 0.07 * Math.abs(2 * r / (MEM_ROWS - 1) - 1);
+      for (let c = 0; c <= n; c++) {
+        const ang = (c / n) * Math.PI * 2;
+        const cs = Math.cos(ang) * rad;
+        const sn = Math.sin(ang) * rad;
+        const o = (r * (n + 1) + c) * 3;
+        pos[o] = P[i] + _cB.x * cs + _cC.x * sn;
+        pos[o + 1] = P[i + 1] + _cB.y * cs + _cC.y * sn;
+        pos[o + 2] = P[i + 2] + _cB.z * cs + _cC.z * sn;
+      }
+    }
+    geo.attributes.position.needsUpdate = true;
+    geo.computeVertexNormals();
+  }
+
+  // Natural skin lengths are measured once, in the fully spread rest pose
+  for (const w of wings) {
+    wingFK(w);
+    w.restChord = w.pivot.position.distanceTo(w.pWrist);
+    for (const p of w.panels) {
+      panelBase(w, p);
+      let ny = 0;
+      for (let i = 1; i < p.nrm.length; i += 3) ny += p.nrm[i];
+      p.dorsal = ny < 0 ? -1 : 1;
+      for (let r = 0; r < MEM_ROWS; r++) p.rest[r] = p.span[r] * 1.012; // a touch of belly at rest
     }
   }
 
-  const _oneVec = new THREE.Vector3(1, 1, 1);
+  function updateWingMembranes(dt) {
+    airflow.lift = 0;
+    for (const w of wings) {
+      wingFK(w);
+      for (const p of w.panels) {
+        p.prev.set(p.base);
+        panelBase(w, p);
+        if (dt > 1e-5) panelSimulate(p, dt);
+        panelMesh(p);
+      }
+      cordMesh(w);
+    }
+  }
 
-  /* ------------------------------------------------------------------ *
-   * V3 AREA 5 — APOCALYPTIC BLACK-AND-CRIMSON FIRE BREATH
-   * 6 layered animated twisted flame ribbons: churning dark obsidian-black
-   * smoky-fire intertwined with blinding molten crimson (#FF2A00), plus
-   * 220 ember sparks + powerful throat PointLight. Aimed along +Z.
-   * ------------------------------------------------------------------ */
+  // ------------------------------------------------------------------
+  // WING CONTROL — muscles are second-order followers: each joint chases its
+  // target with its own stiffness, so the lag grows from shoulder to finger.
+  // ------------------------------------------------------------------
+  const wingState = {};
+  function follow(name, target, omega, zeta, dt) {
+    const s = wingState[name] || (wingState[name] = { x: target, v: 0 });
+    const n = Math.max(1, Math.ceil(dt * omega * 4));
+    const h = dt / n;
+    for (let i = 0; i < n; i++) {
+      s.v += h * (omega * omega * (target - s.x) - 2 * zeta * omega * s.v);
+      s.x += h * s.v;
+    }
+    return s.x;
+  }
 
+  const DOWN = 0.60; // share of the beat spent on the power stroke
+  const stroke = { q: 1, down: 0, up: 0 };
+  /** q: +1 top .. -1 bottom; down / up: 0..1 intensity of either half-stroke. */
+  function sampleStroke(phase) {
+    const f = phase - Math.floor(phase);
+    if (f < DOWN) {
+      stroke.q = Math.cos(Math.PI * f / DOWN);
+      stroke.down = Math.sin(Math.PI * f / DOWN);
+      stroke.up = 0;
+    } else {
+      const g = (f - DOWN) / (1 - DOWN);
+      stroke.q = -Math.cos(Math.PI * g);
+      stroke.down = 0;
+      stroke.up = Math.sin(Math.PI * g);
+    }
+  }
+
+  const _bM1 = new THREE.Matrix4();
+  const _bM2 = new THREE.Matrix4();
+  const _bx = new THREE.Vector3();
+  const _by = new THREE.Vector3();
+  const _bz = new THREE.Vector3();
+  function frame(dir, up, out) {
+    _bx.copy(dir).normalize();
+    _bz.crossVectors(_bx, up).normalize();
+    _by.crossVectors(_bz, _bx);
+    return out.makeBasis(_bx, _by, _bz);
+  }
+  /** Rotation taking the (dir, up) frame A onto the (dir, up) frame B. */
+  function frameToFrame(dA, uA, dB, uB, q) {
+    frame(dB, uB, _bM1);
+    frame(dA, uA, _bM2).transpose();
+    return q.setFromRotationMatrix(_bM1.multiply(_bM2));
+  }
+
+  // Ground stance: where the wing-knuckles stand (rig space) and how the four
+  // fingers fold back along the forearm, tips up, above the ground.
+  const STANCE = {
+    knuckle: new THREE.Vector3(5.7, 0.62, 5.9),
+    pole: new THREE.Vector3(0.62, 0.42, -0.72),
+    fold: [[0.10, 0.50, -0.86], [0.13, 0.42, -0.90], [0.13, 0.33, -0.94], [0.06, 0.24, -0.97]],
+  };
+  const FAN = [0.34, 0.22, 0.10, 0];           // how far each finger closes on the upstroke
+  const FLEX_SHARE = [0.26, 0.36, 0.38];       // bending spread over the 3 hinges
+  const Y_UP = new THREE.Vector3(0, 1, 0);
+  const Z_FWD = new THREE.Vector3(0, 0, 1);
+  const _e = new THREE.Euler();
+  const _qA = new THREE.Quaternion();
+  const _qB = new THREE.Quaternion();
+  const _qS = new THREE.Quaternion();
+  const _qF = new THREE.Quaternion();
+  const _qW = new THREE.Quaternion();
+  const _qBody = new THREE.Quaternion();
+  const _ikT = new THREE.Vector3();
+  const _ikE = new THREE.Vector3();
+  const _ikD = new THREE.Vector3();
+  const _ikP = new THREE.Vector3();
+  const _ikU = new THREE.Vector3();
+
+  /**
+   * ctl: { plant 0..1, mantle 0..1, amp 0..1, tremble, phase, dt }
+   * Free-flight joint angles come from the stroke; the stance comes from
+   * two-bone IK onto a fixed spot on the ground; `plant` blends the two.
+   */
+  function poseWings(ctl) {
+    const { plant, mantle, amp, dt } = ctl;
+    sampleStroke(ctl.phase);
+    const { q, down, up } = stroke;
+    const m = mantle;
+    // shoulder: flap about Z, sweep about Y (+ = back), pronation about X (+ = nose down)
+    const shZ = follow('shZ', 0.07 + amp * (0.56 * q + 0.10) + m * 0.42, 13, 0.9, dt);
+    const shY = follow('shY', 0.03 + amp * (0.13 * q + 0.20 * up) + m * 0.26, 12, 0.9, dt);
+    const shX = follow('shX', amp * (0.17 * down - 0.24 * up) - m * 0.30, 10, 0.85, dt);
+    // recovery stroke: elbow and wrist flex, the hand folds and trails
+    const elY = follow('elY', -amp * 0.50 * up - m * 0.40, 9, 0.8, dt);
+    const elZ = follow('elZ', amp * (0.05 * down - 0.34 * up) - m * 0.10, 8, 0.75, dt);
+    const wrY = follow('wrY', amp * 0.62 * up + m * 0.52, 7, 0.72, dt);
+    const wrZ = follow('wrZ', amp * (0.04 * down - 0.36 * up) - m * 0.20, 6.5, 0.70, dt);
+    const fan = follow('fan', amp * up + m * 0.25, 5.5, 0.68, dt);
+
+    for (const w of wings) {
+      const s = w.side;
+      const tr = ctl.tremble * Math.sin(airflow.time * 19 + s);
+      w.pivot.quaternion.setFromEuler(_e.set(shX, s * shY, s * (shZ + 0.012 * tr), 'ZYX'));
+      w.elbow.quaternion.setFromEuler(_e.set(0, s * elY, s * elZ, 'ZYX'));
+      w.wrist.quaternion.setFromEuler(_e.set(0, s * wrY, s * (wrZ + 0.02 * tr), 'ZYX'));
+
+      // stance target, brought from the ground into torso space
+      if (plant > 0.001) {
+        _qBody.copy(bodyPivot.quaternion).invert(); // rig space -> torso space
+        _ikT.copy(STANCE.knuckle);
+        _ikT.x *= s;
+        _ikT.y += 5.0 * plant * (1 - plant); // the hand comes down onto the ground, not up through it
+        _ikT.sub(bodyPivot.position).applyQuaternion(_qBody);
+        _ikD.subVectors(_ikT, w.pivot.position);
+        const reach = (w.L1 + w.L2) * 0.985;
+        const D = Math.min(reach, _ikD.length());
+        _ikD.normalize();
+        const along = (w.L1 * w.L1 + D * D - w.L2 * w.L2) / (2 * D);
+        const lift = Math.sqrt(Math.max(0, w.L1 * w.L1 - along * along));
+        _ikP.copy(STANCE.pole);
+        _ikP.x *= s;
+        _ikP.addScaledVector(_ikD, -_ikP.dot(_ikD)).normalize();
+        _ikE.copy(w.pivot.position).addScaledVector(_ikD, along).addScaledVector(_ikP, lift);
+        _ikT.copy(w.pivot.position).addScaledVector(_ikD, D);
+
+        frameToFrame(w.elbowPos, Y_UP, _ikP.subVectors(_ikE, w.pivot.position), _ikU.set(s * 0.75, 0.66, 0.15), _qS);
+        frameToFrame(w.wristPos, Y_UP, _ikP.subVectors(_ikT, _ikE), _ikU.set(s, 0.25, 0.35), _qF);
+        frameToFrame(Z_FWD, Y_UP, _ikP.set(s * 0.16, -0.04, 1), Y_UP, _qW).premultiply(_qBody);
+        w.pivot.quaternion.slerp(_qS, plant);
+        w.elbow.quaternion.slerp(_qB.copy(_qS).invert().multiply(_qF), plant);
+        w.wrist.quaternion.slerp(_qB.copy(_qF).invert().multiply(_qW), plant);
+      }
+
+      for (let k = 0; k < 4; k++) {
+        const f = w.fingers[k];
+        // finger bones are springy beams: they bend under the pressure their
+        // two neighbouring panels measured last frame
+        const load = k === 0 ? w.panels[3].load : k === 3 ? 0.5 * (w.panels[1].load + 0.5 * w.panels[0].load) : 0.5 * (w.panels[3 - k].load + w.panels[4 - k].load);
+        const goal = Math.max(-0.30, Math.min(0.42, 0.0075 * load)) * (1 - plant);
+        const om = 6.5 - 0.5 * k;
+        const n = Math.max(1, Math.ceil(dt * 40));
+        for (let i = 0; i < n; i++) {
+          f.flexV += (dt / n) * (om * om * (goal - f.flex) - 2 * 0.42 * om * f.flexV);
+          f.flex += (dt / n) * f.flexV;
+        }
+        const h = f.hinges;
+        h[0].quaternion.setFromEuler(_e.set(0, s * fan * FAN[k], 0, 'ZYX'));
+        if (plant > 0.001) {
+          const d = STANCE.fold[k];
+          frameToFrame(f.tipDir, Y_UP, _ikP.set(s * d[0], d[1], d[2]), _ikU.set(s, 0.30, 0), _qB).premultiply(_qBody);
+          _qA.copy(_qW).invert().multiply(_qB);
+          h[0].quaternion.slerp(_qA, plant);
+        }
+        for (let j = 0; j < 3; j++) {
+          _qA.setFromAxisAngle(f.flexAxis, f.flex * FLEX_SHARE[j]);
+          if (j === 0) h[0].quaternion.multiply(_qA);
+          else h[j].quaternion.copy(_qA);
+        }
+      }
+    }
+  }
+  // ------------------------------------------------------------------
+  // V6 — INSTANCED ARMOR. Osteoderms: faceted, keeled obsidian plates that
+  // overlap like roof tiles over the back, shoulders, haunches, neck and
+  // skull. Dermal thorns: swept-back spines and tall blade-thin dorsal fins.
+  // Both ride their bone, or the skinned spine, every frame.
+  // ------------------------------------------------------------------
+  function osteodermGeometry() {
+    // unit plate: width 1 (X), length ~1.25 (Z, + = free edge), height up +Y
+    const RAD = 8;
+    const rings = [
+      { s: 1.00, y: -0.05, z: 0.00 },
+      { s: 0.92, y: 0.085, z: 0.02 },
+      { s: 0.46, y: 0.150, z: 0.08 },
+    ];
+    const outline = [];
+    for (let j = 0; j < RAD; j++) {
+      const a = (j / RAD) * Math.PI * 2;
+      const x = Math.sin(a) * 0.50;
+      const z = -Math.cos(a) * 0.58;                  // j = 0 front .. j = 4 free tip
+      outline.push([x * (j === 3 || j === 5 ? 0.86 : 1), z + (j === 4 ? 0.20 : 0)]);
+    }
+    const positions = [];
+    const colors = [];
+    const indices = [];
+    const cEdge = new THREE.Color(0x0f0f12);
+    const cBody = new THREE.Color(0x2b2d34);
+    const cKeel = new THREE.Color(0x3c3e46);
+    for (let i = 0; i < rings.length; i++) {
+      const rg = rings[i];
+      for (let j = 0; j < RAD; j++) {
+        const o = outline[j];
+        const keel = Math.abs(o[0]) < 0.05 ? 0.05 : 0;
+        positions.push(o[0] * rg.s, rg.y + (i ? keel + 0.05 * o[1] : 0), o[1] * rg.s + rg.z);
+        const c = i === 0 ? cEdge : (j === 4 && i === 2 ? cKeel : cBody);
+        colors.push(c.r, c.g, c.b);
+      }
+    }
+    // outline runs front -> +X -> back => counter-clockwise seen from below
+    for (let i = 0; i < rings.length - 1; i++) {
+      for (let j = 0; j < RAD; j++) {
+        const a = i * RAD + j;
+        const a1 = i * RAD + ((j + 1) % RAD);
+        indices.push(a, a + RAD, a1, a + RAD, a1 + RAD, a1);
+      }
+    }
+    const top = positions.length / 3;
+    positions.push(0, 0.235, 0.16);
+    colors.push(cKeel.r, cKeel.g, cKeel.b);
+    const last = (rings.length - 1) * RAD;
+    for (let j = 0; j < RAD; j++) indices.push(last + j, top, last + ((j + 1) % RAD));
+    // no base cap: the sunken rim is always buried in the hide
+    const uvs = [];
+    for (let v = 0; v < positions.length; v += 3) uvs.push(positions[v] * 0.34 + 0.21, positions[v + 2] * 0.34 + 0.37);
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+    geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+    geo.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+    geo.setIndex(indices);
+    geo.computeVertexNormals();
+    return geo;
+  }
+
+  const osteoAnchors = [];
+  const osteoTints = [];
+  const thornTints = [];
+  const angAt = (s, delta) => HALF_PI - s * delta; // delta = angle off the dorsal midline
+  {
+    const Y = new THREE.Vector3();
+    const Z = new THREE.Vector3();
+    const X = new THREE.Vector3();
+    const M = new THREE.Matrix4();
+    const Q = new THREE.Quaternion();
+    const T = new THREE.Vector3();
+    const BACK = new THREE.Vector3(0, 0, -1);
+    let seed = 400;
+    const rnd = () => hash01(seed++);
+    /** size = plate width (m); sweep = direction of the free edge. */
+    const addPlate = (anchor, pos, normal, sweep, size, lift) => {
+      Y.copy(normal).normalize();
+      Z.copy(sweep || BACK);
+      Z.addScaledVector(Y, -Z.dot(Y)).normalize();
+      X.crossVectors(Y, Z).normalize();
+      Q.setFromRotationMatrix(M.makeBasis(X, Y, Z));
+      T.set((rnd() - 0.5) * 0.10 - 0.05, 0, (rnd() - 0.5) * 0.12);
+      Q.multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(T.x, (rnd() - 0.5) * 0.22, T.z)));
+      T.copy(pos).addScaledVector(Y, 0.01 * size);
+      osteoAnchors.push(bindAnchor(anchor, pos.z, new THREE.Matrix4().compose(
+        T, Q, new THREE.Vector3(size, size * (lift || 1), size * (0.92 + 0.25 * rnd())))));
+      const k = 0.66 + 0.46 * rnd();
+      osteoTints.push(rnd() > 0.72 ? [k * 1.30, k * 1.32, k * 1.42] : [k, k, k * 1.05]);
+    };
+    const P = new THREE.Vector3();
+    const N = new THREE.Vector3();
+
+    // spine carpet: staggered roof-tile courses, neck -> back -> tail
+    {
+      let z = HEAD_Z - 0.75;
+      let row = 0;
+      while (z > -20.5) {
+        const r = ringAtZ(bodyRings, z);
+        const size = Math.min(0.66, 0.10 + 0.255 * r.rx);
+        const cols = z > 5 ? 3 : z > -5.5 ? 4 : z > -13 ? 3 : 2;
+        for (const s of [-1, 1]) {
+          for (let c = 0; c < cols; c++) {
+            const delta = 0.17 + (c + (row % 2) * 0.5) * (size * 0.90 / r.rx);
+            bodySurface(z + (rnd() - 0.5) * 0.12 * size, angAt(s, delta), P, N);
+            const dx = P.x - s * WING_SHOULDER_X;
+            const dy = P.y - WING_SHOULDER_Y;
+            const dz = P.z - WING_SHOULDER_Z;
+            if (dx * dx + dy * dy + dz * dz < 0.7) continue; // keep the wing root clean
+            addPlate(SPINE, P, N, BACK, size * (1 - 0.10 * c) * (0.9 + 0.2 * rnd()));
+          }
+        }
+        z -= size * 0.92;
+        row++;
+      }
+    }
+    // haunch + shin armor following the continuous leg loft
+    for (const side of [-1, 1]) {
+      const anchor = side < 0 ? leftLegPivot : rightLegPivot;
+      const sample = legSamplers[side];
+      const out = side > 0 ? 0 : Math.PI;
+      const down = new THREE.Vector3(0, -1, -0.25).normalize();
+      for (let i = 0; i < 44; i++) {
+        const course = Math.floor(i / 4);
+        const t = 0.13 + course * 0.026;
+        const a = out + (side > 0 ? 1 : -1) * ((i % 4) - 1.35 + (course % 2) * 0.5) * 0.34;
+        sample(t, a, P, N);
+        addPlate(anchor, P, N, down, 0.44 - course * 0.012);
+      }
+      for (let i = 0; i < 18; i++) {   // shin shield down the front
+        const t = 0.40 + Math.floor(i / 2) * 0.052;
+        sample(t, HALF_PI + ((i % 2) - 0.5) * 0.55, P, N);
+        addPlate(anchor, P, N, down, 0.34 - i * 0.008);
+      }
+      for (let i = 0; i < 12; i++) {   // metatarsal scutes
+        const t = 0.86 + Math.floor(i / 2) * 0.026;
+        sample(t, HALF_PI + ((i % 2) - 0.5) * 0.7, P, N);
+        addPlate(anchor, P, N, down, 0.23);
+      }
+    }
+    // skull: crown + snout shield + cheek plates
+    for (const s of [-1, 1]) {
+      let z = 0.35;
+      let row = 0;
+      while (z < 3.75) {
+        const r = ringAtZ(skullRings, z);
+        const size = 0.09 + 0.19 * r.rx;
+        for (let c = 0; c < 3; c++) {
+          const delta = 0.16 + (c + (row % 2) * 0.5) * (size * 0.92 / r.rx);
+          if (z > 0.9 && z < 2.2 && delta > 0.62) continue; // brow hoods live here
+          skullSurface(z, angAt(s, delta), P, N);
+          addPlate(cranium, P, N, BACK, size * (0.88 + 0.24 * rnd()), 0.85);
+        }
+        z += size * 0.88;
+        row++;
+      }
+      for (let i = 0; i < 9; i++) { // labial plates above the upper gum line
+        skullSurface(1.35 + i * 0.27, angAt(s, 1.98), P, N);
+        addPlate(cranium, P, N, BACK, 0.27 - i * 0.012, 0.8);
+      }
+    }
+    // upper arm + forearm courses along the leading/top face
+    for (const w of wings) {
+      for (const seg of [
+        { g: w.pivot, pts: w.humPts, r: w.humR, t0: 0.24, t1: 0.93, n: 30, size: 0.68 },
+        { g: w.elbow, pts: w.forePts, r: w.foreR, t0: 0.06, t1: 0.94, n: 32, size: 0.52 },
+      ]) {
+        const curve = new THREE.CatmullRomCurve3(seg.pts.map((p) => p.clone()), false, 'catmullrom', 0.5);
+        for (let i = 0; i < seg.n; i++) {
+          const t = seg.t0 + (seg.t1 - seg.t0) * (Math.floor(i / 2) / (seg.n / 2 - 1));
+          curve.getPointAt(t, P);
+          curve.getTangentAt(t, T);
+          const dir = T.clone();
+          N.set(0, 0.90, i % 2 ? 0.55 : -0.10).addScaledVector(dir, -N.dot(dir)).normalize();
+          P.addScaledVector(N, seg.r(t) * 0.99);
+          addPlate(seg.g, P, N, dir, seg.size * (1 - 0.25 * t));
+        }
+      }
+    }
+  }
+
+  function thornGeometry() {
+    const RAD = 5;
+    const BASE_R = 0.19;            // base radius as a fraction of height
+    const ts = [0, 0.30, 0.60, 0.85];
+    const cBase = new THREE.Color(0x141416);
+    const cMid = new THREE.Color(0x2a262b);
+    const cTip = new THREE.Color(0x4a4b52);
+    const tmp = new THREE.Color();
+    const positions = [];
+    const colors = [];
+    const indices = [];
+    const colAt = (t) => (t < 0.5
+      ? tmp.copy(cBase).lerp(cMid, t / 0.5)
+      : tmp.copy(cMid).lerp(cTip, (t - 0.5) / 0.5));
+    for (let i = 0; i < ts.length; i++) {
+      const t = ts[i];
+      const r = BASE_R * Math.pow(1 - t, 0.85);
+      const zc = 0.28 * t * t;      // curls toward local +Z (the rake / sweep side)
+      colAt(t);
+      for (let j = 0; j < RAD; j++) {
+        // a0 = -PI/2 puts a crease on the leading (-Z) edge; mirror-symmetric in X
+        const a = -Math.PI / 2 + (j / RAD) * Math.PI * 2;
+        positions.push(Math.cos(a) * r, t, zc + Math.sin(a) * r * 0.8);
+        colors.push(tmp.r, tmp.g, tmp.b);
+      }
+    }
+    const nR = ts.length;
+    for (let i = 0; i < nR - 1; i++) {
+      for (let j = 0; j < RAD; j++) {
+        const a = i * RAD + j;
+        const a1 = i * RAD + ((j + 1) % RAD);
+        const b = a + RAD;
+        const b1 = a1 + RAD;
+        // rings ordered +Y, cross-section (cos, sin) in XZ => (a, b, a1) faces outward
+        indices.push(a, b, a1, b, b1, a1);
+      }
+    }
+    const tip = positions.length / 3;
+    positions.push(0, 1, 0.28);
+    colAt(1);
+    colors.push(tmp.r, tmp.g, tmp.b);
+    const last = (nR - 1) * RAD;
+    for (let j = 0; j < RAD; j++) indices.push(last + j, tip, last + ((j + 1) % RAD));
+    // no base cap: the root is always sunk below the hide
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+    geo.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+    geo.setIndex(indices);
+    geo.computeVertexNormals();
+    return geo;
+  }
+
+  {
+    const P = new THREE.Vector3();
+    const N = new THREE.Vector3();
+    const DOWNBACK = new THREE.Vector3(0, -0.3, -1).normalize();
+    let seed = 9000;
+    const rnd = () => hash01(seed++);
+    const nearWing = (s) => {
+      const dx = P.x - s * WING_SHOULDER_X;
+      const dy = P.y - WING_SHOULDER_Y;
+      const dz = P.z - WING_SHOULDER_Z;
+      return dx * dx + dy * dy + dz * dz < 1.0;
+    };
+    const tintTo = (r, g, b) => { while (thornTints.length < thornAnchors.length) thornTints.push([r, g, b]); };
+    tintTo(1, 1, 1); // limb thorns already seated by the wing builder
+
+    // 1. dorsal fins: one continuous blade row, nape -> withers -> tail whip
+    {
+      let z = HEAD_Z - 0.55;
+      let k = 0;
+      while (z > -22.6) {
+        const nape = bump(z, 12.5, 4.0);
+        const wither = bump(z, 2.4, 3.6);
+        const tail = Math.max(0, Math.min(1, (z + 23.4) / 18));
+        const h = (0.22 + 0.62 * tail + 0.22 * nape + 0.46 * wither) * (k % 2 ? 0.80 : 1.0) * (0.92 + 0.16 * rnd());
+        bodySurface(z, HALF_PI, P, N);
+        addThorn(SPINE, P, N, h, 0.52, null, 0.42, 1.9);
+        tintTo(0.95, 0.95, 1.02); // spinal fins: soot at the root, worn iron at the tip
+        z -= 0.20 + 0.36 * h;
+        k++;
+      }
+    }
+    // 2. dorsolateral rows — two staggered swept ranks per side, head to tail
+    for (const s of [-1, 1]) {
+      for (let rank = 0; rank < 2; rank++) {
+        let z = HEAD_Z - 0.6 - rank * 0.2;
+        while (z > -20.5) {
+          const r = ringAtZ(bodyRings, z);
+          const wither = bump(z, 2.0, 3.0);
+          const h = (0.10 + 0.24 * Math.min(1, r.rx) + 0.24 * wither) * (rank ? 0.78 : 1) * (0.8 + 0.4 * rnd());
+          bodySurface(z, angAt(s, (rank ? 0.98 : 0.56) + (rnd() - 0.5) * 0.10), P, N);
+          if (!nearWing(s)) addThorn(SPINE, P, N, h, 0.78 + 0.12 * rnd());
+          z -= 0.27 + 0.10 * rank + 0.12 * Math.min(1, r.rx);
+        }
+      }
+    }
+    tintTo(1, 1, 1.05);
+    // 3. neck: lateral spines riding the crests of both tendon cords
+    for (const s of [-1, 1]) {
+      for (const delta of [1.12, 1.42, 1.72, 2.08]) {
+        for (let k = 0; k < 42; k++) {
+          const z = 5.0 + ((k + rnd() * 0.7) / 42) * (HEAD_Z - 6.2);
+          bodySurface(z, angAt(s, delta + (rnd() - 0.5) * 0.10), P, N);
+          addThorn(SPINE, P, N, (0.22 + 0.17 * rnd()) * (delta > 1.3 && delta < 1.6 ? 0.75 : 1.1), 0.88);
+        }
+      }
+    }
+    tintTo(0.62, 0.62, 0.66);
+    // 4. shoulder + upper-rib spines, swept back and down
+    for (const s of [-1, 1]) {
+      for (let k = 0; k < 13; k++) {
+        for (let c = 0; c < 6; c++) {
+          const z = 4.4 - ((k + 0.5 + (rnd() - 0.5) * 0.8) / 13) * 6.4;
+          const delta = 1.05 + ((c + 0.5 + (rnd() - 0.5) * 0.7) / 6) * (z > 1.6 ? 0.85 : 0.35);
+          bodySurface(z, angAt(s, delta), P, N);
+          if (nearWing(s)) continue;
+          addThorn(SPINE, P, N, (0.20 + 0.26 * bump(z, 2.4, 1.8)) * (0.75 + 0.5 * rnd()), 0.80, DOWNBACK);
+        }
+      }
+    }
+    // 5. haunch, knee, Achilles and hock spurs on the continuous leg loft
+    for (const side of [-1, 1]) {
+      const anchor = side < 0 ? leftLegPivot : rightLegPivot;
+      const sample = legSamplers[side];
+      const out = side > 0 ? 0 : Math.PI;
+      const toBack = side > 0 ? -1 : 1;
+      const SW = new THREE.Vector3(0, -0.55, -1).normalize();
+      for (let k = 0; k < 22; k++) {
+        const t = 0.14 + (k / 21) * 0.27;
+        sample(t, out + toBack * (0.55 + 0.75 * rnd()), P, N);
+        addThorn(anchor, P, N, (0.34 - 0.30 * (t - 0.14)) * (0.8 + 0.4 * rnd()), 0.80, SW);
+      }
+      for (let k = 0; k < 16; k++) {
+        const t = 0.42 + (k / 15) * 0.36;
+        sample(t, -HALF_PI + (k % 2 ? 0.20 : -0.20), P, N);
+        addThorn(anchor, P, N, (0.32 - 0.12 * (k / 15)) * (0.85 + 0.3 * rnd()), 0.70, SW);
+      }
+      for (let k = 0; k < 7; k++) {
+        sample(0.345 + 0.075 * rnd(), HALF_PI + (rnd() - 0.5) * 1.5, P, N);
+        addThorn(anchor, P, N, 0.20 + 0.12 * rnd(), 0.95, SW);
+      }
+    }
+    tintTo(1, 1, 1);
+    // 6. cranial spikes: brow eave, crown, cheek ridge, jaw line
+    for (const s of [-1, 1]) {
+      for (let k = 0; k < 9; k++) {
+        const t = k / 8;
+        P.set(s * (0.88 + 0.22 * Math.sin(t * Math.PI)), 1.02 - 0.36 * t, 0.62 + t * 1.45);
+        P.copy(broad([P.x, P.y, P.z]));
+        addThorn(cranium, P, N.set(s * 0.50, 0.85, 0.05), 0.15 + 0.10 * rnd(), 0.80);
+      }
+      for (let k = 0; k < 8; k++) {
+        skullSurface(-0.45 + k * 0.17, angAt(s, 0.95 + 0.4 * rnd()), P, N);
+        addThorn(cranium, P, N, 0.18 + 0.12 * rnd(), 0.80);
+      }
+      for (let k = 0; k < 9; k++) {
+        skullSurface(0.30 + k * 0.24, angAt(s, 1.62 + 0.05 * (k % 2)), P, N);
+        addThorn(cranium, P, N, 0.21 - 0.012 * k, 0.88);
+      }
+      for (let k = 0; k < 14; k++) {
+        stampedSurface(jawRings, jawStamps, 0.10 + k * 0.23, angAt(s, 2.15), P, N);
+        addThorn(jawPivot, P, N, (0.20 - 0.007 * k) * (0.8 + 0.4 * rnd()), 0.92);
+      }
+    }
+    tintTo(1, 1, 1.05);
+  }
+
+  function instancedArmor(geo, mat, anchors, tints, name) {
+    const mesh = new THREE.InstancedMesh(geo, mat, anchors.length);
+    mesh.name = name;
+    mesh.frustumCulled = false;
+    const c = new THREE.Color();
+    for (let i = 0; i < anchors.length; i++) mesh.setColorAt(i, c.setRGB(tints[i][0], tints[i][1], tints[i][2]));
+    rig.add(mesh);
+    return mesh;
+  }
+  const osteoMesh = instancedArmor(osteodermGeometry(), matOsteoderm, osteoAnchors, osteoTints, 'osteoderms');
+  const thornMesh = instancedArmor(thornGeometry(), matThorn, thornAnchors, thornTints, 'dermalThorns');
+  const _rootInv = new THREE.Matrix4();
+  const _instM = new THREE.Matrix4();
+  const _boneM = spineBones.map(() => new THREE.Matrix4());
+  function placeInstances(mesh, anchors) {
+    const out = mesh.instanceMatrix.array;
+    for (let i = 0; i < anchors.length; i++) {
+      const o = anchors[i];
+      if (o.anchor) {
+        _instM.multiplyMatrices(_rootInv, o.anchor.matrixWorld);
+      } else { // blended exactly like the skinned hide underneath
+        const A = _boneM[o.lo].elements;
+        const B = _boneM[o.hi].elements;
+        const e = _instM.elements;
+        for (let k = 0; k < 16; k++) e[k] = A[k] + (B[k] - A[k]) * o.t;
+      }
+      _instM.multiply(o.local);
+      _instM.toArray(out, i * 16);
+    }
+    mesh.instanceMatrix.needsUpdate = true;
+    mesh.boundingBox = null;      // cached bounds would go stale between poses
+    mesh.boundingSphere = null;
+  }
+  function updateArmor() {
+    group.updateMatrixWorld(true);
+    _rootInv.copy(rig.matrixWorld).invert();
+    for (let b = 0; b < spineBones.length; b++) {
+      _boneM[b].multiplyMatrices(spineBones[b].matrixWorld, spineSkeleton.boneInverses[b]).premultiply(_rootInv);
+    }
+    placeInstances(osteoMesh, osteoAnchors);
+    placeInstances(thornMesh, thornAnchors);
+    for (const m of spineSkins) { m.boundingBox = null; m.boundingSphere = null; }
+  }
+
+  // ------------------------------------------------------------------
+  // FIRE — black fire shot through with crimson. One pooled plume of
+  // billboards simulated as a jet: puffs leave the mouth at 110 m/s, are braked
+  // by the air, swell, cool and rise. Premultiplied blending lets the same draw
+  // call add light (flame) and take it away (soot), without sorting.
+  // ------------------------------------------------------------------
   const fireGroup = new THREE.Group();
   fireGroup.name = 'fireBreath';
-  fireGroup.position.set(0, -0.85, 11.0); // mouth exit, between the fangs
-  fireGroup.userData.noShadow = true;
-  fireGroup.visible = false;
+  fireGroup.position.set(0, -1.05, 2.15);
   headGroup.add(fireGroup);
 
-  const flameLayers = [];
-  function addTurbulentFlame(length, radius, color, baseOpacity, twistTurns, additive, name, renderOrder) {
-    const geo = G(new THREE.ConeGeometry(radius, length, 24, 24, true));
-    geo.rotateX(-Math.PI / 2);
-    geo.translate(0, 0, length * 0.5);
-    // Keep only angular bands so each cone becomes separate twisted ribbons.
-    const source = geo.index;
-    const kept = [];
-    const phase = flameLayers.length * 3;
-    for (let i = 0; i < source.count; i += 3) {
-      const tri = [source.getX(i), source.getX(i + 1), source.getX(i + 2)];
-      const column = Math.min(...tri.map((v) => v % 25));
-      if ((column + phase) % 8 < 5) kept.push(...tri);
-    }
-    geo.setIndex(kept);
-    const pos = geo.attributes.position;
-    for (let i = 0; i < pos.count; i++) {
-      const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i);
-      const t = z / length;
-      const ang = t * TAU * twistTurns;
-      const ca = Math.cos(ang), sa = Math.sin(ang);
-      const th = Math.atan2(y, x);
-      const wobble = 1 + 0.24 * Math.sin(t * 14 + th * 3) + 0.14 * Math.sin(t * 31 - th * 5) * t;
-      pos.setXYZ(i, (x * ca - y * sa) * wobble, (x * sa + y * ca) * wobble, z);
-    }
-    pos.needsUpdate = true;
-    const mat = M(new THREE.MeshBasicMaterial({
-      color,
-      transparent: true,
-      opacity: 0,
-      blending: additive ? THREE.AdditiveBlending : THREE.NormalBlending,
-      depthWrite: false,
-      side: THREE.DoubleSide,
-      toneMapped: false, // filmic tone mapping would push stacked crimson to yellow
-    }));
-    const m = new THREE.Mesh(geo, mat);
-    m.name = name;
-    m.frustumCulled = false;
-    m.userData.noShadow = true;
-    m.visible = false;
-    m.scale.setScalar(0.001);
-    m.renderOrder = renderOrder || 0;
-    fireGroup.add(m);
-    flameLayers.push({
-      mesh: m, mat, baseOpacity,
-      spin: (twistTurns > 0 ? 1 : -1) * (5 + Math.abs(twistTurns) * 3),
-    });
-  }
+  const PUFFS = 420;
+  const FIRE_V0 = 37;          // du / s at the lips
+  const FIRE_DRAG = 1.9;       // 1 / s
+  const puffLife = new Float32Array(PUFFS);  // remaining, seconds
+  const puffSpan = new Float32Array(PUFFS).fill(1);
+  const puffVel = new Float32Array(PUFFS * 3);
+  const puffPos = new Float32Array(PUFFS * 3);
+  const puffData = new Float32Array(PUFFS * 4); // size, age 0..1, spin seed, soot 0/1
+  const fireRnd = seededRandom(0xf17e);
+  let puffDebt = 0;
+  const plumeGeo = new THREE.InstancedBufferGeometry();
+  plumeGeo.setAttribute('position', new THREE.Float32BufferAttribute([-0.5, -0.5, 0, 0.5, -0.5, 0, 0.5, 0.5, 0, -0.5, 0.5, 0], 3));
+  plumeGeo.setIndex([0, 1, 2, 0, 2, 3]);
+  const puffPosAttr = new THREE.InstancedBufferAttribute(puffPos, 3).setUsage(THREE.DynamicDrawUsage);
+  const puffDataAttr = new THREE.InstancedBufferAttribute(puffData, 4).setUsage(THREE.DynamicDrawUsage);
+  plumeGeo.setAttribute('puffPos', puffPosAttr);
+  plumeGeo.setAttribute('puffData', puffDataAttr);
+  plumeGeo.instanceCount = PUFFS;
+  const matFire = new THREE.ShaderMaterial({
+    uniforms: { uTime: { value: 0 }, uUnit: { value: DU }, uFire: { value: new THREE.Color(BALERION_META.colors.fire) } },
+    vertexShader: `
+      attribute vec3 puffPos;
+      attribute vec4 puffData;
+      uniform float uUnit;
+      varying vec2 vUv2;
+      varying vec4 vData;
+      void main() {
+        vUv2 = position.xy * 2.0;
+        vData = puffData;
+        vec4 mv = modelViewMatrix * vec4(puffPos, 1.0);
+        float a = puffData.z * 6.2831 + puffData.y * (puffData.z - 0.5) * 3.0;
+        vec2 p = mat2(cos(a), sin(a), -sin(a), cos(a)) * position.xy;
+        mv.xy += p * puffData.x * uUnit;
+        gl_Position = projectionMatrix * mv;
+      }`,
+    fragmentShader: `
+      uniform float uTime;
+      uniform vec3 uFire;
+      varying vec2 vUv2;
+      varying vec4 vData;
+      float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+      float noise(vec2 p) {
+        vec2 i = floor(p), f = fract(p);
+        f = f * f * (3.0 - 2.0 * f);
+        return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y);
+      }
+      void main() {
+        float age = vData.y;
+        float soot = vData.w;
+        vec2 q = vUv2 * 1.7 + vData.z * 37.0;
+        float n = 0.55 * noise(q + uTime * 1.3) + 0.30 * noise(q * 2.3 - uTime * 1.9) + 0.15 * noise(q * 5.1 + uTime * 2.4);
+        float body = 1.0 - length(vUv2) - (n - 0.42) * 0.95;
+        float mask = smoothstep(0.02, 0.45, body) * smoothstep(1.0, 0.80, length(vUv2));
+        float fade = smoothstep(0.0, 0.05, age) * (1.0 - smoothstep(0.55, 1.0, age));
+        float heat = clamp((1.0 - age * 1.30) * (0.40 + 0.90 * body) + (n - 0.5) * 0.55, 0.0, 1.0) * (1.0 - 0.88 * soot);
+        vec3 col = uFire * smoothstep(0.08, 0.55, heat) * 0.62;
+        col += vec3(1.0, 0.34, 0.05) * smoothstep(0.55, 0.92, heat) * 0.30;
+        col += vec3(0.9, 0.75, 0.45) * smoothstep(0.88, 1.0, heat) * 0.22;
+        float dark = mix(0.16 + 0.34 * smoothstep(0.40, 0.05, heat), 0.80, soot); // how much background the puff swallows
+        float a = mask * fade;
+        gl_FragColor = vec4(col * a * 0.62 + vec3(0.010, 0.008, 0.009) * a * dark, a * dark);
+        if (a < 0.003) discard;
+        #include <colorspace_fragment>
+      }`,
+    transparent: true,
+    depthWrite: false,
+    side: THREE.DoubleSide,
+    blending: THREE.CustomBlending,
+    blendEquation: THREE.AddEquation,
+    blendSrc: THREE.OneFactor,
+    blendDst: THREE.OneMinusSrcAlphaFactor,
+    toneMapped: false,
+  });
+  const plume = new THREE.Mesh(plumeGeo, matFire);
+  plume.name = 'firePlume';
+  plume.frustumCulled = false;
+  plume.renderOrder = 5;
+  fireGroup.add(plume);
 
-  // APOCALYPTIC 50-METER JET — outer billowing smoky-black fire sheath
-  // (45–55 m long, radius 5.5–7.5 m) wrapped around blinding crimson core.
-  addTurbulentFlame(45.0, 6.0, C.smokeCore, 0.72,  1.0, false, 'smokyBlackCoreRibbon', 3);
-  addTurbulentFlame(50.0, 7.0, 0x100c0e,   0.55, -1.4, false, 'smokyBlackCoreRibbon', 14);
-  addTurbulentFlame(55.0, 8.0, 0x170e10,   0.56,  1.7, false, 'smokyBlackCoreRibbon', 2);
-  // Blinding molten crimson-red (#FF2A00) core ribbons inside the sheath.
-  addTurbulentFlame(46.0, 4.0, C.flame, 0.92,  1.2, true, 'crimsonFlameRibbon', 10);
-  addTurbulentFlame(52.0, 5.0, 0xe00800, 0.74, -1.7, true, 'crimsonFlameRibbon', 11);
-  addTurbulentFlame(55.0, 5.8, 0xb00400, 0.60,  2.1, true, 'crimsonFlameRibbon', 12);
+  // the blaze lights his own jaws, chest and the ground in front of him
+  const fireLight = new THREE.PointLight(BALERION_META.colors.fire, 0, 26 * DU, 2);
+  fireLight.position.set(0, 0, 4.0);
+  fireGroup.add(fireLight);
 
-  // 240 pooled crimson-orange ember sparks.
-  const EMBER_COUNT = SPEC.EMBER_COUNT;
-  const emberGeo = G(new THREE.BufferGeometry());
+  const EMBER_COUNT = 160;
   const emberPos = new Float32Array(EMBER_COUNT * 3);
+  const emberCol = new Float32Array(EMBER_COUNT * 3);
   const emberVel = new Float32Array(EMBER_COUNT * 3);
   const emberLife = new Float32Array(EMBER_COUNT);
-  emberGeo.setAttribute('position', new THREE.BufferAttribute(emberPos, 3));
-  const emberMat = M(new THREE.PointsMaterial({
-    size: 3.2,
-    map: tex ? T(tex.spark) : null,
-    color: C.flame,
+  const emberGeo = new THREE.BufferGeometry();
+  emberGeo.setAttribute('position', new THREE.BufferAttribute(emberPos, 3).setUsage(THREE.DynamicDrawUsage));
+  emberGeo.setAttribute('color', new THREE.BufferAttribute(emberCol, 3).setUsage(THREE.DynamicDrawUsage));
+  const emberMat = new THREE.PointsMaterial({
+    size: 0.10 * DU,
+    vertexColors: true,
     transparent: true,
-    opacity: 0,
     blending: THREE.AdditiveBlending,
     depthWrite: false,
     sizeAttenuation: true,
-  }));
+  });
   const embers = new THREE.Points(emberGeo, emberMat);
-  embers.name = 'embers';
+  embers.name = 'fireEmbers';
   embers.frustumCulled = false;
-  embers.userData.noShadow = true;
   fireGroup.add(embers);
 
-  /* ------------------------------------------------------------------ *
-   * PHASE 4 — Pose table & animation state
-   * ------------------------------------------------------------------ */
-
-  const POSES = {
-    //                       bodyY  pitch  fold  flap  tuck neckUp neckExt jaw   headP  glow fire    trem sway bob  breath lungeZ
-    idle:   { bodyY: 0.0, bodyPitch: 0.00, fold: 0.72, flap: 0.00, tuck: 0.00, neckUp: 0.15, neckExt: 0.0, jaw: 0.05, headPitch: 0.04,  glow: 0.00, fire: false, tremor: 0.00, sway: 1.00, bob: 0.0, breath: 1.0, lungeZ: 0.0 },
-    fly:    { bodyY: 20.0, bodyPitch: 0.09, fold: 0.00, flap: 0.16, tuck: 1.00, neckUp: 0.45, neckExt: 0.0, jaw: 0.12, headPitch: -0.10, glow: 0.12, fire: false, tremor: 0.00, sway: 0.50, bob: 1.8, breath: 0.5, lungeZ: 0.0 },
-    roar:   { bodyY: 0.0, bodyPitch: 0.00, fold: 0.07, flap: 0.03, tuck: 0.00, neckUp: 0.55, neckExt: 0.0, jaw: 0.86, headPitch: -0.14, glow: 1.00, fire: false, tremor: 1.00, sway: 0.35, bob: 0.0, breath: 1.4, lungeZ: 0.0 },
-    attack: { bodyY: 0.0, bodyPitch: 0.10, fold: 0.20, flap: 0.08, tuck: 0.35, neckUp: 0.18, neckExt: 0.65, jaw: 0.78, headPitch: 0.10,  glow: 1.00, fire: true,  tremor: 0.30, sway: 0.60, bob: 0.0, breath: 1.2, lungeZ: 1.8 },
-  };
-
-  let currentPose = POSES[opts.initialPose] ? opts.initialPose : 'idle';
-  const P = Object.assign({}, POSES[currentPose]);
-  const TARGETS = Object.assign({}, POSES[currentPose]);
-  let time = 0;
-  let fireTarget = POSES[currentPose].fire;
-  let fireLevel = fireTarget ? 1.0 : 0; // full-scale jet on frame 0 (initial pose)
-  let snap = true;
-  let disposed = false;
-
-  function setPose(pose) {
-    if (disposed || !POSES[pose] || pose === currentPose) return;
-    currentPose = pose;
-    Object.assign(TARGETS, POSES[pose]);
-    fireTarget = POSES[pose].fire;
-  }
-
-  function setFireBreath(active) {
-    if (disposed) return;
-    fireTarget = !!active;
-  }
-
-  /* ------------------------------------------------------------------ *
-   * PHASE 4 — update(dt, state): procedural animation + FK membrane skin
-   * state?: { pose?: string, fire?: boolean, speed?: number }
-   * ------------------------------------------------------------------ */
-
-  function update(dt, state) {
-    if (disposed) return;
-    dt = Math.min(Math.max(Number(dt) || 0, 0), 0.1);
-    const speed = state && typeof state.speed === 'number' && state.speed > 0 ? state.speed : 1;
-    time += dt * speed;
-
-    if (state) {
-      if (typeof state.pose === 'string' && state.pose !== currentPose) setPose(state.pose);
-      if (typeof state.fire === 'boolean') fireTarget = state.fire;
-    }
-
-    const k = snap ? 1 : 1 - Math.exp(-dt * speed * 3.2);
-    for (const key in P) P[key] += (TARGETS[key] - P[key]) * k;
-    snap = false;
-
-    if (dt === 0) {
-      // Instant snap on frame 0 (no slow ramp from 0.01 when fire is requested).
-      fireLevel = fireTarget ? 1.0 : 0;
-    } else {
-      fireLevel += ((fireTarget ? 1 : 0) - fireLevel) * Math.min(1, dt * speed * (fireTarget ? 2.4 : 3.0));
-      if (!fireTarget && fireLevel < 0.02) fireLevel = 0;
-    }
-
-    const flapPhase = time * TAU * SPEC.WINGBEAT_HZ; // ~0.30 Hz — earth-shaking
-
-    // Body: airborne lift, forward pitch, lunge, sinusoidal vertical bobbing.
-    bodyPivot.position.y = P.bodyY + (P.bob > 0.01 ? Math.sin(flapPhase - 0.6) * P.bob : 0);
-    bodyPivot.position.z = P.lungeZ;
-    bodyPivot.rotation.x = P.bodyPitch;
-
-    // Slow rhythmic chest breathing.
-    const br = Math.sin(time * 1.35) * 0.013 * P.breath;
-    torsoMesh.scale.set(1 + br * 0.6, 1 + br, 1);
-
-    // Hind legs: tucked backward in flight, planted in idle/roar.
-    leftLegPivot.rotation.x = P.tuck * 0.95;
-    rightLegPivot.rotation.x = P.tuck * 0.95;
-    leftLeg.kneePivot.rotation.x = P.tuck * 0.38;
-    rightLeg.kneePivot.rotation.x = P.tuck * 0.38;
-    leftLeg.anklePivot.rotation.x = -P.tuck * 0.35;
-    rightLeg.anklePivot.rotation.x = -P.tuck * 0.35;
-
-    // Wings: true bat-like fold at elbow & wrist + flap with secondary LAG.
-    for (const w of wings) {
-      const s = w.side;
-      const f = P.fold;
-      const shoulderStroke = Math.sin(flapPhase) * P.flap;
-      const elbowStroke = Math.sin(flapPhase - 0.45) * P.flap * 0.42;
-      const wristStroke = Math.sin(flapPhase - 0.9) * P.flap * 0.38;
-      w.pivot.rotation.z = s * (-0.04 * (1 - f) + shoulderStroke);
-      w.pivot.rotation.y = s * (f * 0.18 + Math.sin(flapPhase - 0.3) * P.flap * 0.18);
-      w.elbow.rotation.z = s * (f * 0.02 + elbowStroke);
-      w.elbow.rotation.y = s * (f * 1.55 + elbowStroke * 0.2);
-      w.wrist.rotation.z = s * (-f * 0.03 + wristStroke);
-      w.wrist.rotation.y = s * (f * 1.00 + wristStroke * 0.2);
-      for (let fk = 0; fk < 4; fk++) {
-        w.fingerGroups[fk].rotation.y = s * (0.022 * P.flap * Math.sin(flapPhase - 1.1 - fk * 0.25)
-          - f * FINGER_FURL[fk]);
-        w.fingerGroups[fk].rotation.z = s * 0.018 * P.sway * Math.sin(time * 0.6 + fk * 1.3);
+  function updateFire(step) {
+    puffDebt = Math.min(24, puffDebt + step * 330 * (fireIntensity > 0.12 ? fireIntensity : 0));
+    let alive = 0;
+    const brake = Math.exp(-FIRE_DRAG * step);
+    for (let i = 0; i < PUFFS; i++) {
+      const k = i * 3;
+      const d = i * 4;
+      if (puffLife[i] > 0) {
+        puffLife[i] -= step;
+        puffPos[k] += puffVel[k] * step;
+        puffPos[k + 1] += puffVel[k + 1] * step;
+        puffPos[k + 2] += puffVel[k + 2] * step;
+        puffVel[k] *= brake;
+        puffVel[k + 1] = puffVel[k + 1] * brake + 5.5 * step; // hot gas rises
+        puffVel[k + 2] *= brake;
+      } else if (puffDebt >= 1) {
+        puffDebt -= 1;
+        const a = fireRnd() * Math.PI * 2;
+        const r = Math.sqrt(fireRnd()) * 0.30;
+        const v = FIRE_V0 * (0.72 + 0.36 * fireRnd());
+        puffPos[k] = Math.cos(a) * r;
+        puffPos[k + 1] = Math.sin(a) * r * 0.7;
+        puffPos[k + 2] = v * step * fireRnd();      // no pulsing at low frame rates
+        puffVel[k] = Math.cos(a) * r * 9;
+        puffVel[k + 1] = Math.sin(a) * r * 7;
+        puffVel[k + 2] = v;
+        puffSpan[i] = puffLife[i] = 0.70 + 0.55 * fireRnd();
+        puffData[d + 2] = fireRnd();
+        puffData[d + 3] = fireRnd() < 0.46 ? 1 : 0;
       }
+      const age = puffLife[i] > 0 ? 1 - puffLife[i] / puffSpan[i] : 1;
+      puffData[d] = puffLife[i] > 0 ? (0.62 + 6.0 * Math.pow(age, 0.85)) * (0.85 + 0.35 * puffData[d + 2]) : 0;
+      puffData[d + 1] = age;
+      if (puffLife[i] > 0) alive++;
     }
-    // FK-deform all 10 membrane panels (24x16 each) to follow the bone chain.
-    updateMembranes(P.fold, time, Math.min(1, P.flap / 0.16));
-
-    // Neck: gentle S-wave sway + pose-driven arch / forward extension.
-    for (let i = 0; i < neckSegments.length; i++) {
-      neckSegments[i].rotation.y = Math.sin(time * 0.5 - i * 0.58) * 0.04 * P.sway;
-      neckSegments[i].rotation.x = neckBaseRotX[i]
-        - P.neckUp * 0.068 + P.neckExt * 0.042
-        + Math.sin(time * 0.38 - i * 0.48) * 0.022 * P.sway;
-    }
-
-    // Head: pose pitch + subtle roar tremor.
-    headGroup.rotation.x = 0.16 + P.headPitch - P.neckUp * 0.10
-      + Math.sin(time * 35) * 0.012 * P.tremor;
-    headGroup.rotation.y = Math.sin(time * 27) * 0.010 * P.tremor
-      + Math.sin(time * 0.48) * 0.02 * P.sway;
-    headGroup.rotation.z = Math.sin(time * 39) * 0.008 * P.tremor;
-
-    // Tail: traveling wave + whip-flick at the spiked club.
-    for (let i = 0; i < tailSegments.length; i++) {
-      const amp = (0.045 + i * 0.004) * P.sway;
-      const isTip = i === tailSegments.length - 1;
-      tailSegments[i].rotation.y = Math.sin(time * 0.48 - i * 0.48) * amp * (isTip ? 1.7 : 1);
-      tailSegments[i].rotation.x = tailBaseRotX[i] + Math.sin(time * 0.34 - i * 0.38) * amp * 0.3;
-    }
-
-    // Jaw — clamped to a clean 50-degree opening (no clipping).
-    jawPivot.rotation.x = Math.min(SPEC.JAW_MAX_RAD, P.jaw);
-    updateJawMembranes(jawPivot.rotation.x);
-    updateSaliva(jawPivot.rotation.x, time);
-
-    // Throat glow + eyes (fierce realistic glow: 0.9 idle -> 1.8 roar).
-    const glow = Math.max(P.glow, fireLevel);
-    throatLight.intensity = glow * 55;
-    pharynxMat.emissiveIntensity = glow * 1.5;
-    eyeMat.emissiveIntensity = 0.9 + glow * 0.9 + Math.sin(time * 9) * 0.08 * glow;
-
-    // Dual-layer black-and-crimson fire breath.
-    const fireOn = fireLevel > 0.02;
-    fireGroup.visible = fireOn;
-    if (fireOn) {
-      fireGroup.position.z = 11.0 + Math.sin(time * 23) * 0.2 * fireLevel;
-      flameLayers.forEach((L, i) => {
-        const flick = 1 + 0.16 * Math.sin(time * (19 + i * 4) + i * 2.1)
-          + 0.08 * Math.sin(time * 47 + i);
-        const s = fireLevel * flick;
-        L.mesh.visible = true;
-        L.mesh.scale.set(s * (0.9 + 0.2 * Math.sin(time * 13 + i)), s, s);
-        L.mesh.rotation.z = Math.sin(time * L.spin * 0.4 + i) * 0.14;
-        L.mesh.material.opacity = L.baseOpacity * fireLevel
-          * (0.82 + 0.18 * Math.sin(time * 31 + i * 1.7));
-      });
-      emberMat.opacity = fireLevel * 0.95;
-      for (let i = 0; i < EMBER_COUNT; i++) {
-        const i3 = i * 3;
-        emberLife[i] -= dt * speed;
-        if (emberLife[i] <= 0) {
-          if (fireLevel > 0.05) {
-            emberLife[i] = 0.5 + Math.random() * 0.8;
-            emberPos[i3] = (Math.random() - 0.5) * 1.8;
-            emberPos[i3 + 1] = (Math.random() - 0.5) * 1.4 - 0.15;
-            emberPos[i3 + 2] = Math.random() * 0.8;
-            emberVel[i3] = (Math.random() - 0.5) * 7.5;
-            emberVel[i3 + 1] = (Math.random() - 0.5) * 5.5 + 1.2;
-            emberVel[i3 + 2] = 30 + Math.random() * 26;
-          } else {
-            emberPos[i3] = 0; emberPos[i3 + 1] = 0; emberPos[i3 + 2] = 0;
-          }
-        } else {
-          emberVel[i3 + 1] += 3.2 * dt * speed; // hot-gas buoyancy
-          emberPos[i3] += emberVel[i3] * dt * speed;
-          emberPos[i3 + 1] += emberVel[i3 + 1] * dt * speed;
-          emberPos[i3 + 2] += emberVel[i3 + 2] * dt * speed;
+    for (let i = 0; i < EMBER_COUNT; i++) {
+      const k = i * 3;
+      if (emberLife[i] > 0) {
+        emberLife[i] -= step * 0.75;
+        const wob = Math.sin(animTime * 9 + i * 2.4);
+        emberVel[k] += wob * 14 * step;
+        emberVel[k + 1] += 4.0 * step;
+        for (let c = 0; c < 3; c++) { emberVel[k + c] *= Math.exp(-1.3 * step); emberPos[k + c] += emberVel[k + c] * step; }
+        const l = Math.max(0, emberLife[i]) * (0.7 + 0.3 * Math.sin(animTime * 31 + i));
+        emberCol[k] = l; emberCol[k + 1] = l * 0.26; emberCol[k + 2] = l * 0.03;
+        alive++;
+      } else {
+        emberCol[k] = emberCol[k + 1] = emberCol[k + 2] = 0;
+        emberPos[k] = emberPos[k + 1] = emberPos[k + 2] = 0;
+        if (fireIntensity > 0.15 && fireRnd() < step * 6 * fireIntensity) {
+          emberLife[i] = 0.7 + 0.6 * fireRnd();
+          emberVel[k] = (fireRnd() - 0.5) * 9;
+          emberVel[k + 1] = (fireRnd() - 0.35) * 8;
+          emberVel[k + 2] = 16 + fireRnd() * 18;
         }
       }
-      emberGeo.attributes.position.needsUpdate = true;
-    } else {
-      for (const L of flameLayers) {
-        L.mesh.visible = false;
-        L.mesh.material.opacity = 0;
-        L.mesh.scale.setScalar(0.001);
-      }
-      emberMat.opacity = 0;
     }
+    fireGroup.visible = alive > 0;
+    if (alive > 0) {
+      puffPosAttr.needsUpdate = true;
+      puffDataAttr.needsUpdate = true;
+      emberGeo.attributes.position.needsUpdate = true;
+      emberGeo.attributes.color.needsUpdate = true;
+      matFire.uniforms.uTime.value = animTime;
+    }
+    const flick = 0.82 + 0.12 * Math.sin(animTime * 27) + 0.08 * Math.sin(animTime * 43 + 1);
+    fireLight.intensity = fireIntensity * flick * 26 * DU * DU;
   }
 
-  /* ------------------------------------------------------------------ *
-   * getStats — nominal metric spec + ACTUAL traversed triangle count
-   * ------------------------------------------------------------------ */
+  // ------------------------------------------------------------------
+  // PHASE 4 — Pose system & procedural animation
+  // ------------------------------------------------------------------
+  const MAX_JAW = 0.87; // ~50 degrees
+  // V6 — `neck`: absolute upward pitch (rad) of each of the 6 neck segments;
+  // consecutive differences bend the skinned hide. `headPitch`: absolute skull
+  // pitch (negative = looking down). Idle = regal raised S-curve, gaze falling
+  // on a 1.8 m human in front of the dragon.
+  // plant: weight on the wing-knuckles; mantle: wings raised and spread in
+  // threat; flapAmp: wingbeat; fly: airborne. Heavier and lower than Drogon:
+  // the neck is a pillar, not a swan's.
+  const POSE_PARAMS = {
+    idle:   { plant: 1, mantle: 0, flapAmp: 0, fly: 0, jawOpen: 0.05, roar: 0.0, bodyPitch: -0.05, lunge: 0.0, glow: 0.05, headPitch: -0.20, neck: [0.24, 0.44, 0.48, 0.36, 0.14, -0.06] },
+    fly:    { plant: 0, mantle: 0, flapAmp: 1, fly: 1, jawOpen: 0.08, roar: 0.0, bodyPitch: -0.02, lunge: 0.0, glow: 0.10, headPitch: -0.06, neck: [0.12, 0.22, 0.22, 0.12, 0.02, -0.04] },
+    roar:   { plant: 0, mantle: 1, flapAmp: 0, fly: 0, jawOpen: 1.00, roar: 1.0, bodyPitch: -0.24, lunge: 0.0, glow: 0.85, headPitch: 0.20,  neck: [0.44, 0.66, 0.70, 0.58, 0.40, 0.26] },
+    attack: { plant: 1, mantle: 0, flapAmp: 0, fly: 0, jawOpen: 0.88, roar: 0.3, bodyPitch: 0.03,  lunge: 1.0, glow: 1.00, headPitch: -0.12, neck: [0.14, 0.20, 0.14, 0.02, -0.08, -0.12] },
+  };
+  const VALID_POSES = Object.keys(POSE_PARAMS);
 
-  function getStats() {
-    let triangleCount = 0;
+  let currentPoseName = VALID_POSES.includes(opts.initialPose) ? opts.initialPose : 'idle';
+  const cur = { ...POSE_PARAMS[currentPoseName] };
+  cur.neck = cur.neck.slice(); // never mutate the pose table
+  let fireRequested = false;
+  let fireIntensity = 0;
+  let throatGlow = cur.glow;
+  let animTime = 0;
+  let flapPhase = 0;
+
+  function setPose(pose) {
+    if (VALID_POSES.includes(pose)) currentPoseName = pose;
+  }
+  function setFireBreath(active) {
+    fireRequested = !!active;
+  }
+  function lerp(a, b, t) { return a + (b - a) * t; }
+
+  const FLIGHT_SPEED = 11.5;  // du / s = 34 m/s
+  const FLIGHT_LEVEL = 9.5;   // du above the standing pose, clear of the wingtips
+  let heave = 0;              // vertical excursion of the body, driven by lift
+  let heaveV = 0;
+  let liftMean = 0;
+  let simReady = false;
+
+  function update(dt, state) {
+    const speed = (state && state.speed > 0) ? state.speed : 1;
+    const step = Math.min(Math.max(dt || 0, 0), 0.1) * speed;
+    if (state && state.pose) setPose(state.pose);
+    if (state && state.fire !== undefined) setFireBreath(state.fire);
+
+    animTime += step;
+    const target = POSE_PARAMS[currentPoseName];
+    const ease = 1 - Math.exp(-2.4 * step); // 420 tonnes do not snap into place
+    for (const key in target) {
+      if (key === 'neck') for (let i = 0; i < NECK_SEGMENTS; i++) cur.neck[i] = lerp(cur.neck[i], target.neck[i], ease);
+      else cur[key] = lerp(cur[key], target[key], ease);
+    }
+
+    const fireOn = fireRequested || currentPoseName === 'attack';
+    fireIntensity = lerp(fireIntensity, fireOn ? 1 : 0, Math.min(1, step * 4));
+    const glowTarget = Math.max(cur.glow, fireIntensity);
+    throatGlow = lerp(throatGlow, glowTarget, Math.min(1, step * 5));
+
+    const flyInfluence = cur.fly;
+    const grounded = 1 - flyInfluence;
+    flapPhase += step * BALERION_META.wingbeatHz;
+    // he beats a few times, then rides the glide on locked wings
+    const beat = 0.5 + 0.5 * Math.sin(animTime * 0.21 + 0.6);
+    const effort = THREE.MathUtils.smoothstep(beat, 0.08, 0.34);
+
+    // Body heave: Newton on the lift the membranes produced last frame, held
+    // around the flight level by a soft trim (he flies level on average).
+    if (step > 0) {
+      liftMean += (airflow.lift - liftMean) * (1 - Math.exp(-step * 0.45));
+      const excess = Math.max(-2, Math.min(2.5, airflow.lift / Math.max(8, Math.abs(liftMean)) - 1));
+      const n = Math.max(1, Math.ceil(step * 120));
+      for (let i = 0; i < n; i++) {
+        const h = step / n;
+        heaveV += h * (flyInfluence * 0.42 * GRAVITY * excess - 1.1 * heave - 1.0 * heaveV);
+        heave += h * heaveV;
+      }
+    }
+
+    // Body pitches about the hips; the leg pivots counter-rotate and the body
+    // is re-seated on them, so planted talons stay at y = 0 exactly.
+    const pitch = cur.bodyPitch - heaveV * 0.022 * flyInfluence;
+    const bank = Math.sin(animTime * 0.31) * 0.055 * flyInfluence;
+    const cp = Math.cos(pitch);
+    const sp = Math.sin(pitch);
+    bodyPivot.rotation.set(pitch, 0, bank);
+    bodyPivot.position.y = (FLIGHT_LEVEL + heave) * flyInfluence + HIP_Y - (HIP_Y * cp - HIP_Z * sp);
+    bodyPivot.position.z = cur.lunge * 1.1 * grounded + HIP_Z - (HIP_Y * sp + HIP_Z * cp);
+
+    // Hind legs trail in flight, stay vertical while grounded
+    const legX = flyInfluence * (1.50 + 0.03 * Math.sin(flapPhase * Math.PI * 2 - 1.2)) - pitch * grounded;
+    leftLegPivot.rotation.x = legX;
+    rightLegPivot.rotation.x = legX;
+    leftLegPivot.rotation.z = -flyInfluence * 0.10;
+    rightLegPivot.rotation.z = flyInfluence * 0.10;
+
+    // Wings: control -> bones -> airflow -> membranes
+    airflow.time = animTime;
+    airflow.speed = 1.6 + (FLIGHT_SPEED - 1.6) * flyInfluence + 2.2 * cur.mantle;
+    airflow.heave = heaveV * flyInfluence;
+    poseWings({ plant: cur.plant, mantle: cur.mantle, amp: cur.flapAmp * effort, tremble: cur.roar, phase: flapPhase, dt: step });
+    if (!simReady) { // first frame: no previous surface yet, so no velocity
+      for (const w of wings) { wingFK(w); for (const p of w.panels) panelBase(w, p); }
+      simReady = true;
+    }
+    updateWingMembranes(step);
+
+    // Neck: absolute pitch profile per pose + a slow breathing S-sway. In
+    // flight it counters the heave, keeping the gaze level like a raptor.
+    const swayAmp = 0.026 * (1 - flyInfluence * 0.6);
+    let prevPitch = 0;
+    for (let i = 0; i < NECK_SEGMENTS; i++) {
+      const p = cur.neck[i] + Math.sin(animTime * 0.8 - i * 0.5) * 0.010 - heaveV * 0.012 * flyInfluence * (i / NECK_SEGMENTS);
+      neckSegments[i].rotation.x = -(p - prevPitch);
+      neckSegments[i].rotation.y = Math.sin(animTime * 0.55 + i * 0.6) * swayAmp;
+      prevPitch = p;
+    }
+
+    // Head: absolute pitch, tremor while roaring; jaw hinge
+    headGroup.rotation.x = -(cur.headPitch - prevPitch);
+    headGroup.rotation.z = Math.sin(animTime * 30) * 0.010 * cur.roar;
+    headGroup.rotation.y = Math.sin(animTime * 24) * 0.008 * cur.roar;
+    jawPivot.rotation.x = cur.jawOpen * MAX_JAW;
+
+    // Tail: hangs in a relaxed curve on the ground, streams out in flight;
+    // a travelling S-wave runs down it either way
+    for (let i = 0; i < tailSegments.length; i++) {
+      const t = i / (tailSegments.length - 1);
+      tailSegments[i].rotation.y = Math.sin(animTime * 0.7 - i * 0.55) * (0.03 + t * 0.06);
+      const droop = i < 3 ? -0.085 : 0.052;
+      tailSegments[i].rotation.x = droop * (1 - 0.75 * flyInfluence) + Math.sin(animTime * 0.6 - i * 0.4) * 0.014
+        + heaveV * 0.010 * flyInfluence * t
+        - (i < 4 ? pitch * grounded * 0.24 : 0); // rearing up must not drive the tail into the ground
+    }
+
+    updateMouth();
+
+    // Idle chest breathing — about the body axis, blended into neck and tail
+    const breath = (Math.sin(animTime * 0.75) * 0.5 + 0.5) * grounded;
+    chestBone.scale.set(1 + breath * 0.022, 1 + breath * 0.018, 1);
+
+    // Deep throat furnace + molten eye pulse
+    matPharynx.color.setScalar(throatGlow * 1.15);
+    throatLight.intensity = throatGlow * 1.7 * DU * DU;
+    matEye.emissiveIntensity = 1.25 + Math.sin(animTime * 2.0) * 0.12 + throatGlow * 0.35;
+
+    updateFire(step);
+
+    // re-derive instanced armor so plates, fins and thorns ride the hide
+    updateArmor();
+  }
+
+  // ------------------------------------------------------------------
+  // PHASE 4 — Stats & disposal
+  // ------------------------------------------------------------------
+  function countTriangles() {
+    let tris = 0;
     group.traverse((o) => {
-      if (o.isMesh || o.isInstancedMesh) {
+      if (o.isMesh && o.geometry) {
         const g = o.geometry;
-        if (!g) return;
-        let tris = 0;
-        if (g.index) tris = g.index.count / 3;
-        else if (g.attributes && g.attributes.position) tris = g.attributes.position.count / 3;
-        triangleCount += tris * (o.isInstancedMesh ? o.count : 1);
+        let per = 0;
+        if (g.index) per = g.index.count / 3;
+        else if (g.attributes.position) per = g.attributes.position.count / 3;
+        if (o.isInstancedMesh) per *= o.count;
+        tris += per;
       }
     });
+    return Math.round(tris);
+  }
+
+  function getStats() {
     return {
-      id: SPEC.id,
-      name: SPEC.name,
-      length_m: SPEC.LENGTH_M,
-      wingspan_m: SPEC.WINGSPAN_M,
-      height_m: SPEC.HEIGHT_M,
-      triangleCount,
+      id: BALERION_META.id,
+      name: BALERION_META.name,
+      length_m: BALERION_META.length_m,
+      wingspan_m: BALERION_META.wingspan_m,
+      height_m: BALERION_META.height_m,
+      triangleCount: countTriangles(),
     };
   }
 
-  /* ------------------------------------------------------------------ *
-   * Shadow flags (fire, particles, eyes, membranes, debug never cast)
-   * ------------------------------------------------------------------ */
-
-  group.traverse((o) => {
-    if (o.isMesh || o.isInstancedMesh) {
-      const noShadow = o.userData.noShadow === true;
-      o.castShadow = noShadow ? false : opts.castShadow;
-      o.receiveShadow = noShadow || o.userData.castOnly ? false : opts.receiveShadow;
-    }
-  });
-
-  /* ------------------------------------------------------------------ *
-   * dispose — release ALL geometries, materials and CanvasTextures
-   * ------------------------------------------------------------------ */
-
   function dispose() {
-    if (disposed) return;
-    disposed = true;
-
     group.traverse((o) => {
-      if (o.geometry) geometries.add(o.geometry);
-      const mats = o.material
-        ? (Array.isArray(o.material) ? o.material : [o.material])
-        : [];
-      for (const m of mats) materials.add(m);
-      if ((o.isLight || o.isInstancedMesh) && typeof o.dispose === 'function') o.dispose();
-    });
-
-    for (const mat of materials) {
-      const slots = ['map', 'bumpMap', 'alphaMap', 'emissiveMap', 'normalMap',
-        'roughnessMap', 'metalnessMap', 'aoMap', 'specularMap', 'displacementMap', 'lightMap'];
-      for (const slot of slots) {
-        const t = mat[slot];
-        if (t && typeof t.dispose === 'function') textures.add(t);
+      if (o.isInstancedMesh && o.dispose) o.dispose();
+      if (o.geometry) o.geometry.dispose();
+      const mats = Array.isArray(o.material) ? o.material : (o.material ? [o.material] : []);
+      for (const m of mats) {
+        for (const key of Object.keys(m)) {
+          const val = m[key];
+          if (val && val.isTexture) val.dispose();
+        }
+        m.dispose();
       }
-      mat.dispose();
-    }
-    for (const g of geometries) g.dispose();
-    for (const t of textures) if (typeof t.dispose === 'function') t.dispose();
-
-    geometries.clear();
-    materials.clear();
+    });
+    spineSkeleton.dispose();
+    for (const t of textures) t.dispose();
     textures.clear();
-
-    while (group.children.length) group.remove(group.children[0]);
-    if (typeof group.removeFromParent === 'function') group.removeFromParent();
+    if (group.parent) group.parent.remove(group);
   }
 
-  // Apply the initial pose right away: hosts that frame `headGroup` before the
-  // first update() must see the posed skull. `snap` stays armed for setPose().
-  update(0);
-  snap = true;
+  // ------------------------------------------------------------------
+  // Shadows, meters, initial pose snap
+  // ------------------------------------------------------------------
+  group.traverse((o) => {
+    if (o.isMesh) {
+      o.castShadow = opts.castShadow;
+      o.receiveShadow = opts.receiveShadow;
+    }
+  });
+  // Paper-thin two-sided sheets alias against their own shadow map: they cast
+  // shadows on everything else but do not receive any.
+  for (const w of wings) for (const p of w.panels) {
+    p.mesh.receiveShadow = false;
+    if (p.border) p.border.mesh.receiveShadow = false;
+  }
+  plume.castShadow = false;
+  plume.receiveShadow = false;
+  // V5.1 — translucent saliva filaments must not cast opaque shadow lines
+  for (const st of salivaStrands) st.mesh.castShadow = false;
+  embers.castShadow = false;
+  embers.receiveShadow = false;
 
-  /* ------------------------------------------------------------------ *
-   * Public API (THREEJS_MODULE_CONTRACT.md) — 100% intact
-   * ------------------------------------------------------------------ */
+  rig.scale.setScalar(DU); // design units -> meters, after every rest-pose bind
+  // Settle the sails before the first frame so they never pop into shape.
+  for (let i = 0; i < 90; i++) update(1 / 45);
 
   return {
     group,
