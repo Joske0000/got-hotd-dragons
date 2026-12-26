@@ -1,5 +1,6 @@
 // Small helpers shared by the world modules. THREE is always passed in.
 import { shade as surface } from './surface.js';
+import { windOf } from './wind.js';
 
 export function createRandom(seed) {
   let a = seed >>> 0;
@@ -43,7 +44,7 @@ export function walk(points, step, visit) {
 
 /** `snow` 0..1 lays snow on everything this kit makes a surface for. */
 export function createKit(THREE, id, { snow = 0 } = {}) {
-  const shade = (material, effects = {}) => surface(material, { snow: effects.local ? 0 : snow, ...effects });
+  const shade = (material, effects = {}) => surface(material, { snow: effects.local ? 0 : snow, melt: snow ? windOf(THREE).burnMap : null, ...effects, scorch: effects.scorch ? windOf(THREE).burnMap : null });
   const group = new THREE.Group();
   group.name = id;
   const owned = new Set();
@@ -202,7 +203,7 @@ export function createKit(THREE, id, { snow = 0 } = {}) {
   }
 
   // Dressed stone laid in courses; `course` is the height of one course in metres.
-  function masonry(params, { course = 0.6, weather = 0.8, moss = null } = {}) {
+  function masonry(params, { course = 0.6, weather = 0.8, moss = null, scorch = false } = {}) {
     const map = once('ashlar', () =>
       texture(1024, 1024, (ctx, w, h) => {
         const random = createRandom(97);
@@ -244,7 +245,7 @@ export function createKit(THREE, id, { snow = 0 } = {}) {
         }
       })
     );
-    return surfaced(params, map, 2.6, { metric: [course * 16, course * 16], weather, moss });
+    return surfaced(params, map, 2.6, { metric: [course * 16, course * 16], weather, moss, scorch });
   }
 
   // Overlapping roof slates or clay tiles, 16 rows over `size` metres.
@@ -384,6 +385,8 @@ export function createKit(THREE, id, { snow = 0 } = {}) {
         mesh.setMatrixAt(i, item.matrix);
         if (item.color !== undefined) mesh.setColorAt(i, tint.set(item.color));
       });
+      // Always there, so that a fire can blacken single pieces later without a new shader.
+      if (!mesh.instanceColor) mesh.setColorAt(0, tint.set('#ffffff'));
       mesh.castShadow = shadow;
       mesh.receiveShadow = true;
       mesh.userData.parts = true; // single pieces of buildings, which world/ruins.js can tear down

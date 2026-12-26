@@ -98,15 +98,23 @@
     const woodland = createWoodland(THREE, scene, { effects });
     const fire = createFire(THREE, scene, {
       woodland,
+      buildings: () => ruins,
       onSunk(x, z, length) {
         for (const { origin: [ox, oz], surface, terrain } of world.regions) surface?.lower(x - ox, z - oz, length * 0.6, (u, v) => (terrain.getHeight(u, v) < 0.5 ? -1000 : null));
       },
     });
 
     // low, medium, high or extreme: how much detail there is. The resolution follows by itself, see adapt().
-    const world = await createWorld(THREE, { scene, config, loadJson, loadModule, quality, onLoad: (region) => (region.surface = createSurface(THREE, renderer, region)) });
+    const world = await createWorld(THREE, { scene, config, loadJson, loadModule, quality, onLoad: settle });
 
     const ruins = createRuins(THREE, scene, { world, effects });
+    /** A region has been loaded: what one can stand on there, and what was broken or burnt when it was left. */
+    function settle(region) {
+      region.surface = createSurface(THREE, renderer, region);
+      region.open = (x, z) => ruins.open(region, x, z);
+      ruins.welcome(region);
+      fire.welcome(region);
+    }
 
     const { land, map } = world;
     const traces = createTraces(THREE, renderer);

@@ -30,10 +30,11 @@ One piece at a time; each is usable as soon as it is added to `world.json`. The 
 | 24 | A sea without a visible pattern: tiles of waves that each lie another way under one wind, small waves laid anew from patch to patch, softer mirrored clouds; shores of King's Landing that go down slowly into the bay; dragons that climb from the water onto quays | done |
 | 25 | Gulltown: houses of pale stone on three terraces of white cliff, streets that climb through arches of living rock, a white castle whose tower burns with a beacon, a bay between two chalk arms with a light, a tower of gulls and an island of sisters, a red temple, a great house with gardens, a quarry, windmills and farms | done |
 | 26 | The Stepstones: a pale beach full of burnt ships, stakes and crabs under red and green cliffs, the pirates' lair between two hills, dens and a cave for swimmers, black columns that go out to sea like stairs, a gallows on its islet, an arch to fly through, the sea-lord's camp with its fleet; waves of the sea spread without a seam, their glitter without a raster | done |
+| 27 | Fire and ruin: houses that catch fire, light each other downwind and burn down, great halls that lose their roof, stone that turns black, paving and snowy roofs that show where a fire was; nothing hangs in the air once its walls are gone; ruins, wrecks, trees and burnt land stay as they are when one comes back, and burnt land is seen from afar | done |
 
 ## Places still to be built
 
-None: every place of the map stands. What comes next is depth, not breadth: things that break and burn for good, more
-ways to walk, and details of the places built first.
+None: every place of the map stands. What comes next is depth, not breadth: more ways to walk, and details of the places
+built first.
 
 `regions/test-island` is a temporary template and is not part of the world any more; `test-world.mjs` uses it as a second region.

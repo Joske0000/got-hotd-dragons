@@ -62,7 +62,8 @@ export async function createWorld(THREE, { scene, config, loadJson, loadModule, 
     for (const region of regions) {
       for (const module of region.modules_) {
         const found = module.interior?.(x - region.origin[0], z - region.origin[1]);
-        if (found && y < found.ceiling && y > found.floor - 30) return found;
+        // Where a gatehouse has come down there is no way through it any more, only a heap.
+        if (found && y < found.ceiling && y > found.floor - 30 && !region.open?.(x, z)) return found;
       }
     }
     return null;

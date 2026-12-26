@@ -303,11 +303,20 @@ export function createTrees(THREE, kit, trees, { terrain, quality = 'medium', st
   const tint = new THREE.Color();
   const cells = new Map(); // squares of SQUARE metres: [block, tree, block, tree, ...]
   const keyOf = (x, z) => Math.floor(x / SQUARE) * 65536 + Math.floor(z / SQUARE);
+  const { scars } = plantlifeOf(THREE);
+  const nameOf = (x, z) => `${kit.group.name}|${x.toFixed(1)},${z.toFixed(1)}`;
+  /** What the world remembers of a tree: { char, matrix if it lies }. */
+  function scarOf(block, i) {
+    if (!block.homes.has(i)) block.homes.set(i, nameOf(block.matrices[i * 16 + 12], block.matrices[i * 16 + 14]));
+    const name = block.homes.get(i);
+    if (!scars.has(name)) scars.set(name, { char: 0, matrix: null });
+    return scars.get(name);
+  }
   // Matrices and colours are worked out once per block of trees; moving about only copies them.
   function createBlock(list) {
     const flat = list instanceof Float32Array;
     const count = flat ? list.length / STRIDE : list.length;
-    const block = { count, matrices: new Float32Array(count * 16), colors: new Float32Array(count * 3), forms: new Uint8Array(count), keys: new Set(), away: new Uint8Array(count), cards: [] };
+    const block = { count, matrices: new Float32Array(count * 16), colors: new Float32Array(count * 3), forms: new Uint8Array(count), keys: new Set(), away: new Uint8Array(count), cards: [], homes: new Map() };
     for (let i = 0; i < count; i++) {
       const tree = flat ? null : list[i];
       const [x, y, z, kind, size, ry, shade, snow] = flat ? list.subarray(i * STRIDE, i * STRIDE + STRIDE) : [tree.x, tree.y, tree.z, tree.kind, tree.size, tree.ry, tree.tint, tree.snow ?? 0];
@@ -319,6 +328,15 @@ export function createTrees(THREE, kit, trees, { terrain, quality = 'medium', st
       tint.copy(tree?.color ? tint.set(tree.color) : tones[kind][Math.floor(dice * tones[kind].length)]).multiplyScalar(shade * 1.25);
       block.colors.set([withSnow(Math.min(1.9, tint.r), snow), tint.g, tint.b], i * 3);
       block.forms[i] = kind * VARIANTS + (Math.floor(dice * 97) % VARIANTS);
+      const scar = scars.size ? scars.get(nameOf(x, z)) : null;
+      if (scar) {
+        block.homes.set(i, nameOf(x, z));
+        block.colors[i * 3] += 1000 * Math.round(scar.char * 100);
+        if (scar.matrix) {
+          block.matrices.set(scar.matrix, i * 16);
+          block.away[i] = 2;
+        }
+      }
       const key = keyOf(x, z);
       if (!cells.has(key)) cells.set(key, []);
       cells.get(key).push(block, i);
@@ -339,7 +357,7 @@ export function createTrees(THREE, kit, trees, { terrain, quality = 'medium', st
     const mesh = new THREE.InstancedMesh(g, farMaterial, indices.length);
     mesh.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(indices.length * 3), 3);
     indices.forEach((i, n) => {
-      mesh.instanceMatrix.array.set(block.matrices.subarray(i * 16, i * 16 + 16), n * 16);
+      if (!block.away[i]) mesh.instanceMatrix.array.set(block.matrices.subarray(i * 16, i * 16 + 16), n * 16);
       mesh.instanceColor.array.set(block.colors.subarray(i * 3, i * 3 + 3), n * 3);
       kinds[n] = Math.floor(block.forms[i] / VARIANTS);
     });
@@ -478,6 +496,7 @@ export function createTrees(THREE, kit, trees, { terrain, quality = 'medium', st
     },
     /** Puts a tree back as it is now; one that lies on the ground has no picture for far away. */
     put(block, i, matrix, color) {
+      scarOf(block, i).matrix = Array.from(matrix);
       block.matrices.set(matrix, i * 16);
       block.colors.set(color, i * 3);
       block.away[i] = 2;
@@ -490,6 +509,7 @@ export function createTrees(THREE, kit, trees, { terrain, quality = 'medium', st
       touch(block, i, (matrix, _, n) => matrix.set(m, n * 16));
     },
     char(block, i, amount) {
+      scarOf(block, i).char = Math.min(1, amount);
       const c = block.colors;
       const red = (c[i * 3] % 1000) + 1000 * Math.round(Math.min(1, amount) * 100);
       c[i * 3] = red;

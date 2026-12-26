@@ -51,6 +51,7 @@ export function createEffects(THREE, scene) {
 
   const puffs = Array.from({ length: COUNT }, () => ({ age: 1, life: 1, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, size: 1, spin: 0, strength: 0, fall: 0, grow: 2.2 }));
   const DUST = new THREE.Color('#b39a78');
+  const ASH = new THREE.Color('#5f5a55');
   const SPRAY = new THREE.Color('#dfe8ea');
   const CHIPS = new THREE.Color('#8a7350');
   const LEAVES = new THREE.Color('#6d7440');
@@ -79,14 +80,14 @@ export function createEffects(THREE, scene) {
   const powder = new THREE.Color('#e9f1f8');
   const dust = new THREE.Color();
   return {
-    /** A building has come down: `body` as in ruins.js. Dust rolls out along the ground and towers over the heap. */
-    collapse(body, ground, color) {
+    /** A building has come down: `body` as in ruins.js. Dust rolls out along the ground and towers over the heap; ash if it was `burnt`. */
+    collapse(body, ground, color, burnt = false) {
       const size = Math.sqrt(body.hw * body.hd) * 2;
       const n = Math.round(Math.min(120, 22 + size * 2 + body.high));
       for (let i = 0; i < n; i++) {
         const [u, v] = [(random() - 0.5) * 2.1 * body.hw, (random() - 0.5) * 2.1 * body.hd];
         const [x, z] = [body.x + body.ux * u + body.vx * v, body.z + body.uz * u + body.vz * v];
-        dust.copy(DUST).lerp(color, 0.35).multiplyScalar(0.75 + 0.4 * random());
+        dust.copy(burnt ? ASH : DUST).lerp(color, 0.35).multiplyScalar(0.75 + 0.4 * random());
         const low = i % 3 > 0;
         puff(x, ground + (low ? 0.5 : random() * body.high * 0.8), z, { size: 1.6 + size * (low ? 0.24 : 0.34), speed: (low ? 5 : 2) + size * 0.35 * random(), up: low ? 0.12 : 0.8, life: low ? 2.6 : 4.2, strength: 0.42, angle: Math.atan2(z - body.z, x - body.x) + (random() - 0.5), tone: dust });
       }

@@ -34,7 +34,8 @@ The wings beat faster when speeding up or climbing, and slower or not at all whe
 | `rig.js` | loads a dragon model and adds the hooks `gait.js` needs; the files in `dragons/` stay as they are |
 | `surface.js` | height map of a loaded region seen from above, so buildings are solid |
 | `sight.js` | keeps a camera out of walls, above the ground and above the waves; used here and by `kings-landing/viewer.html` |
-| `ruins.js` | houses, walls and towers that give way under a heavy dragon, and hold a light one |
+| `ruins.js` | houses, walls and towers that give way under a heavy dragon, and hold a light one; what loses its support falls, and ruins stay |
+| `blaze.js` | buildings on fire: flames that run up the roof and on to the next house, soot, roofs that fall in, smouldering heaps |
 | `body.js` | where the parts of the body are, for whatever they run into |
 | `traces.js` | prints in snow and foam on water round the dragon, as one picture that shaders read |
 | `snow.js` | deep snow round the dragon, with drifts and thin places; feet and tail press it down |
@@ -157,11 +158,17 @@ These live in `kings-landing/shared/`, so cities and the open land use the same 
 
 - `fire.js`: the jet of the dragon, grass that burns in squares of 3 m and passes the fire on with the wind, trees that
   char. What grows where comes from `../kings-landing/shared/plantlife.js`, where every meadow and forest signs in; the
-  burnt ground is a map in `wind.js` that the shaders of ground, grass and leaves read. Burnt land is forgotten once the
-  dragon is about 770 m away or the page is loaded again.
+  burnt ground is a map in `wind.js` that the shaders of ground, paving, snowy roofs, grass and leaves read. It has two
+  parts: 3 m squares round the dragon, and 12 m squares that show burnt land up to about 2.5 km away.
+- `blaze.js`: `fuel(body)` in `ruins.js` says what burns. A house (1) burns down in about half a minute and lights others
+  downwind, each time with less strength, so a fire in a city ends by itself; a great roofed building (0.5) loses its
+  roof and keeps its walls; bare stone (0) only turns black.
 - `ruins.js`: a building bears `strength(wide, high)` tons; the weight of a dragon is `estimated_weight_tons` in
   `../data/dragons.json`. What falls signs out through `../kings-landing/shared/ruin.js`, so its windows, people and
-  flames go too. A building stands again once its region has been left and loaded anew.
+  flames go too. Large pieces and other buildings that rested on it come down a moment later.
+- The world remembers until the page is loaded again: ruins and soot (`ledger` in `ruins.js`), sunken ships, burnt and
+  felled trees (`scars` in `plantlife.js`) and burnt ground are all there when a region is left and loaded anew. Buildings
+  and trees are known by their order and place, so a module must build the same thing from the same seed every time.
 - Ships burn too: they char, take in water, heel over and sink in about half a minute. Every fleet signs in through
   `../kings-landing/shared/afloat.js` (`signShips`), which also says how a wreck lies at any moment (`wreck`).
 - Heights for `flight.js`: exactly 0 is the open sea, where a dragon lands and swims; below 0 is the bed of a river or of

@@ -9,12 +9,14 @@ export const lamps = { value: 0 };
 //   night          emissive light shows only when the fog is dark, i.e. at night
 //   windows [c, r] emissive map holds c x r window panes; each house lights its own random choice
 //   variants n     the texture is a row of n alternatives, one picked per instance
+//   melt           burn map of wind.js: where fire has been, that snow is gone
+//   scorch         the same map, for paving and lanes: soot where fire has been
 //   snow 0..1      snow lies on everything that faces up; steep roofs keep it in patches
 //   grain 0..1     pits, scratches and roughness seen from close by (0 turns it off)
 //   local          the pattern moves with the object; for things that are not fixed to the ground
 // The geometry attribute `surf` tells how a metric texture wraps: 1 round, 2 conical, 3 gable roof with its
 // ridge along x, 4 no pattern at all, 5 the ends of a hipped roof, none for boxes. The kit's own shapes carry it.
-export function shade(material, { metric = null, weather = 0, moss = null, night = false, windows = null, variants = 0, local = false, snow = 0, grain = night ? 0 : 1 } = {}) {
+export function shade(material, { metric = null, weather = 0, moss = null, night = false, windows = null, variants = 0, local = false, snow = 0, melt = null, scorch = null, grain = night ? 0 : 1 } = {}) {
   const uniforms = {
     surfMetric: { value: metric ?? [1, 1] },
     surfWeather: { value: weather },
@@ -23,9 +25,10 @@ export function shade(material, { metric = null, weather = 0, moss = null, night
     surfPanes: { value: windows ?? [1, 1] },
     surfGrain: { value: grain },
     surfSnow: { value: snow },
+    ...(((snow && melt) || scorch) && { surfMelt: melt ?? scorch }),
     surfLamps: lamps,
   };
-  const flags = [metric && 'SURF_METRIC', moss !== null && 'SURF_MOSS', night && 'SURF_NIGHT', windows && 'SURF_WINDOWS', variants && 'SURF_VARIANTS', local && 'SURF_LOCAL', snow && 'SURF_SNOW', grain && 'SURF_GRAIN'].filter(Boolean);
+  const flags = [metric && 'SURF_METRIC', moss !== null && 'SURF_MOSS', night && 'SURF_NIGHT', windows && 'SURF_WINDOWS', variants && 'SURF_VARIANTS', local && 'SURF_LOCAL', snow && 'SURF_SNOW', snow && melt && 'SURF_MELT', scorch && 'SURF_SCORCH', grain && 'SURF_GRAIN'].filter(Boolean);
   const defines = flags.map((f) => `#define ${f}\n`).join('');
 
   material.onBeforeCompile = (shader) => {
@@ -43,6 +46,9 @@ export function shade(material, { metric = null, weather = 0, moss = null, night
         varying vec3 vGrain;
         #ifdef SURF_SNOW
           varying vec3 vFacing;
+        #endif
+        #if defined(SURF_MELT) || defined(SURF_SCORCH)
+          varying vec2 vThere;
         #endif`
       )
       .replace(
@@ -59,6 +65,9 @@ export function shade(material, { metric = null, weather = 0, moss = null, night
           vGrain = position * size + fract(im[3].xyz * 0.137) * 7.0;
           #ifdef SURF_SNOW
             vFacing = mat3(im) * (normal / (size * size));
+          #endif
+          #if defined(SURF_MELT) || defined(SURF_SCORCH)
+            vThere = modelMatrix[3].xz;
           #endif
           vHouse = fract(sin(dot(im[3].xz, vec2(12.9898, 78.233))) * 43758.5453);
           #ifdef SURF_METRIC
@@ -115,6 +124,10 @@ export function shade(material, { metric = null, weather = 0, moss = null, night
           uniform float surfSnow;
           varying vec3 vFacing;
         #endif
+        #if defined(SURF_MELT) || defined(SURF_SCORCH)
+          uniform sampler2D surfMelt;
+          varying vec2 vThere;
+        #endif
         float grainHash(vec3 p) { p = fract(p * vec3(0.1031, 0.103, 0.0973)); p += dot(p, p.yxz + 33.33); return fract((p.x + p.y) * p.z); }
         float grainNoise(vec3 p) {
           vec3 i = floor(p), f = fract(p);
@@ -163,8 +176,24 @@ export function shade(material, { metric = null, weather = 0, moss = null, night
           float lies = smoothstep(0.06, 0.2, up * surfSnow - 0.02 - (1.0 - up) * 0.35 - (1.0 - drift) * 0.62 + 0.12);
           // Wind presses some of it against walls.
           lies = max(lies, 0.55 * surfSnow * smoothstep(0.66, 0.86, drift) * step(-0.2, up));
+          #ifdef SURF_MELT
+            vec2 there = vPlace.xz + vThere;
+            float heat = textureLod(surfMelt, there / 1536.0, 0.0).b * smoothstep(740.0, 660.0, distance(there, cameraPosition.xz));
+            lies *= 1.0 - smoothstep(0.15, 0.5, heat + (drift - 0.5) * 0.3);
+          #endif
           diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.80, 0.85, 0.93) * (0.9 + 0.16 * drift), lies);
           grainHeight = mix(grainHeight, drift * 0.8, lies);
+        }
+        #endif
+        #ifdef SURF_SCORCH
+        {
+          vec2 there = vPlace.xz + vThere;
+          float range = distance(there, cameraPosition.xz);
+          if (range < 760.0) {
+            float ash = grainNoise(vPlace * 0.8) * 0.6 + grainNoise(vPlace * 2.9) * 0.4;
+            float black = smoothstep(0.15, 0.7, textureLod(surfMelt, there / 1536.0, 0.0).r + (ash - 0.5) * 0.4) * smoothstep(750.0, 680.0, range);
+            diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(0.018, 0.016, 0.014), vec3(0.1, 0.095, 0.09), smoothstep(0.55, 0.85, ash)), black * 0.9);
+          }
         }
         #endif`
       )

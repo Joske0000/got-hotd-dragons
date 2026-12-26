@@ -403,7 +403,7 @@ export function createModule(THREE, { layout, terrain, quality = 'medium', seed 
       ctx.fillRect(r() * w, r() * h, r.range(1, 5), r.range(1, 4));
     }
   });
-  const paving = kit.shade(kit.material({ color: '#e0cba6', roughness: 0.86, map: cobbles, normalMap: kit.normalMap(cobbles, 2.6) }), { weather: 0.7 });
+  const paving = kit.shade(kit.material({ color: '#e0cba6', roughness: 0.86, map: cobbles, normalMap: kit.normalMap(cobbles, 2.6) }), { weather: 0.7, scorch: true });
   const ribbon = { p: [], u: [] };
   const quad = (a, b, c, d) => {
     ribbon.p.push(...a, ...b, ...c, ...a, ...c, ...d);
@@ -444,7 +444,7 @@ export function createModule(THREE, { layout, terrain, quality = 'medium', seed 
       ctx.fill();
     }
   });
-  const earth = kit.material({ color: '#a08a68', map: gravel, normalMap: kit.normalMap(gravel, 1.6), vertexColors: true, transparent: true, depthWrite: false });
+  const earth = kit.shade(kit.material({ color: '#a08a68', map: gravel, normalMap: kit.normalMap(gravel, 1.6), vertexColors: true, transparent: true, depthWrite: false }), { grain: 0, scorch: true });
   const lane = { p: [], u: [], c: [] };
   for (const { x, z, ry, length, width } of lanes) {
     const place = turned(x, z, ry);

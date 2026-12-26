@@ -441,7 +441,10 @@ function groundMaterial(THREE, kit, { eye, holes, mouths, stone, shingle, wall, 
         // Snow lies on everything that is not a cliff.
         float snow = smoothstep(0.32, 0.6, vGrow.r + (d2.b - 0.5) * 0.35 + (d3.b - 0.5) * 0.3) * (1.0 - smoothstep(0.17, 0.33, steep + (d2.b - 0.5) * 0.12)) * (1.0 - 0.35 * vGrow.g);
         // Fire takes the snow away and leaves wet black earth, puddles and a dirty rim of slush.
-        float landMelt = snow > 0.01 && landRange < 760.0 ? meltAt(p) : 0.0;
+        float landFar = smoothstep(640.0, 730.0, landRange) * smoothstep(2700.0, 2300.0, landRange);
+        landFar = landFar > 0.0 ? landFar * burnFar(p + (d2.rg - 0.5) * 16.0) : 0.0;
+        float landCold = snow;
+        float landMelt = snow > 0.01 ? (landRange < 760.0 ? meltAt(p) : 0.0) + landFar : 0.0;
         if (landMelt > 0.0) {
           float thaw = landMelt + (d1.b - 0.5) * 0.34 + (d0.b - 0.5) * 0.16;
           float open = smoothstep(0.2, 0.42, thaw) * snow;
@@ -487,6 +490,7 @@ function groundMaterial(THREE, kit, { eye, holes, mouths, stone, shingle, wall, 
         }
         // Where a fire has been: ash and charcoal, and a glow that dies away.
         vec2 landBurn = landRange < 760.0 ? burnAt(p + (d1.rg - 0.5) * 3.5) * smoothstep(750.0, 680.0, landRange) : vec2(0.0);
+        landBurn.x += landFar * (1.0 - landCold);
         landBurn.x = smoothstep(0.15, 0.7, landBurn.x + (d1.b - 0.5) * 0.35);
         diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(0.014, 0.012, 0.011), vec3(0.085, 0.08, 0.075), smoothstep(0.55, 0.85, d0.b * 0.5 + d1.b * 0.5)), landBurn.x * 0.94);
         vec3 landGlow = vec3(2.6, 0.48, 0.05) * landBurn.y * smoothstep(0.45, 0.75, d0.b * 0.6 + d1.b * 0.4 + 0.16 * sin(windTime * 3.0 + d1.r * 40.0));

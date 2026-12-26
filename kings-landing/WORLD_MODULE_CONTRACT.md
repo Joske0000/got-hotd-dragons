@@ -42,6 +42,8 @@ export function createModule(THREE, options = {}) { ... }
 - The world makes every module solid as seen from above. A building that can be entered returns `interior(x, z)`:
   `{ floor, ceiling }` in world heights where there is a room or a passage at that point, otherwise `null`. Where water
   stands inside, `floor` is its surface and `bed` the ground below it.
+- Single pieces added with `kit.add` can burn, break and fall (see `ruins.js` in the [world README](../world/README.md)). A module must
+  build the same pieces in the same order from the same `seed`, or the world cannot find its ruins again.
 - Plants, cloth and other things a dragon can push through set `mesh.userData.soft = true`, so nothing lands on them.
 
 ### Shared tools

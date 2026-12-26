@@ -4,6 +4,10 @@ import assert from 'node:assert/strict';
 import * as THREE from '../.smoketest/node_modules/three/build/three.module.js';
 import { createWorld } from './world.js';
 import { createRuins, strength } from './ruins.js';
+import { createBlaze } from './blaze.js';
+import { createKit } from '../kings-landing/shared/kit.js';
+import { createTrees } from '../kings-landing/shared/trees.js';
+import { createBurnMap, plantlifeOf } from '../kings-landing/shared/plantlife.js';
 import { createFlight } from './flight.js';
 import { createLand } from './land.js';
 import { caveSpace } from './builder/caves.js';
@@ -957,6 +961,123 @@ assert.ok(keeper.state.landed && Math.hypot(keeper.state.x - vault[0], keeper.st
   };
   assert.ok(past(25) < 0.01, 'the way beside a square tower is free');
   assert.ok(past(14) > 1, 'its walls are solid');
+}
+
+// Fire and ruin: a house burns down, a tower of bare stone only turns black, a roof comes down with the walls that held
+// it, and all of it is still so when the region has been unloaded and is loaded again.
+{
+  const box = new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0);
+  const place = (x, y, z, w, h, d) => new THREE.Matrix4().makeScale(w, h, d).setPosition(x, y, z);
+  const [HOUSE, ROOF, TOWER, WEST, EAST, SLAB] = [0, 1, 2, 3, 4, 5];
+  const pieces = [place(0, 0, 0, 8, 5, 6), place(0, 5, 0, 9, 2, 7), place(60, 0, 0, 9, 30, 9), place(-72, 0, 0, 3, 10, 8), place(-48, 0, 0, 3, 10, 8), place(-60, 10, 0, 28, 1.5, 8)];
+  const load = () => {
+    const mesh = new THREE.InstancedMesh(box, new THREE.MeshStandardMaterial(), pieces.length);
+    pieces.forEach((p, i) => mesh.setMatrixAt(i, p));
+    mesh.userData.parts = true;
+    const root = new THREE.Group().add(mesh);
+    return { id: 'hamlet', origin: [0, 0], half_size: [200, 200], root, terrain: { getHeight: () => 0 }, surface: Object.assign(() => 0, { lower() {} }), modules_: [{}] };
+  };
+  const world = { regions: [load()], ground: () => 0, floor: () => 0, ceiling: () => Infinity };
+  const ruins = createRuins(THREE, new THREE.Scene(), { world, effects: {} });
+  const top = (i) => {
+    const e = world.regions[0].root.children[0].instanceMatrix.array;
+    return e[i * 16 + 13] + Math.hypot(e[i * 16 + 4], e[i * 16 + 5], e[i * 16 + 6]);
+  };
+  const at = (x, z) => {
+    let found = null;
+    ruins.near(x, z, 1, (b) => (found = b));
+    return found;
+  };
+  const settle = () => {
+    for (let i = 0; i < 400; i++) ruins.update(0.05, null, {});
+    assert.equal(ruins.falling, 0, 'everything comes to rest');
+  };
+  assert.deepEqual([ruins.fuel(at(0, 0)), ruins.fuel(at(60, 0))], [1, 0], 'a house burns, a tower of stone does not');
+
+  let seed = 5;
+  const random = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  const burn = createBurnMap(THREE);
+  burn.follow(0, 0);
+  const none = () => {};
+  const blaze = createBlaze({ buildings: () => ruins, burn, ignite: none, spark: none, puffSmoke: none, warm: none, random, wind: [1, 0] });
+  for (let i = 0; i < 120; i++) {
+    blaze.touch(0, 4, 0, 5, 0.5);
+    blaze.touch(60, 12, 0, 5, 0.5);
+  }
+  assert.equal(blaze.burning, 1, 'only the house has caught fire');
+  blaze.step(0.1);
+  assert.ok(top(HOUSE) === 5, 'it does not come down at once');
+  for (let i = 0; i < 900 && blaze.burning; i++) {
+    blaze.step(0.1);
+    ruins.update(0.1, null, {});
+  }
+  settle();
+  assert.equal(at(0, 0), null, 'the house has burnt down');
+  assert.ok(top(HOUSE) < 2 && top(ROOF) < 3.5, `its roof lies on the ground (${top(ROOF).toFixed(1)} m)`);
+  assert.ok(burn.burnt(0, 0) > 0.5, 'and the ground is black');
+  assert.ok(top(TOWER) === 30 && at(60, 0).char > 0.2, 'the tower stands and is black');
+
+  ruins.burnDown(at(-72, 0));
+  ruins.burnDown(at(-48, 0));
+  settle();
+  assert.ok(top(SLAB) < 3.5, `nothing stays in the air without walls (${top(SLAB).toFixed(1)} m)`);
+
+  const sooty = at(60, 0).char;
+  world.regions[0].surface = null;
+  world.regions[0] = load();
+  ruins.welcome(world.regions[0]);
+  settle();
+  assert.equal(at(0, 0), null, 'the house is still gone when one comes back');
+  assert.ok(top(HOUSE) < 2 && top(ROOF) < 3.5 && top(WEST) < 2 && top(EAST) < 2 && top(SLAB) < 3.5, 'the ruins lie where they lay');
+  assert.ok(top(TOWER) === 30 && at(60, 0).char === sooty, 'the soot is still on the tower');
+  assert.ok(ruins.open(world.regions[0], -72, 0) && !ruins.open(world.regions[0], 60, 0), 'open sky where a building came down');
+}
+
+// Burnt land is remembered, near and from afar.
+{
+  const burn = createBurnMap(THREE);
+  const { data } = burn.map.image;
+  burn.follow(0, 0);
+  for (let i = 8; i < 16; i++) for (let j = 8; j < 16; j++) burn.set(i, j, 0.8, 1);
+  burn.melt(-90, -90, 12, 1);
+  const melted = burn.melted(-90, -90);
+  const far = () => data[(3 * 512 + 3) * 4 + 3] / 255; // the coarse square round cell 12, 12
+  assert.ok(far() > 0.7, 'seen from afar');
+  for (let x = 0; x <= 900; x += 45) burn.follow(x, 0);
+  assert.ok(!burn.inside(12, 12) && far() > 0.7, 'still seen from 900 m away');
+  for (let x = 900; x <= 60000; x += 700) burn.follow(x, 0);
+  assert.ok(data.every((v) => v === 0), 'nothing of it 60 km away');
+  burn.follow(0, 0);
+  assert.ok(Math.abs(burn.burnt(12, 12) - 0.8) < 0.01 && burn.burnt(20, 20) === 0 && far() > 0.7, 'black again after coming back');
+  assert.ok(melted > 0.9 && burn.melted(-90, -90) === melted, 'and the snow is still gone');
+}
+
+// Trees that were burnt or felled are so when their wood is planted again.
+{
+  const wood = (name) => {
+    const kit = createKit(THREE, name);
+    const forest = createTrees(THREE, kit, [], { terrain: { getHeight: () => 0 }, streaming: true });
+    forest.add([0, 1, 2].map((i) => ({ x: 7000 + i * 20, y: 0, z: 4000, kind: 0, size: 1, ry: 0, tint: 1 })));
+    const life = [...plantlifeOf(THREE).forests].at(-1);
+    const list = [];
+    life.find(7020, 4000, 60, (block, i) => list.push({ block, i, about: life.about(block, i) }));
+    return { kit, life, trees: list.sort((a, b) => a.about.x - b.about.x) };
+  };
+  const first = wood('test-wood');
+  assert.equal(first.trees.length, 3);
+  const [burnt, felled] = first.trees;
+  first.life.char(burnt.block, burnt.i, 0.9);
+  const lying = new THREE.Matrix4().makeRotationX(1.5).setPosition(7020, 0.3, 4000);
+  first.life.put(felled.block, felled.i, lying.elements, [1, 1, 1]);
+  first.kit.finish().dispose();
+  const again = wood('test-wood');
+  assert.ok(again.trees[0].about.char > 0.85, 'a burnt tree is still black');
+  assert.ok(Math.abs(again.trees[1].block.matrices[again.trees[1].i * 16 + 5] - lying.elements[5]) < 1e-5, 'a felled tree still lies');
+  assert.ok(again.trees[2].about.char === 0 && again.trees[2].block.matrices[again.trees[2].i * 16 + 5] > 0.5, 'the others stand and are green');
+  const other = wood('another-wood');
+  assert.ok(other.trees.every(({ about }) => about.char === 0), 'another wood knows nothing of it');
+  again.kit.finish().dispose();
+  other.kit.finish().dispose();
 }
 
 console.log('world and flight: ok');

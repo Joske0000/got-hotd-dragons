@@ -137,7 +137,7 @@ export function createModule(THREE, { layout, terrain, quality = 'medium', seed 
   }
 
   // ---------- Squares ----------
-  const paving = kit.masonry({ color: '#bba582' }, { course: 1.1, weather: 0.6 });
+  const paving = kit.masonry({ color: '#bba582' }, { course: 1.1, weather: 0.6, scorch: true });
   const positions = [];
   const uvs = [];
   for (const square of layout.squares) {

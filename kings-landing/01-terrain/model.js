@@ -2,6 +2,7 @@ import { createKit, createRandom, insidePolygon } from '../shared/kit.js';
 import { createCliff } from './cliff.js';
 import { createVegetation, createWilds } from './vegetation.js';
 import { createSea } from './sea.js';
+import { windOf } from '../shared/wind.js';
 
 export function createModule(THREE, { layout, terrain, quality = 'medium', seed = 129, shared = false } = {}) {
   const kit = createKit(THREE, 'terrain');
@@ -27,13 +28,17 @@ export function createModule(THREE, { layout, terrain, quality = 'medium', seed 
   });
   const ground = kit.material({ vertexColors: true, map: detail, normalMap: kit.normalMap(detail, 1.4), roughness: 1 });
   // Patches of lusher and drier growth at several scales, so the ground never looks like flat colour.
+  // Where a fire has been it is black, and glows for a while; see burnAt() in wind.js.
   ground.onBeforeCompile = (shader) => {
+    shader.uniforms.burnMap = windOf(THREE).burnMap;
     shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', '#include <common>\nvarying vec2 vGround;')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvGround = position.xz;');
+      .replace('#include <common>', '#include <common>\nvarying vec2 vGround;\nvarying vec2 vGroundAt;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvGround = position.xz;\nvGroundAt = (modelMatrix * vec4(position, 1.0)).xz;');
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', `#include <common>
         varying vec2 vGround;
+        varying vec2 vGroundAt;
+        uniform sampler2D burnMap;
         float groundHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
         float groundNoise(vec2 p) {
           vec2 i = floor(p), f = fract(p);
@@ -42,7 +47,14 @@ export function createModule(THREE, { layout, terrain, quality = 'medium', seed 
         }`)
       .replace('#include <color_fragment>', `#include <color_fragment>
         float growth = groundNoise(vGround * 0.035) * 0.5 + groundNoise(vGround * 0.14 + 5.0) * 0.3 + groundNoise(vGround * 0.6) * 0.2;
-        diffuseColor.rgb *= mix(vec3(0.72, 0.8, 0.66), vec3(1.25, 1.18, 1.1), growth);`);
+        diffuseColor.rgb *= mix(vec3(0.72, 0.8, 0.66), vec3(1.25, 1.18, 1.1), growth);
+        float groundRange = distance(vGroundAt, cameraPosition.xz);
+        vec2 groundBurn = groundRange < 760.0 ? textureLod(burnMap, vGroundAt / 1536.0, 0.0).rg * smoothstep(750.0, 680.0, groundRange) : vec2(0.0);
+        if (groundRange > 640.0) groundBurn.x += textureLod(burnMap, vGroundAt / 6144.0, 0.0).a * smoothstep(640.0, 730.0, groundRange) * smoothstep(2700.0, 2300.0, groundRange);
+        float groundAsh = groundNoise(vGround * 0.9) * 0.6 + groundNoise(vGround * 3.1) * 0.4;
+        groundBurn.x = smoothstep(0.15, 0.7, groundBurn.x + (groundAsh - 0.5) * 0.4);
+        diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(0.016, 0.014, 0.012), vec3(0.09, 0.085, 0.08), smoothstep(0.55, 0.85, groundAsh)), groundBurn.x * 0.93);`)
+      .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += vec3(2.6, 0.48, 0.05) * groundBurn.y * smoothstep(0.45, 0.75, groundAsh);');
   };
   const wilds = createWilds(layout, terrain);
   const forestFloor = new THREE.Color('#34431f');
