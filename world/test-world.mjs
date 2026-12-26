@@ -682,6 +682,47 @@ assert.ok(keeper.state.landed && Math.hypot(keeper.state.x - vault[0], keeper.st
   assert.ok(through(-7) < 0, 'and not through the wall beside it');
 }
 
+// The Wall: closed from sea to sea, high everywhere, with one way through, and a dragon flies over it.
+{
+  const layout = await loadJson('./regions/castleblack/layout.json');
+  const entry = (await loadJson('./world.json')).regions.find((r) => r.id === 'castleblack');
+  const { createTerrainMath } = await import('./builder/ground.js');
+  const [ox, oz] = entry.origin;
+  const land = createLand(await loadJson('./map.json'), [{ ...entry, terrain: createTerrainMath(layout) }]);
+  const { wall } = land;
+  for (let x = wall.from; x <= wall.to; x += 50) {
+    const z = wall.centre(x);
+    const ground = Math.max(0, land.getHeight(x, z));
+    assert.ok(wall.crown(x) - ground > 140, `the Wall is only ${(wall.crown(x) - ground).toFixed(0)} m high at ${x}`);
+    assert.ok(Math.abs(wall.crown(x + 50) - wall.crown(x)) < 25, `one can walk along the top at ${x}`);
+    assert.ok(wall.top(x, z) === wall.crown(x) && wall.top(x, z + 60) < ground, `a wall and not a hill at ${x}`);
+  }
+  for (const x of [wall.from, wall.to]) for (const side of [-60, 60]) assert.ok(land.getHeight(x, wall.centre(x) + side) < -1, 'it ends in the sea');
+  assert.equal(wall.centre(ox), oz + layout.wall.z);
+  assert.equal(wall.crown(ox), layout.wall.top);
+  for (let x = -300; x <= 300; x += 20) assert.ok(Math.abs(wall.centre(ox + x) - oz - layout.wall.z) < 0.5 && Math.abs(wall.crown(ox + x) - layout.wall.top) < 0.5, 'straight and level above the castle');
+  for (const side of [-28, -10, 0, 10, 28]) assert.ok(Math.abs(land.getHeight(ox, oz + layout.wall.z + side) - layout.wall.foot) < 0.6, 'the ground of the tunnel is level');
+  assert.equal(wall.gates[0].at, ox);
+  let trees = 0;
+  let cut = 0;
+  for (let k = 0; k < 4; k++) {
+    trees += land.trees(-7200 + k * 240, -88800, 240).length;
+    cut += land.trees(-7200 + k * 240, -87400, 240).length;
+  }
+  assert.ok(trees > cut * 6, `forest beyond (${trees}) and cut down near the Wall (${cut})`);
+
+  for (const [stand, wingspan] of [[5.7, 40], [14, 200]]) {
+    const flight = createFlight({ wingspan, stand, x: -6000, y: 170, z: -86200, yaw: Math.PI, landed: false });
+    const floor = (x, z) => Math.max(0, land.getHeight(x, z), wall.top(x, z));
+    let low = Infinity;
+    for (let i = 0; i < 60 * 16; i++) {
+      flight.update(1 / 60, { turn: 0, climb: 0, throttle: 1, boost: false }, floor, () => Infinity);
+      low = Math.min(low, flight.state.y - stand - floor(flight.state.x, flight.state.z));
+    }
+    assert.ok(flight.state.z < -87100 && low > -1, `a dragon of ${wingspan} m flies over the Wall (z ${flight.state.z.toFixed(0)}, ${low.toFixed(1)} m)`);
+  }
+}
+
 // A square tower stops a dragon at its walls and not at corners it does not have.
 {
   const tower = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.5, 0.5, 1, 4).translate(0, 0.5, 0), new THREE.MeshBasicMaterial(), 1);

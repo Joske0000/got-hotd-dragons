@@ -1,0 +1,91 @@
+{
+  "id": "castleblack",
+  "note": "Our own version of the watch at the foot of the Wall: towers and timber halls without a wall of their own, a yard with galleries, the stair and the winch up the ice, the tunnel below it and the posts on top. Metres, +x east, +z south, heights above the sea. The Wall itself is in map.json and runs along z = -180 here, its walkway 297 high.",
+  "palette": {"stone": "#6e6e6f", "stone_dark": "#49494c", "roof": "#3c3d40", "timber": "#3f342b", "wood": "#574a3d", "banner": "#141518"},
+  "wall": {"z": -180, "top": 297, "foot": 84},
+  "ground": {
+    "tones": {"mud": "#5a5048", "trodden": "#7d7872", "road": "#665c52", "grave": "#5d564f"},
+    "streets": {"main": "road", "lane": "trodden", "path": "road", "yard": "mud"},
+    "forms": [
+      {"outline": [[-330, -330], [-60, -360], [330, -330], [330, -30], [235, 110], [90, 200], [-70, 205], [-230, 130], [-330, -20]], "top": 84, "slope": 130},
+      {"line": [[-620, -180], [620, -180]], "width": 46, "bare": 1, "snow": 1, "wood": 0},
+      {"line": [[-620, -146], [-460, -146], [-160, -148]], "width": 8, "top": 92, "slope": 34, "only": "raise", "lumpy": 3.5},
+      {"line": [[165, -148], [400, -146], [620, -146]], "width": 8, "top": 91, "slope": 34, "only": "raise", "lumpy": 3.5},
+      {"line": [[-620, -214], [-300, -214], [-60, -212]], "width": 8, "top": 93, "slope": 36, "only": "raise", "lumpy": 4},
+      {"line": [[60, -212], [300, -214], [620, -214]], "width": 8, "top": 93, "slope": 36, "only": "raise", "lumpy": 4},
+      {"outline": [[-52, -160], [56, -160], [58, -60], [40, -44], [-40, -44], [-54, -62]], "bare": 1, "snow": 0.3, "tone": "mud", "amount": 0.9, "ragged": 3, "fray": 5},
+      {
+        "outline": [
+          [0, 130],
+          [74, 121],
+          [138, 95],
+          [186, 55],
+          [212, 6],
+          [212, -46],
+          [186, -95],
+          [138, -135],
+          [74, -161],
+          [0, -170],
+          [-74, -161],
+          [-138, -135],
+          [-186, -95],
+          [-212, -46],
+          [-212, 6],
+          [-186, 55],
+          [-138, 95],
+          [-74, 121]
+        ],
+        "bare": 0.7,
+        "snow": 0.5,
+        "tone": "trodden",
+        "amount": 0.6,
+        "ragged": 12,
+        "fray": 34
+      },
+      {
+        "outline": [
+          [6, 95],
+          [47, 89],
+          [83, 73],
+          [110, 47],
+          [124, 16],
+          [124, -16],
+          [110, -48],
+          [83, -73],
+          [47, -89],
+          [6, -95],
+          [-35, -89],
+          [-71, -73],
+          [-98, -47],
+          [-112, -16],
+          [-112, 16],
+          [-98, 48],
+          [-71, 73],
+          [-35, 89]
+        ],
+        "bare": 0.9,
+        "snow": 0.34,
+        "tone": "mud",
+        "amount": 0.6,
+        "ragged": 16,
+        "fray": 26
+      },
+      {"line": [[0, -212], [0, -150]], "width": 15, "bare": 1, "snow": 0.1, "tone": "mud", "amount": 0.85, "fray": 2},
+      {"line": [[4, 0], [14, 90], [6, 220], [-30, 370], [-12, 490], [24, 619]], "width": 8, "bare": 1, "snow": 0.3, "tone": "road", "amount": 0.7, "fray": 3, "ragged": 2},
+      {"at": [0, -206], "radius": 20, "bare": 1, "snow": 0.4, "tone": "mud", "fray": 8, "ragged": 4},
+      {"at": [252, -14], "radius": 34, "bare": 0.6, "snow": 0.8, "tone": "grave", "amount": 0.4, "fray": 8}
+    ]
+  },
+  "streets": [
+    {"line": [[0, -150], [2, -60], [4, 0], [14, 90], [6, 220], [-30, 370], [-12, 490], [24, 619]], "width": 8, "kind": "main", "level": true, "empty": true},
+    {"line": [[0, -206], [-4, -270], [-34, -380], [-60, -500], [-110, -619]], "width": 5, "kind": "path", "level": true, "empty": true},
+    {"line": [[4, 0], [80, -6], [160, -20], [250, -14]], "width": 4.5, "kind": "path", "empty": true},
+    {"line": [[4, 0], [-60, -10], [-130, -40], [-128, -110]], "width": 4.5, "kind": "path", "empty": true}
+  ],
+  "dragon_anchors": [
+    {"id": "kingsroad_approach", "pos": [260, 250, 820], "yaw_deg": 165, "kind": "flight", "max_wingspan_m": 205},
+    {"id": "kingsroad_field", "pos": [-70, 84, 300], "yaw_deg": -10, "kind": "landing", "max_wingspan_m": 205},
+    {"id": "on_the_wall", "pos": [-190, 297, -180], "yaw_deg": 90, "kind": "perch", "max_wingspan_m": 62},
+    {"id": "beyond_the_wall", "pos": [70, 84, -330], "yaw_deg": 190, "kind": "landing", "max_wingspan_m": 205}
+  ]
+}

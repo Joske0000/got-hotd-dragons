@@ -22,12 +22,12 @@ One piece at a time; each is usable as soon as it is added to `world.json`. The 
 | 16 | Pyke: a crescent wall across a headland, keeps on five pillars in the sea joined by a stone bridge, a covered way and swinging bridges of rope, a salt-white tower, a poor port with longships on the shingle, ship sheds, furnaces, dry stone walls | done |
 | 17 | White Harbor: straight streets of whitewashed houses inside white walls, a stair between mermaids with lamps up to the pale castle, a sept under a white dome, the black old den with its heart tree, a harbour behind a sea wall with towers, a fortified rock full of seals | done |
 | 18 | Casterly Rock and Lannisport: a lion of rock 300 m high by the sea with windows, balconies and halls in its cliffs, a cavern as its gate, a sea cave with ships, a summer keep and a beacon on top, gold mines; beside it a walled city of ochre houses with four squares, a palace, a great sept with a ribbed dome, a gilded tower and a wide harbour | done |
+| 19 | Castle Black and the Wall: 213 m of ice over 22 km from sea to sea, with a walkway on top, a tunnel a light dragon can walk through, a shadow at any distance and the old forest cut back beyond it; at its foot towers and timber halls round a muddy yard, a stair of twelve flights and a winch that rides up and down | done |
 
 ## Places still to be built
 
 | Place | Part of the continent | What makes it recognisable |
 |---|---|---|
-| Castle Black and the Wall | the far north | a wall of ice from coast to coast, a small dark castle at its foot, a lift |
 | Riverrun | the Riverlands | a three-sided castle between two rivers and a moat |
 | Gulltown | the Vale | a walled port on a bay under the mountains |
 | Storm's End | the Stormlands | one colossal drum tower behind a smooth curved wall on a cliff |

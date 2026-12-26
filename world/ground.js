@@ -7,6 +7,7 @@ import { WIND, windOf } from '../kings-landing/shared/wind.js';
 import { createSnow } from './snow.js';
 import { createWilds } from './wilds.js';
 import { detailData, FIELDS, SIZE } from './fields.js';
+import { createIce } from './ice.js';
 import { STONE } from './stone.js';
 
 const RES = 48; // cells along the side of a square
@@ -93,11 +94,25 @@ function stoneMap(THREE) {
   return map;
 }
 
-function groundMaterial(THREE, kit, { eye, holes, mouths, stone, shingle }) {
+/** Where the middle of the Wall is (red, z) and how high it is there (green), from west to east. */
+function wallMap(THREE, wall) {
+  const count = 1024;
+  const data = new Float32Array(count * 2);
+  for (let i = 0; i < count; i++) {
+    const x = wall.from + ((i + 0.5) / count) * (wall.to - wall.from);
+    data.set([wall.centre(x), wall.crown(x)], i * 2);
+  }
+  const map = new THREE.DataTexture(data, count, 1, THREE.RGFormat, THREE.FloatType);
+  map.needsUpdate = true;
+  return map;
+}
+
+function groundMaterial(THREE, kit, { eye, holes, mouths, stone, shingle, wall }) {
+  const wallLine = wall ? { landWall: { value: kit.own(wallMap(THREE, wall)) }, landWallEnds: { value: new THREE.Vector2(wall.from, wall.to) } } : {};
   const detail = kit.own(detailMap(THREE));
   const material = kit.material({ vertexColors: true, roughness: 1 });
   material.onBeforeCompile = (shader) => {
-    Object.assign(shader.uniforms, windOf(THREE), { landEye: eye, landHoles: holes, landMouths: mouths, landDetail: { value: detail }, landStone: { value: stone }, landShingle: { value: shingle } });
+    Object.assign(shader.uniforms, windOf(THREE), wallLine, { landEye: eye, landHoles: holes, landMouths: mouths, landDetail: { value: detail }, landStone: { value: stone }, landShingle: { value: shingle } });
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', `#include <common>
         attribute float low;
@@ -134,6 +149,7 @@ function groundMaterial(THREE, kit, { eye, holes, mouths, stone, shingle }) {
           return mix(a, b, smoothstep(0.35, 0.65, which));
         }
         uniform sampler2D landStone;
+        ${wall ? 'uniform sampler2D landWall;\n        uniform vec2 landWallEnds;' : ''}
         uniform sampler2D landShingle;
         vec2 landHash(vec2 p);
         vec4 landRock(vec2 size, float side, float top, vec2 off) {
@@ -451,6 +467,19 @@ function groundMaterial(THREE, kit, { eye, holes, mouths, stone, shingle }) {
         diffuseColor.rgb *= mix(0.55, 1.0, smoothstep(0.1, 1.7, vLand.y + d1.b));`)
       .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += landGlow;')
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, 0.16, landGloss);')
+      // The shadow map ends a few hundred metres from the camera, the shadow of the Wall does not.
+      .replace('#include <lights_fragment_begin>', !wall ? '#include <lights_fragment_begin>' : THREE.ShaderChunk.lights_fragment_begin.replace('getDirectionalLightInfo( directionalLight, directLight );', `$&
+        {
+          vec3 sun = (vec4(directionalLight.direction, 0.0) * viewMatrix).xyz;
+          vec2 at = texture2D(landWall, vec2((vLand.x - landWallEnds.x) / (landWallEnds.y - landWallEnds.x), 0.5)).rg;
+          float far = (at.x - vLand.z) / (abs(sun.z) < 1e-3 ? 1e-3 : sun.z);
+          for (int k = 0; k < 3; k++) {
+            at = texture2D(landWall, vec2((vLand.x + sun.x * far - landWallEnds.x) / (landWallEnds.y - landWallEnds.x), 0.5)).rg;
+            far = (at.x - vLand.z) / (abs(sun.z) < 1e-3 ? 1e-3 : sun.z);
+          }
+          float hit = vLand.x + sun.x * far;
+          if (far > 0.0 && far < 9000.0 && hit > landWallEnds.x && hit < landWallEnds.y) directLight.color *= smoothstep(-3.0, 3.0 + far * 0.012, vLand.y + sun.y * far - at.y);
+        }`))
       .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
         #if NUM_DIR_LIGHTS > 0
           // Single grains and crystals that catch the sun; which ones do depends on where one looks from.
@@ -500,7 +529,8 @@ export function createGround(THREE, { scene, map, land, regions, traces = null, 
       map.needsUpdate = true;
     }
   });
-  const template = groundMaterial(THREE, kit, { eye, holes, mouths, stone: cliff, shingle });
+  const ice = land.wall && createIce(THREE, { scene, wall: land.wall, ground: land.getHeight, stone: cliff });
+  const template = groundMaterial(THREE, kit, { eye, holes, mouths, stone: cliff, shingle, wall: land.wall });
   // One material per size of square: the shader needs to know the size.
   const materials = new Map();
   const guests = regions.filter((r) => r.ground === 'shared');
@@ -793,6 +823,7 @@ export function createGround(THREE, { scene, map, land, regions, traces = null, 
     /** Call every frame. */
     update(dt, { camera, time, bright = 1 }) {
       eye.value.copy(camera.position);
+      ice?.update(camera);
       let n = 0;
       for (const region of regions) {
         if (n === 4 || !region.covers) continue;
@@ -823,6 +854,7 @@ export function createGround(THREE, { scene, map, land, regions, traces = null, 
     async settle(position, limit = 9000) {
       const end = performance.now() + limit;
       eye.value.copy(position);
+      while (ice?.update({ position }, 4)) await new Promise((resolve) => setTimeout(resolve, 0));
       do {
         layGround();
         layForest();
@@ -832,6 +864,7 @@ export function createGround(THREE, { scene, map, land, regions, traces = null, 
     },
     dispose() {
       workers.dispose();
+      ice?.dispose();
       scene.remove(kit.group);
       dispose();
     },

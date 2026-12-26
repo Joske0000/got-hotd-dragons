@@ -171,6 +171,12 @@
     {"name": "Blackwater Bay", "at": [7, 1], "reach": 12},
     {"name": "Gods Eye", "at": [-6, -14.8], "reach": 4.5}
   ],
+  "wall": {
+    "note": "Metres here. A rampart of ice from the bay in the west to the sea in the east; a third number is the height of its walkway.",
+    "height": 213,
+    "line": [[-18600, -85900], [-16500, -85950], [-14000, -85900], [-11000, -86250], [-8000, -86500], [-5200, -87050], [-4300, -86900, 297], [-2300, -86900, 297], [0, -87200], [2600, -86900], [4000, -87020]],
+    "gates": [{"at": -3300, "half": 5.6, "high": 13.5}]
+  },
   "places": [
     {"id": "cinderhold", "name": "Dragonstone", "kind": "volcanic island dragon fortress", "at": [12, -11.9], "radius": 520},
     {"id": "castle-black", "name": "Castle Black", "kind": "watch at the foot of a wall of ice", "at": [-3.3, -86.8], "radius": 500},

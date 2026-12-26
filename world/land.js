@@ -3,6 +3,7 @@
 // Water level is 0; below 0 is sea, lake or river. Regions sit in it like stones in a ring: inside a region its own
 // terrain counts, and round it the two blend into each other. A terrain with a `join` function is different: it is
 // handed the natural height of the land there and only adds to it, so it needs no seam at all.
+import { createWall } from './wall.js';
 import { createRandom } from '../kings-landing/shared/kit.js';
 import { TREE } from '../kings-landing/shared/species.js';
 import { fieldAt } from './fields.js';
@@ -318,7 +319,7 @@ export function createLand(map, seats = []) {
     return { ...place, x, z, level: Math.max(9, shape(x, z, wildness())) };
   });
 
-  function getHeight(x, z) {
+  function bareHeight(x, z) {
     findSeat(x, z);
     const { seat, distance } = seatAt;
     if (distance === 0 || guest()) return seat.terrain.getHeight(x - seat.origin[0], z - seat.origin[1]);
@@ -332,6 +333,13 @@ export function createLand(map, seats = []) {
     }
     if (distance < SEAT) h = mix(seat.terrain.getHeight(x - seat.origin[0], z - seat.origin[1]), h, smooth(0, SEAT, distance));
     return h;
+  }
+  const wall = map.wall ? createWall(map.wall, bareHeight) : null;
+  function getHeight(x, z) {
+    const h = bareHeight(x, z);
+    const drift = wall && h > 0 ? wall.drift(x, z) : 0;
+    // Regions lay their own ground, see `foot` of Castle Black.
+    return drift ? h + drift * smooth(0, 160, (findSeat(x, z), seatAt.distance)) * smooth(0, 3, h) : h;
   }
 
   // ---------- Climate and colour ----------
@@ -390,11 +398,14 @@ export function createLand(map, seats = []) {
     let farm = 0;
     for (const [cx, cz, r] of map.farmland) farm = Math.max(farm, 1 - smooth(0.6, 1.1, Math.hypot(x - cx * KM, z - cz * KM) / (r * KM)));
     farm = Math.max(farm, 1 - smooth(0, SEAT * 2, distance)) * smooth(8, 11, h + 5 * smooth(400, 900, inland)) * smooth(170, 70, h) * (1 - dry) * (1 - wet);
-    out.wood = smooth(0.4, 0.62, forest * 0.8 + patch * 0.95 + noise(x / 3300 + 70, z / 3300) * 0.3 + smooth(0, 700, mountain) * 0.25) * smooth(5, 14, h) * smooth(900, 560, h + (0.5 - warm) * 900) * smooth(0.12, 0.2, warm) * (1 - dry) * smooth(200, 1500, distance);
+    // Beyond the Wall stands an old forest that the cold does not kill.
+    const haunted = wall && x > -12500 && x < wall.to ? smooth(200, 900, wall.centre(Math.max(wall.from, x)) - z) * smooth(-97000, -92000, z) : 0;
+    out.wood = smooth(0.4, 0.62, forest * 0.8 + haunted * 0.5 + patch * 0.95 + noise(x / 3300 + 70, z / 3300) * 0.3 + smooth(0, 700, mountain) * 0.25) * smooth(5, 14, h) * smooth(900, 560, h + (0.5 - warm) * 900) * Math.max(smooth(0.12, 0.2, warm), haunted) * (1 - dry) * (seatAt.seat?.terrain.join ? 1 : smooth(200, 1500, distance));
     for (const site of sites) {
       const d = Math.hypot(x - site.x, z - site.z);
       if (d < site.radius * 1.5) out.wood *= smooth(site.radius * 0.95, site.radius * 1.4, d);
     }
+    if (wall) out.wood *= 1 - wall.cleared(x, z);
     out.farm = farm * (1 - out.wood);
     blend(out, TONES.floor, out.wood * 0.85);
     blend(out, TONES.firs, out.wood * 0.85 * smooth(0.47, 0.37, warm));
@@ -455,6 +466,7 @@ export function createLand(map, seats = []) {
         const copse = smooth(0.3, 0.52, noise(x / 210 + 50, z / 210)) * 0.32;
         const most = Math.max(0.95, copse);
         if (dice > most) continue;
+        if (wall && treeDice(i, j, 11) < wall.cleared(x, z)) continue;
         const h = getHeight(x, z);
         if (h < 2.6 || h > 1100) continue;
         describe(x, z, h, spot);
@@ -619,5 +631,5 @@ export function createLand(map, seats = []) {
       standing = true;
     }
   }
-  return { getHeight, withoutStacks, describe, loose, trodden, ashen, rocky: (x, z) => (findSeat(x, z), seatAt.distance === 0 && !guest() ? 0 : rocky(x, z) * wildness()), warmth, trees, growth, toRiver, sites, half: HALF, isWater: (x, z) => getHeight(x, z) < 0 };
+  return { getHeight, wall, withoutStacks, describe, loose, trodden, ashen, rocky: (x, z) => (findSeat(x, z), seatAt.distance === 0 && !guest() ? 0 : rocky(x, z) * wildness()), warmth, trees, growth, toRiver, sites, half: HALF, isWater: (x, z) => getHeight(x, z) < 0 };
 }

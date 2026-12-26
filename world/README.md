@@ -60,6 +60,8 @@ The wings beat faster when speeding up or climbing, and slower or not at all whe
 | `regions/whiteharbor/` | the white city of the north: `castle.js` castle and mermaid stair, `city.js` walls, gates, sept, fountain yard, mint, mills and farms, `harbour.js` quay, sea wall and ships, `den.js` old black den and seal rock, `parts.js` sea folk, emblem, trident, seal |
 | `regions/casterlyrock/` | the castle in a rock like a lying lion: `terrain.js` the rock, `caves.js` the Lion's Mouth and the harbour cave, `castle.js` yard, windows and balconies in the cliffs, golden gallery, garden, summer keep and ring fort, `works.js` gold mines and farms |
 | `regions/lannisport/` | the city under the Rock: `city.js` walls and lion gates, squares, palace, great sept, goldsmiths' tower, family towers, tourney field and farms, `harbour.js` quay, moles with the great light, ships, `parts.js` lions in stone and gold, the lion of the shield, colours (shared with the Rock) |
+| `regions/castleblack/` | the castle at the foot of the Wall: `castle.js` yard, towers (one leans, one crumbles), timber halls, covered ways, graves and the white trees beyond, `ascent.js` tunnel, stair, winch with a moving cage, cells, huts and engines on top, `parts.js` timber houses, galleries, trebuchet |
+| `wall.js`, `ice.js` | the Wall from sea to sea: `wall.js` its line, height, gates, cleared forest and snow drifts from `wall` in `map.json` (pure maths), `ice.js` draws it in pieces that get finer near the camera |
 | `builder/` | parts for new towns, see below |
 | `REFERENCE.md` | short research notes, to help choose what to build next |
 | `PLAN.md` | build order |

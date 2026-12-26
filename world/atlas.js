@@ -109,7 +109,20 @@ export function createAtlas({ map, land, regions, workers, onTravel, onOpen }) {
     const { pixels } = await workers.ask('picture', { count }, 1);
     const canvas = root.querySelector('canvas');
     canvas.width = canvas.height = count;
-    canvas.getContext('2d').putImageData(new ImageData(pixels, count, count), 0, 0);
+    const picture = canvas.getContext('2d');
+    picture.putImageData(new ImageData(pixels, count, count), 0, 0);
+    if (land.wall) {
+      // Drawn wider than it is, or nobody would see it.
+      const { from, to, centre } = land.wall;
+      const spot = (v) => ((v / land.half + 1) * count) / 2;
+      for (const [colour, wide, lower] of [['rgba(38, 66, 92, 0.75)', 3.4, 1.3], ['#eaf6ff', 2.4, 0]]) {
+        picture.beginPath();
+        for (let x = from; x <= to; x += 200) picture.lineTo(spot(x), spot(centre(x)) + lower);
+        picture.strokeStyle = colour;
+        picture.lineWidth = wide;
+        picture.stroke();
+      }
+    }
     const small = mini.querySelector('canvas');
     const perMetre = count / 2 / land.half;
     small.height = Math.round(2 * TALL * perMetre);

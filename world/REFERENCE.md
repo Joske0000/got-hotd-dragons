@@ -214,3 +214,24 @@ mouth, the farms and mills. The castle stands on the hill that the ground there 
 Our own answer: the lie of the lion with its head to the south over the cavern, the arcades and balconies in the cliffs,
 the harbour cave on the sea side, the gallery on an eastern ledge, the garden on the back, the grid, squares and hills of
 the city. The hall of heroes and the stone garden are not built; the gate at the top of the stair stays shut.
+
+## Studied for Castle Black and the Wall
+
+- The Wall is given as some 700 feet (213 m) high, in places more, and 300 miles long, of solid ice, with nineteen
+  castles along it, most of them empty ([Discover](https://discovermagazine.com/the-sciences/the-wall-of-westeros-would-be-its-own-worst-enemy),
+  [The Wall](https://awoiaf.westeros.org/index.php/The_Wall)).
+- Castle Black has no walls to the south, east and west. It is a loose group of stone towers and timber keeps joined by
+  passages below ground, the only way about in deep winter ([Castle Black](https://awoiaf.westeros.org/index.php/Castle_Black)).
+- Its towers: the King's Tower for guests, about 30 m high with battlements; the Lord Commander's; the Tower of Guards by
+  the foot of the stair; the Lance, tallest, slender and crumbling; Hardin's, leaning, with a broken battlement; a common
+  hall, a hall of shields, barracks, a rookery over the maester's keep, armoury, a bath house in the east and the graves
+  beside the road east ([Book Analysis](https://bookanalysis.com/game-of-thrones/castle-black/),
+  [WesterosCraft](https://westeroscraft.com/projects/castle-black)).
+- A wooden stair and an iron cage on a winch go up; a tunnel closed by three gates goes through; cells are cut into the ice.
+- For the series the yard, the hall, the rookery and a lift that worked stood in a quarry at Magheramorne in Northern
+  Ireland, whose rock face was the foot of the Wall; the rest was added by computer
+  ([Magheramorne](https://en.wikipedia.org/wiki/Magheramorne), [Quarry Magazine](https://www.quarrymagazine.com/2015/11/09/quarry-gains-international-fame-through-tv-show/)).
+
+Our own answer: the line of the Wall over our own continent (22 km, as everything here is smaller), the ice with its
+bands, tongues and ledges, the plan of the castle, the covered ways on trestles instead of passages below ground. The
+other castles on the Wall and the village to the south are not built.

@@ -185,6 +185,19 @@
       "half_size": [1250, 1050],
       "load_distance": 5500,
       "modules": ["city.js", "harbour.js", "../../builder/town.js"]
+    },
+    {
+      "id": "castleblack",
+      "name": "Castle Black",
+      "place": "castle-black",
+      "ground": "shared",
+      "base": "regions/castleblack/",
+      "layout": "layout.json",
+      "terrain": "../../builder/ground.js",
+      "origin": [-3300, -86720],
+      "half_size": [620, 620],
+      "load_distance": 5500,
+      "modules": ["ascent.js", "castle.js"]
     }
   ]
 }

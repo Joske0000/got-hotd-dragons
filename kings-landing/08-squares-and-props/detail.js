@@ -62,13 +62,14 @@ export function createDetail(THREE, kit, { people, stalls, carts, setFar, livery
   function look(person) {
     if (person.look) return person.look;
     const r = createRandom(seed * 17 + person.id);
-    const woman = !person.guard && r() < 0.42;
+    // `livery.order`: brothers who all wear the same cloak.
+    const woman = !person.guard && r() < 0.42 && !livery.order;
     return (person.look = {
       woman,
       hair: r.pick(hair),
       hose: r.pick(hose),
       linen: r.pick(linen),
-      hat: !woman && !person.guard && r() < 0.22,
+      hat: !woman && !person.guard && r() < 0.22 && !livery.order,
       sack: !woman && !person.guard && r() < 0.14,
       phase: r() * 6.28,
     });
@@ -123,6 +124,11 @@ export function createDetail(THREE, kit, { people, stalls, carts, setFar, livery
     }
     if (l.woman) part('head', l.linen, 0, 1.645 + bob, -0.035, 0.132, 0.125, 0.14);
     else part('lump', l.hair, 0, 1.665 + bob, -0.028, 0.13, 0.105, 0.135);
+    if (livery.order) {
+      part('box', livery.cape, 0, 0.8 + bob, -0.2, 0.66, 1.2, 0.05, 0.08);
+      part('box', livery.order, 0, 1.44 + bob, -0.04, 0.6, 0.14, 0.38);
+      if (l.phase < 3) part('head', livery.cape, 0, 1.645 + bob, -0.04, 0.142, 0.15, 0.145);
+    }
     if (l.hat) part('cone', '#c2a15a', 0, 1.69 + bob, 0, 0.27, 0.12, 0.27);
     if (l.sack) part('head', '#a89468', 0, 1.36 + bob, -0.27, 0.22, 0.29, 0.17, 0.3);
   }

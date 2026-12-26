@@ -52,6 +52,9 @@ export async function createWorld(THREE, { scene, config, loadJson, loadModule, 
     onLoad?.(region);
   }
 
+  // The Wall belongs to the land and to no region.
+  const rampart = (x, z) => land?.wall?.top(x, z) ?? -Infinity;
+
   // Room or passage around a point, for modules that describe their inside; see WORLD_MODULE_CONTRACT.md.
   function room(x, z, y) {
     if (y === undefined) return null;
@@ -75,7 +78,7 @@ export async function createWorld(THREE, { scene, config, loadJson, loadModule, 
     floor(x, z, y) {
       const inside = room(x, z, y);
       if (inside) return inside.floor;
-      let height = 0;
+      let height = Math.max(0, rampart(x, z));
       let covered = false;
       for (const region of regions) {
         if (distanceToRegion(region, x, z) > 0) continue;
@@ -83,7 +86,7 @@ export async function createWorld(THREE, { scene, config, loadJson, loadModule, 
         const [lx, lz] = [x - region.origin[0], z - region.origin[1]];
         height = Math.max(height, region.terrain.getHeight(lx, lz), region.surface?.(lx, lz) ?? 0);
       }
-      return covered || !land ? height : Math.max(0, land.getHeight(x, z));
+      return covered || !land ? height : Math.max(height, land.getHeight(x, z));
     },
     // The bare ground, whatever has been built on it.
     ground(x, z) {
@@ -95,9 +98,9 @@ export async function createWorld(THREE, { scene, config, loadJson, loadModule, 
       const inside = room(x, z, y);
       if (inside) return inside.bed ?? inside.floor;
       const region = regions.find((r) => distanceToRegion(r, x, z) === 0);
-      if (!region) return land ? land.getHeight(x, z) : 0;
+      if (!region) return land ? Math.max(land.getHeight(x, z), rampart(x, z)) : 0;
       const [lx, lz] = [x - region.origin[0], z - region.origin[1]];
-      return Math.max(region.terrain.getHeight(lx, lz), region.surface?.(lx, lz) ?? -1000);
+      return Math.max(region.terrain.getHeight(lx, lz), region.surface?.(lx, lz) ?? -1000, rampart(x, z));
     },
     anchor(regionId, anchorId) {
       const region = regions.find((r) => r.id === regionId);
