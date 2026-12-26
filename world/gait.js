@@ -16,6 +16,7 @@ export function createMotion(THREE) {
   let rig = null;
   let legs = null;
   let hands = null;
+  let gathering = false;
   let ground = 0; // 1 = standing on the feet, 0 = the model's own flying legs
   let moving = 0;
   let running = 0;
@@ -25,6 +26,7 @@ export function createMotion(THREE) {
 
   const motion = {
     beat: 1,
+    stroke: 0,
     effort: (natural) => mix(mix(natural, 1, flow.power), 0, flow.glide),
     hand: null,
     nod: 0, // radians the head bends down beyond its pose
@@ -148,6 +150,9 @@ export function createMotion(THREE) {
   /** Call before dragon.update(); the dragon's parents must already be in place. */
   function step(dt, { state, floor }) {
     motion.beat = state.beat;
+    // The wings go up while the legs bend, and beat down as the feet leave the ground.
+    if (state.landed && state.crouch > 0.12 && !gathering) motion.stroke = state.gather * (1 - state.crouch);
+    gathering = state.landed && state.crouch > 0.12;
     flow.power = state.power;
     flow.glide = state.glide;
     flare = state.landed ? flare * Math.exp(-5 * dt) : state.flare;
@@ -156,7 +161,11 @@ export function createMotion(THREE) {
     if (!rig) return;
     rig.updateWorldMatrix(true, false);
     if (!state.landed) {
-      for (const s of steps) s.ready = false;
+      // The feet push off from where they stood and only then follow the body.
+      for (const s of steps) {
+        s.ready &&= !s.front && ground > 0.02;
+        s.swinging = false;
+      }
       moving *= Math.exp(-4 * dt);
       if (was < 0.01) ground = 0;
       return;

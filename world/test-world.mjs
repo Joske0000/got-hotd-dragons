@@ -64,6 +64,14 @@ run(flight, 1, { turn: 1 });
 assert.ok(flight.state.x < 0 && flight.state.roll > 0, 'right turn goes towards -X when heading +Z');
 run(flight, 1, { climb: 1 });
 assert.ok(flight.state.y > 210, 'climbs');
+// Down works in level flight and also after a take-off.
+for (const start of [{ y: 400 }, { y: 10, landed: true }]) {
+  const diver = createFlight(start);
+  run(diver, 8, { climb: 1, throttle: 1 });
+  const high = diver.state.y;
+  run(diver, 2, { climb: -1 });
+  assert.ok(diver.state.pitch < -0.3 && diver.state.y < high - 20, 'flies down');
+}
 
 // Wings follow the speed.
 const pace = createFlight({ y: 500 });
@@ -100,8 +108,20 @@ const shore = createFlight({ y: 2, landed: true });
 assert.ok(run(shore, 20, { throttle: 1 }, (x, z) => (z > 30 ? 0 : 2)).z <= 30, 'does not walk into the sea');
 const edge = createFlight({ y: 200, landed: true });
 assert.ok(!run(edge, 6, { throttle: 1 }, (x, z) => (z > 15 ? 10 : 200)).landed, 'glides off an edge');
-run(flight, 0.7, { climb: 1 });
+run(flight, 1.5, { climb: 1 });
 assert.ok(!flight.state.landed && flight.state.y > 20, 'takes off');
+// Crouch, jump and climb flow into each other for small and for huge dragons: no leap within one picture.
+for (const wingspan of [15, 100, 180]) {
+  const riser = createFlight({ wingspan, landed: true, y: 20 });
+  let [hip, pitch, speed] = [riser.state.hip, 0, 0];
+  for (let i = 0; i < 240; i++) {
+    riser.update(1 / 60, { climb: 1 }, () => 20);
+    const { state } = riser;
+    assert.ok(Math.abs(state.hip - hip) < 0.6 && Math.abs(state.pitch - pitch) < 0.05 && Math.abs(state.speed - speed) < 1, `a dragon of ${wingspan} m takes off smoothly (step ${i})`);
+    [hip, pitch, speed] = [state.hip, state.pitch, state.speed];
+  }
+  assert.ok(!riser.state.landed && riser.state.y > 20 + riser.stand + 5, `a dragon of ${wingspan} m gets off the ground`);
+}
 
 const skim = createFlight({ y: 30 });
 run(skim, 10, { climb: -1, throttle: 1 });

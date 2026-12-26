@@ -20,21 +20,26 @@ export function createFlight({ wingspan = 100, stand = clamp(wingspan * 0.09, 0.
   const flareHeight = Math.max(22, stand * 4);
   const state = {
     x, y, z, yaw, pitch: 0, roll: 0, speed: landed ? 0 : 55, landed,
-    hip: landed ? y + stand : y, turnRate: 0, sink: 0, dip: 0, flare: 0, crouch: 0,
+    hip: landed ? y + stand : y, turnRate: 0, sink: 0, dip: 0, flare: 0, crouch: 0, launch: 0,
     beat: 1, power: 0, glide: 0, touchdown: 0, blocked: false,
   };
   let dipSpeed = 0;
   let leap = 0; // extra climb speed after the jump, fades out
+  // Heavy dragons take their time: crouch and open the wings, then rise on the first strong beats.
+  const gather = clamp(0.2 * Math.sqrt(stand), 0.12, 0.7);
+  const rising = clamp(0.32 * Math.sqrt(stand), 0.35, 1.2);
+  state.gather = gather;
+  let aloft = 9; // seconds since the last jump
 
   function wings(dt, { throttle, climb, boost }) {
-    const effort = throttle > 0 || boost || climb > 0 || leap > 2 || state.flare > 0.3;
+    const effort = throttle > 0 || boost || climb > 0 || leap > 2 || state.crouch > 0.1 || state.flare > 0.3;
     const diving = state.pitch < -0.15 && throttle <= 0 && !boost;
     let beat = 0.62 + (0.38 * state.speed) / 55;
     if (throttle > 0 || boost) beat += 0.35;
     if (climb > 0) beat += 0.25;
     if (throttle < 0) beat -= 0.3;
     if (state.flare > 0.3) beat = 0.95;
-    if (leap > 2) beat = 1.6;
+    if (leap > 2 || state.crouch > 0.1) beat = 1.6;
     state.beat = ease(state.beat, clamp(beat, 0.4, 2.2), 2.5, dt);
     state.power = ease(state.power, effort ? 1 : 0, 3, dt);
     state.glide = ease(state.glide, effort ? 0 : diving ? 0.9 : throttle < 0 ? 0.35 : 0, 2, dt);
@@ -81,11 +86,11 @@ export function createFlight({ wingspan = 100, stand = clamp(wingspan * 0.09, 0.
     dipSpeed += (w * w * (state.crouch * stand * 0.3 - state.dip) - 1.5 * w * dipSpeed) * dt;
     state.dip = clamp(state.dip + dipSpeed * dt, -0.08 * stand, 0.42 * stand);
 
-    state.crouch = climb > 0 ? Math.min(1, state.crouch + dt / clamp(0.1 * Math.sqrt(stand), 0.1, 0.4)) : Math.max(0, state.crouch - 4 * dt);
+    state.crouch = climb > 0 ? Math.min(1, state.crouch + dt / gather) : Math.max(0, state.crouch - 4 * dt);
     if (state.crouch >= 1) {
-      Object.assign(state, { landed: false, y: state.y + stand - state.dip, speed: Math.max(state.speed, 14), pitch: 0.35, crouch: 0, touchdown: 0.5, dip: 0 });
+      Object.assign(state, { landed: false, y: state.y + stand - state.dip, launch: 1, crouch: 0, touchdown: 0.5, dip: 0 });
       leap = clamp(1.5 * pace, 5, 17);
-      dipSpeed = 0;
+      dipSpeed = aloft = 0;
     }
   }
 
@@ -95,7 +100,8 @@ export function createFlight({ wingspan = 100, stand = clamp(wingspan * 0.09, 0.
     way.pitch = way.soon = 0;
     const [sin, cos] = [Math.sin(state.yaw), Math.cos(state.yaw)];
     const reach = Math.max(wingspan * 1.2, state.speed * 3.4);
-    const room = stand * 1.3 + 3;
+    // Just off the ground, the ground itself is no obstacle yet.
+    const room = stand + (stand * 0.3 + 3) * clamp(aloft / 2.5, 0, 1) ** 2 - stand * 0.3 * state.launch;
     for (let k = 1; k <= 9; k++) {
       const d = reach * (k / 9) ** 1.5;
       const rise = floor(state.x + sin * d, state.z + cos * d, state.y) + room - state.y;
@@ -134,7 +140,10 @@ export function createFlight({ wingspan = 100, stand = clamp(wingspan * 0.09, 0.
     else way.pitch = way.soon = 0;
     const over = way.pitch > 0.03 ? Math.min(1.2, way.pitch * 1.12 + 0.05) : -Infinity;
     const lifting = over > climb * 0.65;
-    state.pitch = ease(state.pitch, landing ? 0.36 : Math.max(climb * 0.65, over), (2.2 + (lifting ? 3.5 * way.soon : 0)) * agility, dt);
+    aloft += dt;
+    state.launch = Math.max(0, state.launch - dt / rising);
+    const settled = 1 - 0.8 * state.launch;
+    state.pitch = ease(state.pitch, landing ? 0.36 : Math.max(climb * 0.65, over, state.launch > 0 ? 0.45 * state.launch : -Infinity), (2.2 + (lifting ? 3.5 * way.soon : 0)) * agility * settled, dt);
     state.roll = ease(state.roll, turn * 0.6 * (1 - 0.7 * state.flare), 2.5 * agility, dt);
 
     if (landing) {
@@ -146,7 +155,8 @@ export function createFlight({ wingspan = 100, stand = clamp(wingspan * 0.09, 0.
       if (!throttle && !boost) state.speed = ease(state.speed, 55, 0.25, dt);
       // Strong wingbeats carry it up a mountainside.
       if (lifting && state.speed < 38) state.speed = Math.min(38, state.speed + 26 * dt);
-      if (state.speed < 20) state.speed = Math.min(20, Math.max(state.speed, touchdownSpeed * 0.8) + 30 * dt);
+      if (state.launch > 0) state.speed = Math.max(state.speed, Math.min(20, state.speed + 18 * dt));
+      else if (state.speed < 20) state.speed = Math.min(20, Math.max(state.speed, touchdownSpeed * 0.8) + 30 * dt);
       state.speed = clamp(state.speed, 0, Math.max(top, ease(state.speed, top, 1.5, dt)));
       // Under a roof there is no room to race: circle slowly.
       if (roof < Infinity && state.speed > INDOORS) state.speed = ease(state.speed, INDOORS, 3, dt);
@@ -157,7 +167,9 @@ export function createFlight({ wingspan = 100, stand = clamp(wingspan * 0.09, 0.
     const cushion = -(0.6 + Math.min(1, stand / 6) + clamp(height, 0, flareHeight) * 0.42);
     // Too slow to carry the weight: braking in the air sinks towards a landing.
     const stall = throttle < 0 && climb <= 0 ? 9 * clamp((40 - state.speed) / 18, 0, 1) : 0;
-    const climbing = Math.sin(state.pitch) * state.speed + leap - stall;
+    // The legs push for a moment before the jump has its full speed.
+    const push = state.launch > 0 ? clamp(((1 - state.launch) * rising) / (gather * 0.6), 0, 1) : 1;
+    const climbing = Math.sin(state.pitch) * state.speed + leap * push * push * (3 - 2 * push) - stall;
     const vertical = climbing + (cushion - climbing) * state.flare;
     state.sink = Math.max(0, -vertical);
 
@@ -190,7 +202,7 @@ export function createFlight({ wingspan = 100, stand = clamp(wingspan * 0.09, 0.
       state.y += (22 + stand) * dt;
       return wings(dt, { throttle: 0, climb: 1, boost: false });
     }
-    const touching = !indoors && steep > 0.08 && below + stand > state.y + vertical * dt;
+    const touching = !indoors && steep > 0.08 && below + stand * (1 - 0.5 * state.launch) > state.y + vertical * dt;
     if (touching) {
       // Against a slope the way goes along it, never into it.
       ahead /= Math.hypot(1, steep);
@@ -204,7 +216,7 @@ export function createFlight({ wingspan = 100, stand = clamp(wingspan * 0.09, 0.
         state.speed = ease(state.speed, touchdownSpeed * 0.7, 3.2, dt);
         if (state.speed < touchdownSpeed * 1.5) {
           dipSpeed = 0.5 * pace;
-          Object.assign(state, { x: nx, z: nz, y: below, landed: true, dip: 0, crouch: 0, touchdown: 0.6 });
+          Object.assign(state, { x: nx, z: nz, y: below, landed: true, launch: 0, dip: 0, crouch: 0, touchdown: 0.6 });
           leap = 0;
           return;
         }
@@ -223,12 +235,12 @@ export function createFlight({ wingspan = 100, stand = clamp(wingspan * 0.09, 0.
     if (state.y < below + stand) {
       if (landing && state.speed < 36) {
         dipSpeed = Math.min(state.sink + 0.4 * pace, 1.2 * pace);
-        Object.assign(state, { landed: true, y: below, dip: 0, crouch: 0, touchdown: clamp(0.35 + state.sink / 8, 0, 1) });
+        Object.assign(state, { landed: true, launch: 0, y: below, dip: 0, crouch: 0, touchdown: clamp(0.35 + state.sink / 8, 0, 1) });
         leap = 0;
         return;
       }
       // Too fast to land: skim the surface.
-      state.y = Math.min(below + stand, state.y + 50 * dt);
+      state.y = Math.min(below + stand, state.y + (state.launch > 0 ? 6 : 50) * dt);
       if (state.pitch < 0) state.pitch = ease(state.pitch, 0, 14, dt);
     }
     wings(dt, input);

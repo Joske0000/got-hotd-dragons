@@ -486,7 +486,7 @@
         holder.rotation.set(-state.pitch - slope.pitch, state.yaw, state.roll + slope.roll);
         gait.step(dt, { state, floor: world.floor });
         // Poses made for standing would fold the wings in mid-air, so in flight fire is only breathed.
-        const pose = !state.landed ? 'fly' : input.roar ? 'roar' : input.fire && Math.abs(state.speed) < 1 ? 'attack' : 'idle';
+        const pose = !state.landed || state.crouch > 0.12 ? 'fly' : input.roar ? 'roar' : input.fire && Math.abs(state.speed) < 1 ? 'attack' : 'idle';
         dragon.update(dt, { pose, fire: input.fire, motion: gait.motion });
 
         fire.update(dt, { breath: breathe(dt, state, input.fire), floor: world.floor, focus: state, light: atmosphere.light?.() ?? 1 });

@@ -7,7 +7,12 @@ const HOOKS = [
   [/^  function update\(dt, state\) \{$/m, () => `  let motion = { beat: 1, effort: (natural) => natural, hand: null, pose: null, nod: 0 };
   function update(dt, state) {
     if (state && state.motion) motion = state.motion;`],
-  [/^(    flapPhase \+= step \* \w+\.wingbeatHz);/m, (_, a) => `${a} * motion.beat;`],
+  // `stroke`: in so many seconds the wings have to be at the top, ready for a strong beat down.
+  [/^(    flapPhase \+= step \* \w+\.wingbeatHz);/m, (_, a) => `${a} * motion.beat;
+    if (motion.stroke) {
+      flapPhase = Math.ceil(flapPhase) + 1 - ((motion.stroke * ${a.match(/\w+\.wingbeatHz/)[0]} * 1.15) % 1);
+      motion.stroke = 0;
+    }`],
   [/^    const effort = (THREE\.MathUtils\.smoothstep\([^;]*\));/m, (_, a) => `    const effort = motion.effort(${a});`],
   // Body and legs are posed here, wings and their membranes follow.
   [/^    \/\/ Wings: control/m, (a, _, source) => `    if (motion.pose) motion.pose({
