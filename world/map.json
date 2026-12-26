@@ -177,6 +177,9 @@
     "line": [[-18600, -85900], [-16500, -85950], [-14000, -85900], [-11000, -86250], [-8000, -86500], [-5200, -87050], [-4300, -86900, 297], [-2300, -86900, 297], [0, -87200], [2600, -86900], [4000, -87020]],
     "gates": [{"at": -3300, "half": 5.6, "high": 13.5}]
   },
+  "storms": [
+    { "note": "Metres here, see weather.js: within `full` it rages, beyond `none` there is nothing of it, lightning likes the `mast`.", "at": [12690, 13650], "full": 2300, "none": 7200, "mast": [12688, 190, 13650] }
+  ],
   "places": [
     {"id": "cinderhold", "name": "Dragonstone", "kind": "volcanic island dragon fortress", "at": [12, -11.9], "radius": 520},
     {"id": "castle-black", "name": "Castle Black", "kind": "watch at the foot of a wall of ice", "at": [-3.3, -86.8], "radius": 500},

@@ -1,4 +1,5 @@
 import { createKit, createRandom, insidePolygon } from '../shared/kit.js';
+import { lamps } from '../shared/surface.js';
 
 // Sky, sun, haze, chimney smoke, dust and birds. Four draw calls of its own.
 // Shadows need renderer.shadowMap.enabled in the host.
@@ -14,9 +15,13 @@ export function createModule(THREE, { layout, terrain, scene, quality = 'medium'
     night: { zenith: '#050a18', horizon: '#1b2438', cloud: '#2b3348', shade: '#121828', cover: 0.3, sun: '#9db4ea', power: 1.5, sky: '#6f83bd', ground: '#2a2530', fill: 1.7, fog: '#141b2c', density: 0.00016, smoke: '#3a3f4e', birds: false, stars: true },
   };
 
+  // What a storm makes of any of them, see setWeather(); at night it is as much darker as the night is.
+  const STORM = { zenith: '#2a3239', horizon: '#78848b', cloud: '#68737b', shade: '#343c43', cover: 0.97, sun: '#c9d4dc', power: 0.95, sky: '#b9c6cf', ground: '#515250', fill: 2.3, fog: '#75828a', density: 0.00036, smoke: '#6f7579' };
+  const weather = { storm: 0, flash: 0, mirrored: 0 };
+
   // ---------- Sky: drifting clouds lit from the sun's side, sun or moon, stars ----------
   const look = Object.fromEntries(['zenith', 'horizon', 'cloud', 'shade', 'sunColor', 'ground'].map((name) => [name, { value: new THREE.Color() }]));
-  Object.assign(look, { toSun: { value: new THREE.Vector3(0, 1, 0) }, cover: { value: 0.4 }, night: { value: 0 }, time: { value: 0 } });
+  Object.assign(look, { toSun: { value: new THREE.Vector3(0, 1, 0) }, cover: { value: 0.4 }, rough: { value: 0 }, night: { value: 0 }, time: { value: 0 }, drift: { value: new THREE.Vector2() }, bolt: { value: new THREE.Vector4(0, 1, 0, 0) } });
   const skyMaterial = kit.own(
     new THREE.ShaderMaterial({
       side: THREE.BackSide,
@@ -27,6 +32,9 @@ export function createModule(THREE, { layout, terrain, scene, quality = 'medium'
         varying vec3 vRay;
         uniform vec3 zenith, horizon, cloud, shade, sunColor, ground, toSun;
         uniform float cover, night, time;
+        uniform float rough;
+        uniform vec2 drift; // how far the clouds have come
+        uniform vec4 bolt; // where lightning lights them, and how much
         float hash(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
         float noise(vec2 p) {
           vec2 i = floor(p), f = fract(p);
@@ -64,7 +72,7 @@ export function createModule(THREE, { layout, terrain, scene, quality = 'medium'
           color += sunColor * disc * mix(6.0, 1.1, night);
           if (up > 0.012) {
             // Cumulus that drifts with the wind: flat dark floors, and heads that rise into the light.
-            vec2 way = ray.xz / (up + 0.09), drift = vec2(time * 0.0045, time * 0.0018);
+            vec2 way = ray.xz / (up + 0.09);
             float left = 1.0;
             vec3 body = vec3(0.0);
             float least = 1.42 - cover;
@@ -87,8 +95,11 @@ export function createModule(THREE, { layout, terrain, scene, quality = 'medium'
               left -= part;
               if (left < 0.04) break;
             }
+            // Under a storm the ceiling hangs in dark folds.
+            if (rough > 0.0) body *= mix(1.0, 0.45 + 1.15 * fbm(way * vec2(0.9, 1.5) + drift * 1.6), rough);
             float clear = smoothstep(0.012, 0.13, up);
             color = mix(color, color * left + body, clear);
+            if (bolt.w > 0.002) color += vec3(0.62, 0.7, 0.95) * bolt.w * exp(5.0 * (dot(ray, bolt.xyz) - 1.0)) * (0.25 + 1.1 * fbm(way * 2.3 + drift));
           }
           color = mix(color, ground, 1.0 - smoothstep(-0.85, -0.3, up));
           gl_FragColor = vec4(color, 1.0);
@@ -249,11 +260,11 @@ export function createModule(THREE, { layout, terrain, scene, quality = 'medium'
     dome.geometry.dispose();
     scene.environment = enabled ? next.texture : null;
     scene.environmentIntensity = 0.45;
-    hemisphere.intensity *= 0.72;
     reflection?.dispose();
     reflection = next;
   }
   let current = 'golden';
+  let density = 0;
   let enabled = true;
 
   function apply() {
@@ -262,25 +273,39 @@ export function createModule(THREE, { layout, terrain, scene, quality = 'medium'
     scene.background = enabled ? background : original.background;
   }
   function setTime(name) {
-    const p = PRESETS[name];
-    if (!p) return;
+    if (!PRESETS[name]) return;
     current = name;
-    sun.color.set(p.sun);
-    sun.intensity = p.power;
-    hemisphere.color.set(p.sky);
-    hemisphere.groundColor.set(p.ground);
-    hemisphere.intensity = p.fill;
-    fog.color.set(p.fog);
-    fog.density = p.density;
-    background.set(p.horizon);
-    for (const key of ['zenith', 'horizon', 'cloud', 'shade', 'ground']) look[key].value.set(p[key]);
-    look.sunColor.value.set(p.sun);
-    look.cover.value = p.cover;
-    look.night.value = p.stars ? 1 : 0;
+    grade();
     reflect();
-    smoke.material.color.set(p.smoke);
     dust.visible = name !== 'night';
-    flock.visible = p.birds;
+    flock.visible = PRESETS[name].birds;
+  }
+  /** Colours and light of the hour, as far as the weather leaves them. */
+  const other = new THREE.Color();
+  function grade() {
+    const p = PRESETS[current];
+    const { storm, flash } = weather;
+    const dark = current === 'night' ? 0.16 : 1;
+    const tone = (color, key, much = storm, by = dark) => (much ? color.set(p[key]).lerp(other.set(STORM[key]).multiplyScalar(by), much) : color.set(p[key]));
+    // What light there is at night still shows walls and ways.
+    const lamp = Math.sqrt(dark);
+    const value = (key, by = 1) => p[key] + (STORM[key] * by - p[key]) * storm;
+    tone(sun.color, 'sun', storm, lamp);
+    sun.intensity = value('power');
+    tone(hemisphere.color, 'sky', storm, lamp);
+    tone(hemisphere.groundColor, 'ground', storm, lamp);
+    hemisphere.intensity = value('fill') * (studio ? 0.72 : 1) + flash * (dark < 1 ? 1.1 : 1.6);
+    tone(fog.color, 'fog', storm * 0.94);
+    density = value('density');
+    tone(background, 'horizon');
+    // A strip of the evening stays under the clouds.
+    for (const key of ['zenith', 'horizon', 'cloud', 'shade', 'ground']) tone(look[key].value, key, key === 'horizon' && current === 'golden' ? storm * 0.72 : storm);
+    tone(look.sunColor.value, 'sun').multiplyScalar(1 - 0.8 * storm);
+    look.cover.value = value('cover');
+    look.rough.value = storm;
+    lamps.value = (dark < 1 ? 0.13 : 0.1) * storm;
+    look.night.value = p.stars && storm < 0.6 ? 1 : 0;
+    tone(smoke.material.color, 'smoke');
   }
   setTime(current);
   animate(0);
@@ -291,13 +316,28 @@ export function createModule(THREE, { layout, terrain, scene, quality = 'medium'
       if (camera) {
         sky.position.copy(camera.position);
         // Thinner haze from high up, so the whole city still reads from the overview.
-        fog.density = PRESETS[current].density / (1 + Math.max(0, camera.position.y - 300) / 1500);
+        fog.density = density / (1 + Math.max(0, camera.position.y - 300) / 1500);
         follow(camera);
       }
       look.time.value = time;
+      // Seconds of the clock would let the clouds jump when the wind rises.
+      look.drift.value.x += dt * 0.0045 * (1 + 3.5 * weather.storm);
+      look.drift.value.y += dt * 0.0018 * (1 + 3.5 * weather.storm);
       animate(time, camera);
     },
     setTime,
+    /** `storm` 0..1, `flash` the light of a bolt that struck towards `from`; see world/weather.js. */
+    setWeather(storm, flash = 0, from = null) {
+      if (from) look.bolt.value.set(from.x, from.y, from.z, flash);
+      if (Math.abs(storm - weather.storm) < 0.003 && Math.abs(flash - weather.flash) < 0.004) return;
+      Object.assign(weather, { storm, flash });
+      grade();
+      // What metal and water mirror is painted anew only now and then.
+      if (Math.abs(storm - weather.mirrored) > 0.16 || (storm === 0) !== (weather.mirrored === 0)) {
+        weather.mirrored = storm;
+        reflect();
+      }
+    },
     /** Material of the sky, for water that mirrors it. */
     sky: skyMaterial,
     /** Lights the scene with reflections of the sky; needs the host's renderer. */
@@ -306,7 +346,7 @@ export function createModule(THREE, { layout, terrain, scene, quality = 'medium'
       setTime(current);
     },
     /** 0..1, how bright unlit things such as dust should look. */
-    light: () => ({ night: 0.22, overcast: 0.75 })[current] ?? 1,
+    light: () => (({ night: 0.22, overcast: 0.75 })[current] ?? 1) * (1 - 0.35 * weather.storm),
     times: Object.keys(PRESETS),
     setEnabled(value) {
       enabled = value;

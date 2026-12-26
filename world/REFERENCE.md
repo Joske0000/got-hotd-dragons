@@ -235,3 +235,20 @@ the city. The hall of heroes and the stone garden are not built; the gate at the
 Our own answer: the line of the Wall over our own continent (22 km, as everything here is smaller), the ice with its
 bands, tongues and ledges, the plan of the castle, the covered ways on trestles instead of passages below ground. The
 other castles on the Wall and the village to the south are not built.
+
+## Studied for Storm's End
+
+- One huge drum tower, crowned by battlements that look like a spiked fist from afar, holds granary, barracks, armoury,
+  feast hall and the lord's rooms all at once ([WesterosCraft](https://westeroscraft.com/projects/storms-end)).
+- A single curtain wall stands round it, about 30 m high, 12 m thick where it is thinnest and nearly 25 m towards the sea,
+  curved, smooth and without a joint for the wind to find; legend has spells worked into it, and six castles that fell
+  before this one held ([Durran's Defiance](https://awoiaf.westeros.org/index.php/Durran%27s_Defiance)).
+- It stands on high pale cliffs over Shipbreaker Bay; below lies a cavern the sea runs into, with a barred way in. The
+  kingsroad begins here and leads north through the woods ([The Stormlands](https://awoiaf.westeros.org/index.php/The_Stormlands)).
+- The series shows it at the end of the first season, at night and in a storm, with a round hall and a fight of dragons in
+  the clouds ([Wiki of Thrones](https://wikiofthrones.com/house-of-the-dragon-episode-10-finally-showed-us-what-storms-end-looks-like),
+  [Winter Is Coming](https://winteriscoming.net/2022/11/02/behind-scenes-storms-end-dragon-fight-house-of-the-dragon/),
+  [Dezeen](https://www.dezeen.com/2022/10/21/house-of-the-dragon-jim-clay-set-design/)).
+
+Our own answer: the horns that grow out of the tower as ribs, the yard, the sheltered godswood, the landing in the cavern,
+the reefs with wrecks, the standing stones and the hamlet. The hall inside the tower is not built.

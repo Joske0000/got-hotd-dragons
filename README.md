@@ -1,5 +1,19 @@
 # GoT & HotD Dragons — Modular Dataset, Prompts & Scale Reference
 
+## Disclaimer & Intellectual Property
+
+This is an **unofficial, non-commercial fan project** built with Three.js for educational, technical demonstration, and artistic purposes only. It is completely free to access and involves no monetization of any kind (no advertisements, paywalls, sponsorships, or donations).
+
+This project is not affiliated with, associated with, authorized, endorsed by, or in any way officially connected with **Home Box Office, Inc. (HBO)**, **Warner Bros. Discovery, Inc.**, **George R.R. Martin**, or any of their subsidiaries or affiliates.
+
+*A Song of Ice and Fire*, *Game of Thrones*, *House of the Dragon*, *Westeros*, and all related names, characters, dragons, and locations are the intellectual property and trademarks of their respective rights holders. All source code and procedural 3D environments in this repository are original fan-created works, and no official audio, video, or extracted assets from the series or licensed games are used.
+
+### Rights Holder Notice
+
+No copyright or trademark infringement is intended. If you are a rights holder and have any concerns regarding this project, please open an issue in this repository or reach out directly via GitHub, and the requested content will be promptly modified or removed.
+
+## What is in here
+
 A modular repository with structured data, true-to-scale sizes, 3D models and detailed AI prompts for **20 main dragons** from the *Game of Thrones* and *House of the Dragon* series.
 
 ## Run it
@@ -21,8 +35,6 @@ Then open <http://localhost:8000/>. An internet connection is needed, because Th
 | `viewer.html` | One dragon with poses, fire and measurements |
 | `mobile/` | Dragon viewer for phones |
 | `kings-landing/viewer.html` | The city without flying |
-
-An unofficial fan project, not connected with HBO or George R. R. Martin.
 
 ## About the dataset
 

@@ -54,6 +54,8 @@ export const WIND = `
   uniform sampler2D burnMap;
   // Burnt ground in x, glowing ground in y; see plantlife.js.
   vec2 burnAt(vec2 p) { return textureLod(burnMap, p / 1536.0, 0.0).rg; }
+  // Snow that a fire has melted; the map only knows the land round the dragon.
+  float meltAt(vec2 p) { return textureLod(burnMap, p / 1536.0, 0.0).b * smoothstep(740.0, 660.0, distance(p, cameraPosition.xz)); }
   const vec2 windWay = vec2(0.93, -0.37);
   // Strength of the wind at a point of the world, 0..1: long fronts that run with the wind, with ripples in them.
   float windAt(vec2 p) {

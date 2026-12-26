@@ -23,6 +23,7 @@ One piece at a time; each is usable as soon as it is added to `world.json`. The 
 | 17 | White Harbor: straight streets of whitewashed houses inside white walls, a stair between mermaids with lamps up to the pale castle, a sept under a white dome, the black old den with its heart tree, a harbour behind a sea wall with towers, a fortified rock full of seals | done |
 | 18 | Casterly Rock and Lannisport: a lion of rock 300 m high by the sea with windows, balconies and halls in its cliffs, a cavern as its gate, a sea cave with ships, a summer keep and a beacon on top, gold mines; beside it a walled city of ochre houses with four squares, a palace, a great sept with a ribbed dome, a gilded tower and a wide harbour | done |
 | 19 | Castle Black and the Wall: 213 m of ice over 22 km from sea to sea, with a walkway on top, a tunnel a light dragon can walk through, a shadow at any distance and the old forest cut back beyond it; at its foot towers and timber halls round a muddy yard, a stair of twelve flights and a winch that rides up and down | done |
+| 20 | Storm's End: the first place with weather of its own, a storm that gathers over the last seven kilometres (rain, lightning, high seas, wet ground, lamps by day); one smooth oval wall, twelve metres thick towards the land and twice that towards the sea, and in it a single drum tower that ends in a fist of sixteen stone horns, with a fire on the roof; white cliffs with spray, a cavern with a barred landing below the castle that a dragon can fly into, wrecks on the reefs, old standing stones, a hamlet on the road | done |
 
 ## Places still to be built
 
@@ -30,7 +31,6 @@ One piece at a time; each is usable as soon as it is added to `world.json`. The 
 |---|---|---|
 | Riverrun | the Riverlands | a three-sided castle between two rivers and a moat |
 | Gulltown | the Vale | a walled port on a bay under the mountains |
-| Storm's End | the Stormlands | one colossal drum tower behind a smooth curved wall on a cliff |
 | The Stepstones | the Narrow Sea | bare islands, caves, wrecks and a war camp |
 
 `regions/test-island` is a temporary template and is not part of the world any more; `test-world.mjs` uses it as a second region.

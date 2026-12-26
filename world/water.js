@@ -177,6 +177,7 @@ const COMMON = `
   uniform sampler2D seaShore, seaWide;
   uniform vec4 seaBounds, seaWideBounds;
   uniform float seaReach;
+  uniform vec4 seaStorm; // x, z, how far from there the sea rages and from where on it is calm
   varying vec3 vSea; // position in the world
   varying vec2 vWave; // where the point would lie on calm water, folded into one period
   // Metres to the nearest land (negative on land) and how open the water is.
@@ -191,7 +192,11 @@ const COMMON = `
   float seaGust(vec2 p) {
     return 0.5 + 0.25 * sin(p.x * ${turn(6)} + 1.7 * sin(p.y * ${turn(4)}) + seaTime * 0.02) + 0.25 * sin(p.y * ${turn(9)} - p.x * ${turn(3)} + 1.3 * sin(p.x * ${turn(7)}));
   }
-  float seaForce(vec2 land, float gust) { return (0.06 + 0.94 * smoothstep(12.0, 240.0, land.x)) * mix(0.12, 1.0, land.y) * (0.7 + 0.6 * gust); }
+  float seaRage(vec2 p) { return 1.0 - smoothstep(seaStorm.z, seaStorm.w, distance(p, seaStorm.xy)); }
+  // In a storm the waves are twice as high and do not lie down before they reach the rocks.
+  float seaForce(vec2 land, float gust, float rage) {
+    return (0.06 + 0.94 * smoothstep(12.0 - 14.0 * rage, 240.0 - 170.0 * rage, land.x)) * mix(0.12, 1.0, land.y) * (0.7 + 0.6 * gust) * (1.0 + 1.15 * rage);
+  }
   // Breakers run towards the land: 0 at the foot of the steep front, then the crest, then the long back.
   float seaBeat(float land, vec2 p) {
     return fract(land / 31.0 + seaTime * 0.13 + 0.4 * sin(p.x * ${turn(22)} + p.y * ${turn(14)}) + 0.22 * sin(p.y * ${turn(40)} - p.x * ${turn(30)}) + 0.06 * sin(p.x * ${turn(170)} + p.y * ${turn(117)}));
@@ -217,13 +222,14 @@ const VERTEX = `
       float out2 = length(position.xz);
       float edge = 1.0 - smoothstep(0.7, 0.98, out2 / ${RADIUS.toFixed(1)});
       vec2 land = seaLand(calm.xz);
-      float force = seaForce(land, seaGust(vWave));
+      float rage = seaRage(calm.xz);
+      float force = seaForce(land, seaGust(vWave), rage);
       // Waves too short for the mesh here are left out, or it would jump about.
       float gap = 0.25 + out2 * 0.02;
       vec3 long0 = textureLod(rise0, vWave * ${number(TILES[0].times / PERIOD)}, log2(max(1.0, gap * ${number((TILES[0].times * TILES[0].side) / PERIOD)}))).xyz;
       vec3 long1 = textureLod(rise1, vWave * ${number(TILES[1].times / PERIOD)}, log2(max(1.0, gap * ${number((TILES[1].times * TILES[1].side) / PERIOD)}))).xyz;
       transformed += (long0 * force * 1.25 + long1 * (0.25 + 0.75 * force) * mix(0.35, 1.0, land.y)) * edge;
-      transformed.y += seaBreaker(land, vWave) * edge;
+      transformed.y += seaBreaker(land, vWave) * (1.0 + 1.1 * rage) * edge;
     #endif
     vec4 worldPosition = modelMatrix * vec4(transformed, 1.0);
     vSea = worldPosition.xyz;
@@ -313,7 +319,8 @@ const FRAGMENT = (THREE) => `
 
     vec2 land = seaLand(vSea.xz);
     float gust = seaGust(vWave);
-    float force = seaForce(land, gust);
+    float rage = seaRage(vSea.xz);
+    float force = seaForce(land, gust, rage);
     float open = mix(0.3, 1.0, land.y);
 
     // ---------- Shape ----------
@@ -370,7 +377,9 @@ const FRAGMENT = (THREE) => `
     vec3 body = mix(vec3(0.012, 0.125, 0.135), vec3(0.004, 0.047, 0.082), smoothstep(3.0, 24.0, deep));
     // By moonlight the water is nearly black.
     float noon = clamp(dot(sun, vec3(0.33)) * 0.6 - 0.35, 0.22, 1.0);
-    vec3 glow = body * day * 1.25 * noon;
+    // Stirred up, the bay is grey and green instead of blue.
+    body = mix(body, vec3(0.022, 0.062, 0.062), 0.7 * rage);
+    vec3 glow = body * day * 1.25 * mix(noon, max(noon, 0.6), rage);
     // Low light behind a wave shines through its crest.
     float lift = max(0.0, vSea.y + 0.2);
     glow += vec3(0.01, 0.13, 0.115) * sun * mix(0.4, 1.0, shade) * (0.1 * pow(max(0.0, dot(-toEye, toSun) * 0.5 + 0.5), 3.0) * lift + 0.035 * max(0.0, dot(slope, toSun.xz)));
@@ -407,7 +416,7 @@ const FRAGMENT = (THREE) => `
     vec3 f2 = texture2D(seaFoam, mat2(0.8, 0.6, -0.6, 0.8) * vWave * 0.37 - drift).rgb;
     float web = f1.r * 0.62 + f2.r * 0.38 * (1.0 - smoothstep(60.0, 200.0, range)) + f2.g * 0.16 + 0.1 * smoothstep(60.0, 400.0, range);
     float squeezed = (1.0 - a.z) * force + (1.0 - b.z) * force * 0.85 + (1.0 - c.z) * 0.2;
-    float caps = smoothstep(0.27, 0.62, squeezed + 0.12 * (gust - 0.5) + 0.1 * (breath - 0.9)) * smoothstep(40.0, 180.0, land.x) * land.y * (1.0 - smoothstep(1200.0, 4200.0, range) * 0.7);
+    float caps = smoothstep(0.27 + 0.04 * rage, 0.62 + 0.3 * rage, squeezed + 0.12 * (gust - 0.5) + 0.1 * (breath - 0.9)) * smoothstep(40.0 - 40.0 * rage, 180.0 - 130.0 * rage, land.x) * land.y * (1.0 - smoothstep(1200.0, 4200.0, range) * 0.7);
     float beat = seaBeat(land.x, vWave);
     float breaker = smoothstep(0.02, 0.09, beat) * (1.0 - smoothstep(0.1, 0.8, beat)) * smoothstep(0.15, 0.9, land.y) * (1.0 - smoothstep(16.0, 58.0, land.x + (f1.b - 0.5) * 34.0)) * smoothstep(-4.0, 4.0, land.x);
     breaker = max(breaker * 0.8, smoothstep(0.55, 1.25, surge + (f1.b - 0.5) * 0.8));
@@ -429,8 +438,8 @@ const FRAGMENT = (THREE) => `
     #include <fog_fragment>
   }`;
 
-/** `shore`: see createGround(). `view`: see view.js. `sky`: material of the sky with varying vRay. */
-export function createSea(THREE, renderer, { shore, view, sky, traces, level = 0 }) {
+/** `storm`: see weather.js. `shore`: see createGround(). `view`: see view.js. `sky`: material of the sky with varying vRay. */
+export function createSea(THREE, renderer, { shore, view, sky, traces, storm = { value: new THREE.Vector4(0, 0, -2, -1) }, level = 0 }) {
   const waves = createWaves(THREE, renderer);
   const mirror = createMirror(THREE, renderer, sky);
   const shift = { value: new THREE.Vector2() };
@@ -443,7 +452,7 @@ export function createSea(THREE, renderer, { shore, view, sky, traces, level = 0
       ...THREE.UniformsUtils.merge([THREE.UniformsLib.lights, THREE.UniformsLib.fog]),
       ...view.uniforms,
       ...traces.uniforms,
-      seaTime: clock, seaShift: shift, seaHole: moving ? { value: 0 } : hole,
+      seaTime: clock, seaShift: shift, seaHole: moving ? { value: 0 } : hole, seaStorm: storm,
       seaShore: shore.map, seaBounds: shore.bounds, seaReach: { value: shore.reach?.value ?? shore.reach }, seaWide: shore.wide, seaWideBounds: shore.wideBounds,
       seaFoam: { value: foam }, seaSky: { value: mirror.map },
       rise0: { value: waves.rise[0] }, rise1: { value: waves.rise[1] },

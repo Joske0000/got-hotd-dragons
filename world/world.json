@@ -198,6 +198,19 @@
       "half_size": [620, 620],
       "load_distance": 5500,
       "modules": ["ascent.js", "castle.js"]
+    },
+    {
+      "id": "stormsend",
+      "name": "Storm's End",
+      "place": "storms-end",
+      "ground": "shared",
+      "base": "regions/stormsend/",
+      "layout": "layout.json",
+      "terrain": "../../builder/ground.js",
+      "origin": [12450, 13650],
+      "half_size": [780, 780],
+      "load_distance": 5500,
+      "modules": ["castle.js", "shore.js", "../../builder/town.js"]
     }
   ]
 }

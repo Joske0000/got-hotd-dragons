@@ -1,5 +1,7 @@
 // Snow one can sink into. Round the dragon a fine sheet lies over the frozen ground, here a hand deep and there in
 // drifts; feet press it down to the ground (traces.js) and push up a rim. Its shading is that of the ground itself.
+import { windOf } from '../kings-landing/shared/wind.js';
+
 const CELLS = 360;
 const POINTS = 144; // heights it asks the land for, along a side
 export const SPAN = 21; // lengths of the leg that the traces cover
@@ -28,9 +30,10 @@ export function createSnow(THREE, { scene, workers, material, traces }) {
     snowSheet: { value: new THREE.Vector3(0, 0, 1) }, // middle and size of the sheet
     snowDeep: { value: 1 }, // metres, the deepest drifts
     ...traces.uniforms,
+    snowMelt: windOf(THREE).burnMap,
   };
   const mesh = new THREE.Mesh(g, material(uniforms, `
-    uniform sampler2D snowLand, traceMap;
+    uniform sampler2D snowLand, traceMap, snowMelt;
     uniform vec3 snowPlace, snowSheet, tracePlace;
     uniform float snowDeep;
     varying vec4 vSnow; // slope of the open snow, its depth, how much of it there is
@@ -56,7 +59,8 @@ export function createSnow(THREE, { scene, workers, material, traces }) {
     vec2 snowAt = snowSheet.xy + position.xz * snowSheet.z;
     vec4 ground0 = snowGround(snowAt);
     float edge = 1.0 - smoothstep(0.36, 0.49, max(abs(position.x), abs(position.z)));
-    float there = ground0.g * edge;
+    float melt = textureLod(snowMelt, snowAt / 1536.0, 0.0).b;
+    float there = ground0.g * edge * (1.0 - smoothstep(0.12, 0.6, melt + (snowNoise(snowAt * 0.9) - 0.5) * 0.3 * step(0.01, melt)));
     float deep = snowDepth(snowAt, there);
     vec2 traceUv = (snowAt - tracePlace.xy) / tracePlace.z;
     vec4 trodden = textureLod(traceMap, traceUv, 0.0);
@@ -76,6 +80,7 @@ export function createSnow(THREE, { scene, workers, material, traces }) {
   mesh.visible = false;
   scene.add(mesh);
 
+  const { burn } = windOf(THREE);
   const have = { x: Infinity, z: Infinity, span: 0, busy: false, most: 0 };
   async function fetch(x, z, span) {
     have.busy = true;
@@ -96,7 +101,7 @@ export function createSnow(THREE, { scene, workers, material, traces }) {
       if (!have.most) return 0;
       const i = Math.round(((x - have.x) / have.span + 0.5) * (POINTS - 1));
       const j = Math.round(((z - have.z) / have.span + 0.5) * (POINTS - 1));
-      return i < 0 || j < 0 || i >= POINTS || j >= POINTS ? 0 : data[(j * POINTS + i) * 4 + 1];
+      return i < 0 || j < 0 || i >= POINTS || j >= POINTS ? 0 : data[(j * POINTS + i) * 4 + 1] * (1 - burn.melted(x, z));
     },
     /** `low`: whether the dragon is near enough to the ground for snow to matter. */
     update({ x, z }, stand, low) {

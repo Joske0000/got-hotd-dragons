@@ -1,3 +1,6 @@
+/** 0..1: people light their lamps although it is not night, because a storm has made it dark; see 09-atmosphere. */
+export const lamps = { value: 0 };
+
 // Shader additions for MeshStandardMaterial, all driven by where a surface is, so they cost no geometry:
 //   metric [w, h]  the texture covers w x h metres on every object, whatever its scale. Courses line up
 //                  between neighbouring boxes because the pattern is anchored in the world.
@@ -20,6 +23,7 @@ export function shade(material, { metric = null, weather = 0, moss = null, night
     surfPanes: { value: windows ?? [1, 1] },
     surfGrain: { value: grain },
     surfSnow: { value: snow },
+    surfLamps: lamps,
   };
   const flags = [metric && 'SURF_METRIC', moss !== null && 'SURF_MOSS', night && 'SURF_NIGHT', windows && 'SURF_WINDOWS', variants && 'SURF_VARIANTS', local && 'SURF_LOCAL', snow && 'SURF_SNOW', grain && 'SURF_GRAIN'].filter(Boolean);
   const defines = flags.map((f) => `#define ${f}\n`).join('');
@@ -106,6 +110,7 @@ export function shade(material, { metric = null, weather = 0, moss = null, night
         varying float vHouse;
         varying vec3 vGrain;
         uniform float surfGrain;
+        uniform float surfLamps;
         #ifdef SURF_SNOW
           uniform float surfSnow;
           varying vec3 vFacing;
@@ -181,7 +186,7 @@ export function shade(material, { metric = null, weather = 0, moss = null, night
         `#include <emissivemap_fragment>
         #ifdef SURF_NIGHT
           #ifdef USE_FOG
-            totalEmissiveRadiance *= 1.0 - smoothstep(0.02, 0.12, dot(fogColor, vec3(0.3, 0.6, 0.1)));
+            totalEmissiveRadiance *= max(surfLamps, 1.0 - smoothstep(0.02, 0.12, dot(fogColor, vec3(0.3, 0.6, 0.1))));
           #else
             totalEmissiveRadiance *= 0.0;
           #endif

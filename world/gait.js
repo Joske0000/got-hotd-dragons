@@ -17,6 +17,7 @@ export function createMotion(THREE) {
   let legs = null;
   let hands = null;
   let gathering = false;
+  let folded = null; // whether the wings were folded a moment ago
   let ground = 0; // 1 = standing on the feet, 0 = the model's own flying legs
   let moving = 0;
   let running = 0;
@@ -29,6 +30,7 @@ export function createMotion(THREE) {
     stroke: 0,
     effort: (natural) => mix(mix(natural, 1, flow.power), 0, flow.glide),
     hand: null,
+    soft: 1, // 0..1, how much of its pace a change of pose has taken up
     nod: 0, // radians the head bends down beyond its pose
     pose,
   };
@@ -153,6 +155,11 @@ export function createMotion(THREE) {
     // The wings go up while the legs bend, and beat down as the feet leave the ground.
     if (state.landed && state.crouch > 0.12 && !gathering) motion.stroke = state.gather * (1 - state.crouch);
     gathering = state.landed && state.crouch > 0.12;
+    if (folded !== (state.landed && !gathering)) {
+      if (folded !== null) motion.soft = 0;
+      folded = state.landed && !gathering;
+    }
+    motion.soft = Math.min(1, motion.soft + dt / (0.12 + 0.35 * state.gather));
     flow.power = state.power;
     flow.glide = state.glide;
     flare = state.landed ? flare * Math.exp(-5 * dt) : Math.max(state.flare, 1.25 * (state.skim ?? 0));

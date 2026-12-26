@@ -4181,6 +4181,7 @@ export function createDragon(THREE, options = {}) {
   let throatGlow = cur.glow;
   let animTime = 0;
   let flapPhase = 0;
+  let slither = 0;
 
   function setPose(pose) {
     if (VALID_POSES.includes(pose)) currentPoseName = pose;
@@ -4271,7 +4272,7 @@ export function createDragon(THREE, options = {}) {
     // ground the whole neck sweeps from side to side.
     const sweep = cur.lunge * 0.30 * Math.sin(animTime * 0.85);
     const beatWave = 0.085 * cur.flapAmp * effort;
-    const slither = animTime * (0.62 + 0.75 * flyInfluence); // one wave, nose to tail
+    slither += step * (0.62 + 0.75 * flyInfluence); // one wave, nose to tail; its pace changes, its place never jumps
     let prevPitch = 0;
     let prevYaw = 0;
     for (let i = 0; i < NECK_SEGMENTS; i++) {

@@ -13,6 +13,8 @@ const HOOKS = [
       flapPhase = Math.ceil(flapPhase) + 1 - ((motion.stroke * ${a.match(/\w+\.wingbeatHz/)[0]} * 1.15) % 1);
       motion.stroke = 0;
     }`],
+  // A new pose sets in gently instead of with a jerk.
+  [/^    const ease = (1 - Math\.exp\([^;]*\));/m, (_, a) => `    const ease = (${a}) * (motion.soft ?? 1);`],
   [/^    const effort = (THREE\.MathUtils\.smoothstep\([^;]*\));/m, (_, a) => `    const effort = motion.effort(${a});`],
   // Body and legs are posed here, wings and their membranes follow.
   [/^    \/\/ Wings: control/m, (a, _, source) => `    if (motion.pose) motion.pose({

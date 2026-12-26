@@ -723,6 +723,44 @@ assert.ok(keeper.state.landed && Math.hypot(keeper.state.x - vault[0], keeper.st
   }
 }
 
+// Storm's End: a storm that is over the castle and nowhere else, a level yard, the sea round it and a way into the cavern.
+{
+  const { stormAt } = await import('./weather.js');
+  const { caveSpace } = await import('./builder/caves.js');
+  const { createTerrainMath } = await import('./builder/ground.js');
+  const map = await loadJson('./map.json');
+  const layout = await loadJson('./regions/stormsend/layout.json');
+  const { regions } = await loadJson('./world.json');
+  const entry = regions.find((r) => r.id === 'stormsend');
+  const [ox, oz] = entry.origin;
+  assert.equal(stormAt(map.storms, ox, oz), 1);
+  for (const r of regions) if (r !== entry) assert.equal(stormAt(map.storms, ...r.origin), 0, `no storm over ${r.id}`);
+  let last = 1;
+  for (let d = 0; d < 9000; d += 100) {
+    const storm = stormAt(map.storms, ox - d, oz);
+    assert.ok(storm <= last + 1e-9 && last - storm < 0.05, `it gathers slowly (${d} m)`);
+    last = storm;
+  }
+
+  const land = createLand(map, [{ ...entry, terrain: createTerrainMath(layout) }]);
+  const { castle, caves: [cave] } = layout;
+  const height = (x, z) => land.getHeight(ox + x, oz + z);
+  for (let k = 0; k < 48; k++) {
+    const [s, c] = [Math.sin(k * 0.1309), Math.cos(k * 0.1309)];
+    for (const r of [0, 0.5, 1]) assert.ok(Math.abs(height(castle.at[0] + c * castle.half[0] * r, castle.at[1] + s * castle.half[1] * r) - castle.yard) < 0.6, 'yard and wall stand level');
+  }
+  for (const [x, z] of [[430, 0], [300, 260], [300, -260]]) assert.ok(height(x, z) < -8, 'deep water on three sides');
+  for (let x = -540; x < 40; x += 20) assert.ok(Math.abs(height(x, 0) - height(x + 20, 0)) < 1.5, 'an even road from the land');
+
+  const space = caveSpace(cave);
+  assert.ok(height(...space.place(0, -14)) < -3, 'a boat reaches the mouth');
+  assert.ok(height(...space.place(0, 30)) > cave.high * 1.2, 'rock over the vault');
+  for (let v = 1; v < cave.deep - 10; v += 5) {
+    const found = space.inside(...space.place(0, v));
+    assert.ok(found && found.ceiling - found.floor > 20, `room for a dragon ${v} m in`);
+  }
+}
+
 // A square tower stops a dragon at its walls and not at corners it does not have.
 {
   const tower = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.5, 0.5, 1, 4).translate(0, 0.5, 0), new THREE.MeshBasicMaterial(), 1);

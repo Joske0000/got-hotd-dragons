@@ -107,12 +107,12 @@ function wallMap(THREE, wall) {
   return map;
 }
 
-function groundMaterial(THREE, kit, { eye, holes, mouths, stone, shingle, wall }) {
+function groundMaterial(THREE, kit, { eye, holes, mouths, stone, shingle, wall, weather }) {
   const wallLine = wall ? { landWall: { value: kit.own(wallMap(THREE, wall)) }, landWallEnds: { value: new THREE.Vector2(wall.from, wall.to) } } : {};
   const detail = kit.own(detailMap(THREE));
   const material = kit.material({ vertexColors: true, roughness: 1 });
   material.onBeforeCompile = (shader) => {
-    Object.assign(shader.uniforms, windOf(THREE), wallLine, { landEye: eye, landHoles: holes, landMouths: mouths, landDetail: { value: detail }, landStone: { value: stone }, landShingle: { value: shingle } });
+    Object.assign(shader.uniforms, windOf(THREE), wallLine, weather, { landEye: eye, landHoles: holes, landMouths: mouths, landDetail: { value: detail }, landStone: { value: stone }, landShingle: { value: shingle } });
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', `#include <common>
         attribute float low;
@@ -135,6 +135,7 @@ function groundMaterial(THREE, kit, { eye, holes, mouths, stone, shingle, wall }
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', `#include <common>
         uniform sampler2D landDetail;
+        uniform float landWet;
         uniform vec4 landHoles[4];
         uniform vec4 landMouths[8]; // two for each cave: x, z, sine and cosine of the way it looks; half its width, floor, height, depth
         varying vec3 vLand;
@@ -260,6 +261,8 @@ function groundMaterial(THREE, kit, { eye, holes, mouths, stone, shingle, wall }
         vec2 landSlope = vec2(0.0);
         float landGloss = 0.0;
         float landSpark = 0.0;
+        float landWetness = 0.0;
+        float slush = 0.0;
         float run = dot(p, windWay), wide = dot(p, vec2(-windWay.y, windWay.x));
         if (sand > 0.01) {
           float lee = smoothstep(0.075, 0.13, steep);
@@ -412,6 +415,14 @@ function groundMaterial(THREE, kit, { eye, holes, mouths, stone, shingle, wall }
           stone = mix(stone, vec3(0.3, 0.29, 0.17) * (0.6 + 0.8 * f0.b), 0.3 * smoothstep(0.6, 0.78, f1.b * 0.6 + f2.r * 0.4));
           float ledge = smoothstep(0.42, 0.22, steep) * smoothstep(0.5, 0.66, f2.b * 0.5 + f1.b * 0.5) * (1.0 - vGrow.a) * smoothstep(7.0, 13.0, vLand.y);
           stone = mix(stone, vec3(0.1, 0.125, 0.035) * (0.5 + f0.b), ledge * 0.55);
+          // Chalk: a pale tone that is neither snow nor sand makes white cliffs, stained where water runs down.
+          float chalk = smoothstep(0.4, 0.52, vColor.b) * (1.0 - vGrow.r) * (1.0 - vGrow.a);
+          if (chalk > 0.0) {
+            float grey = dot(stone, vec3(0.33));
+            vec3 white = mix(vec3(0.4, 0.385, 0.35), vec3(0.8, 0.785, 0.74), smoothstep(0.05, 0.3, grey)) * (0.72 + 0.5 * f0.b);
+            white *= mix(vec3(1.0), vec3(0.62, 0.6, 0.5), smoothstep(0.55, 0.72, streak) * 0.7);
+            stone = mix(stone, white, chalk * (1.0 - 0.8 * ledge));
+          }
           // Below the tide line rock is dark, slippery and green.
           float tide = smoothstep(3.0, 0.9, vLand.y + (f1.b - 0.5) * 2.4);
           stone = mix(stone, stone * vec3(0.4, 0.42, 0.36) + vec3(0.004, 0.012, 0.0), tide);
@@ -429,6 +440,20 @@ function groundMaterial(THREE, kit, { eye, holes, mouths, stone, shingle, wall }
         diffuseColor.rgb = mix(diffuseColor.rgb, stone, bare);
         // Snow lies on everything that is not a cliff.
         float snow = smoothstep(0.32, 0.6, vGrow.r + (d2.b - 0.5) * 0.35 + (d3.b - 0.5) * 0.3) * (1.0 - smoothstep(0.17, 0.33, steep + (d2.b - 0.5) * 0.12)) * (1.0 - 0.35 * vGrow.g);
+        // Fire takes the snow away and leaves wet black earth, puddles and a dirty rim of slush.
+        float landMelt = snow > 0.01 && landRange < 760.0 ? meltAt(p) : 0.0;
+        if (landMelt > 0.0) {
+          float thaw = landMelt + (d1.b - 0.5) * 0.34 + (d0.b - 0.5) * 0.16;
+          float open = smoothstep(0.2, 0.42, thaw) * snow;
+          float pool = smoothstep(0.46, 0.6, d2.b * 0.5 + d1.b * 0.5) * (1.0 - smoothstep(0.03, 0.09, steep)) * smoothstep(0.4, 0.7, landMelt);
+          vec3 mud = mix(vec3(0.05, 0.038, 0.026), vec3(0.115, 0.09, 0.055), d0.b * 0.6 + dd.b * 0.4);
+          mud = mix(mud, vec3(0.1, 0.095, 0.04), 0.55 * smoothstep(0.5, 0.7, d1.b * 0.5 + d0.b * 0.5));
+          diffuseColor.rgb = mix(diffuseColor.rgb, mix(mud, vec3(0.03, 0.032, 0.034), pool), open);
+          landSlope = mix(landSlope, (d0.rg - 0.5) * 0.9 * (1.0 - pool), open);
+          landWetness = open * mix(0.45, 1.0, pool);
+          snow *= 1.0 - open;
+          slush = smoothstep(0.02, 0.24, thaw) * snow;
+        }
         diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.7, 0.745, 0.8) * (0.86 + 0.2 * mottle), snow);
         if (snow > 0.01) {
           // Wind carves snow into long ridges and polishes the bare spots between them to ice.
@@ -447,9 +472,11 @@ function groundMaterial(THREE, kit, { eye, holes, mouths, stone, shingle, wall }
           // White veins where the ice has cracked.
           blue = mix(blue, vec3(0.75, 0.84, 0.9), smoothstep(0.05, 0.0, abs(d1.b - 0.5)) * 0.6 + smoothstep(0.04, 0.0, abs(d2.b - 0.48)) * 0.5);
           diffuseColor.rgb = mix(diffuseColor.rgb, mix(firn, blue, ice), snow * 0.95);
-          landGloss = ice;
-          landSpark = max(landSpark * (1.0 - snow), snow * (1.0 - ice));
+          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.3, 0.33, 0.36), slush * 0.6);
+          landGloss = max(ice, slush * 0.5);
+          landSpark = max(landSpark * (1.0 - snow), snow * (1.0 - ice)) * (1.0 - slush);
         }
+        landGloss = max(landGloss, landWetness);
         // Loose sand and powder snow that the wind drives over the ground in long wisps.
         float loose = max(sand * vGrow.a, snow) * (1.0 - smoothstep(60.0, 420.0, landRange));
         if (loose > 0.01) {
@@ -459,10 +486,19 @@ function groundMaterial(THREE, kit, { eye, holes, mouths, stone, shingle, wall }
           landSlope *= 1.0 - wisp * 0.7;
         }
         // Where a fire has been: ash and charcoal, and a glow that dies away.
-        vec2 landBurn = landRange < 1400.0 ? burnAt(p + (d1.rg - 0.5) * 3.5) : vec2(0.0);
+        vec2 landBurn = landRange < 760.0 ? burnAt(p + (d1.rg - 0.5) * 3.5) * smoothstep(750.0, 680.0, landRange) : vec2(0.0);
         landBurn.x = smoothstep(0.15, 0.7, landBurn.x + (d1.b - 0.5) * 0.35);
         diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(0.014, 0.012, 0.011), vec3(0.085, 0.08, 0.075), smoothstep(0.55, 0.85, d0.b * 0.5 + d1.b * 0.5)), landBurn.x * 0.94);
         vec3 landGlow = vec3(2.6, 0.48, 0.05) * landBurn.y * smoothstep(0.45, 0.75, d0.b * 0.6 + d1.b * 0.4 + 0.16 * sin(windTime * 3.0 + d1.r * 40.0));
+        // Rain darkens everything and stands in the hollows.
+        if (landWet > 0.0) {
+          float level = 1.0 - smoothstep(0.02, 0.09, steep);
+          float puddle = landWet * level * smoothstep(0.6, 0.67, d2.b * 0.55 + d1.b * 0.45 + (d0.b - 0.5) * 0.1) * (1.0 - snow) * (1.0 - smoothstep(60.0, 260.0, landRange));
+          diffuseColor.rgb *= 1.0 - landWet * (1.0 - snow) * mix(0.2, 0.1, sand);
+          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.13, 0.145, 0.15), puddle * 0.8);
+          landSlope *= 1.0 - puddle;
+          landGloss = max(landGloss, max(puddle, landWet * 0.42 * (1.0 - snow)));
+        }
         // Wet sand at the water's edge.
         diffuseColor.rgb *= mix(0.55, 1.0, smoothstep(0.1, 1.7, vLand.y + d1.b));`)
       .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += landGlow;')
@@ -508,8 +544,9 @@ function groundMaterial(THREE, kit, { eye, holes, mouths, stone, shingle, wall }
 /**
  * @param options.map parsed map.json, options.land from createLand(map, regions)
  * @param options.regions the regions of the world; those with modules_ loaded cover the ground with their own
+ * @param options.weather { landWet } uniform, how wet the rain has made everything, see weather.js
  */
-export function createGround(THREE, { scene, map, land, regions, traces = null, quality = 'medium' }) {
+export function createGround(THREE, { scene, map, land, regions, traces = null, quality = 'medium', weather = { landWet: { value: 0 } } }) {
   const kit = createKit(THREE, 'land');
   scene.add(kit.group);
   const workers = createWorkers(new URL('./land-worker.js', import.meta.url), {
@@ -530,7 +567,7 @@ export function createGround(THREE, { scene, map, land, regions, traces = null, 
     }
   });
   const ice = land.wall && createIce(THREE, { scene, wall: land.wall, ground: land.getHeight, stone: cliff });
-  const template = groundMaterial(THREE, kit, { eye, holes, mouths, stone: cliff, shingle, wall: land.wall });
+  const template = groundMaterial(THREE, kit, { eye, holes, mouths, stone: cliff, shingle, wall: land.wall, weather });
   // One material per size of square: the shader needs to know the size.
   const materials = new Map();
   const guests = regions.filter((r) => r.ground === 'shared');

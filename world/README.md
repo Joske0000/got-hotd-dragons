@@ -18,7 +18,7 @@ Headless checks: `node world/test-world.mjs` (world and flight) and `node world/
 | C | descend | |
 | Shift | boost | run |
 
-Landing: hold S near the ground. The dragon sinks, flares, touches down and runs off the remaining speed. Roofs and towers work too.
+Landing: hold S near the ground. The dragon sinks fast, rears up, beats its wings hard, touches down and runs off the remaining speed. Roofs and towers work too.
 Press **M** for the world map: click a mark, or any other spot, to travel there. The map pauses the flight. A small map of the whole world stays in the top right corner while you fly; a click on it opens the large one.
 The wings beat faster when speeding up or climbing, and slower or not at all when slowing down or gliding.
 
@@ -38,6 +38,8 @@ The wings beat faster when speeding up or climbing, and slower or not at all whe
 | `traces.js` | prints in snow and foam on water round the dragon, as one picture that shaders read |
 | `snow.js` | deep snow round the dragon, with drifts and thin places; feet and tail press it down |
 | `effects.js` | dust, spray, powder snow and camera shake |
+| `fire.js` | the jet of fire with sparks and smoke, burning grass and trees; melts snow on ground and trees to steam, mud and puddles |
+| `weather.js` | storms that belong to a place (`storms` in `map.json`): rain, lightning, dark sky, high seas, wet ground, lamps by day |
 | `index.html` | dragon and starting point menu, controls, camera |
 | `map.json` | the shared continent: coasts, lakes, mountains, rivers, forests, names and places to be built |
 | `land.js` | turns `map.json` into heights, dunes, colours, climate, trees and what grows where (`growth`); pure maths, also used by the tests |
@@ -61,6 +63,7 @@ The wings beat faster when speeding up or climbing, and slower or not at all whe
 | `regions/casterlyrock/` | the castle in a rock like a lying lion: `terrain.js` the rock, `caves.js` the Lion's Mouth and the harbour cave, `castle.js` yard, windows and balconies in the cliffs, golden gallery, garden, summer keep and ring fort, `works.js` gold mines and farms |
 | `regions/lannisport/` | the city under the Rock: `city.js` walls and lion gates, squares, palace, great sept, goldsmiths' tower, family towers, tourney field and farms, `harbour.js` quay, moles with the great light, ships, `parts.js` lions in stone and gold, the lion of the shield, colours (shared with the Rock) |
 | `regions/castleblack/` | the castle at the foot of the Wall: `castle.js` yard, towers (one leans, one crumbles), timber halls, covered ways, graves and the white trees beyond, `ascent.js` tunnel, stair, winch with a moving cage, cells, huts and engines on top, `parts.js` timber houses, galleries, trebuchet |
+| `regions/stormsend/` | the castle in the storm: `castle.js` oval wall, gate, drum tower and yard, `shore.js` cavern with its landing, ships, wrecks, spray and old stones, `parts.js` the wall, the horns of the tower, the stag |
 | `wall.js`, `ice.js` | the Wall from sea to sea: `wall.js` its line, height, gates, cleared forest and snow drifts from `wall` in `map.json` (pure maths), `ice.js` draws it in pieces that get finer near the camera |
 | `builder/` | parts for new towns, see below |
 | `REFERENCE.md` | short research notes, to help choose what to build next |
@@ -94,6 +97,7 @@ Most of a town can be written down in its `layout.json`; `regions/winterfell/` i
 | `builder/ground.js` | use it as `terrain` with shared ground: `layout.ground.forms` level, dig, raise and colour the land, `snow` lays or clears snow, `last` puts parks over trodden ground, `sand` clears the desert's sand |
 | `builder/mount.js` | `ground.js` with a mountain on top: `layout.mountain` has peaks, ridges and gorges that lead a way up (Eyrie, Driftmark) |
 | `builder/caves.js` | caves under shared land: `layout.caves` says where a mouth is, `ground.js` of the world leaves the rock face open there, the region builds what lies behind, `caveSpace` gives its walls, floor and `interior` (Casterly Rock) |
+| `builder/hollow.js` | walls and vault of bare rock behind such a mouth, with teeth of stone (Casterly Rock, Storm's End) |
 | `builder/plan.js` | streets drawn by hand (`streets`) and quarters filled with lanes (`districts`); `keep` stays free |
 | `builder/town.js` | a whole module: houses along the streets, squares with stalls, lamps, trees, people, sheep, landing stages with boats (`layout.town`, `piers`) |
 | `builder/homes.js` | houses of logs and rubble with steep roofs; with `style: 'city'` it lines the streets with `builder/townhouse.js`, with `style: 'mud'` with `builder/mudhouse.js` |

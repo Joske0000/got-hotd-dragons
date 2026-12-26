@@ -115,15 +115,15 @@ export function createEffects(THREE, scene) {
         puff(x - Math.sin(yaw) * back, y, z - Math.cos(yaw) * back, { size: stand * (0.12 + 0.2 * random()) * (plume ? 1.4 : 1), speed: (0.55 * stand + speed * 0.16) * (0.5 + 0.7 * random()), up: plume ? 1.5 : 0.95, life: 0.8 + 0.2 * Math.sqrt(stand), strength: 0.7, fall: 9.8, grow: 1.9, angle, tone: SPRAY });
       }
     },
-    /** The whole weight comes down, or pushes off. */
-    burst({ x, y, z }, stand, strength, water) {
+    /** The whole weight comes down, or pushes off (`leaving`, which stirs up dust but shakes nothing). */
+    burst({ x, y, z }, stand, strength, water, leaving = false) {
       const n = Math.round(18 + 26 * strength);
       for (let i = 0; i < n; i++) {
         const angle = (i / n) * Math.PI * 2 + random() * 0.3;
         const r = stand * (0.5 + random() * 0.6);
         puff(x + Math.cos(angle) * r, y, z + Math.sin(angle) * r, { size: stand * 0.75, speed: stand * (0.6 + strength), life: 2.2, strength: 0.3 + 0.4 * strength, water, angle });
       }
-      shake = Math.max(shake, strength * Math.min(1, stand / 9));
+      if (!leaving) shake = Math.max(shake, 0.6 * strength * Math.min(1, stand / 9));
     },
     footfall({ x, y, z }, stand, running) {
       for (let i = 0; i < 3 + running * 3; i++) puff(x, y, z, { size: stand * 0.24, speed: stand * 0.22, life: 1.1, strength: 0.3 + 0.2 * running });
@@ -182,10 +182,10 @@ export function createEffects(THREE, scene) {
         mesh.setMatrixAt(i, dummy.matrix);
       });
       fade.needsUpdate = mesh.instanceMatrix.needsUpdate = true;
-      shake *= Math.exp(-3.2 * dt);
+      shake *= Math.exp(-4.5 * dt);
       if (shake > 0.002) {
-        camera.position.y += Math.sin(clock * 47) * shake * 1.6;
-        camera.rotateZ(Math.sin(clock * 39 + 1) * shake * 0.012);
+        camera.position.y += Math.sin(clock * 31) * shake * 0.9;
+        camera.rotateZ(Math.sin(clock * 26 + 1) * shake * 0.01);
       }
     },
   };

@@ -12,7 +12,8 @@ const SIDE = 512;
 const CELL = 3; // metres
 /**
  * The ground that has burned round the camera, as a map every plant and the ground itself look at (burnAt() in
- * wind.js): red is how much is burnt, green how much it glows. The map repeats, so it moves along without copying.
+ * wind.js): red is how much is burnt, green how much it glows, blue how much of the snow the heat has melted. The map
+ * repeats, so it moves along without copying.
  */
 export function createBurnMap(THREE) {
   const data = new Uint8Array(SIDE * SIDE * 4);
@@ -60,6 +61,32 @@ export function createBurnMap(THREE) {
       data[n + 1] = glow * 255;
       marks++;
       changed = true;
+    },
+    /** How much of the snow at a point of the world is gone, 0..1. */
+    melted(x, z) {
+      const [i, j] = [Math.floor(x / CELL), Math.floor(z / CELL)];
+      return marks && this.inside(i, j) ? data[(wrap(j) * SIDE + wrap(i)) * 4 + 2] / 255 : 0;
+    },
+    /** Warms the ground round a point; returns how much snow that has taken away, in squares. */
+    melt(x, z, radius, amount) {
+      const [ci0, cj0] = [x / CELL - 0.5, z / CELL - 0.5];
+      const r = radius / CELL;
+      let gone = 0;
+      for (let j = Math.ceil(cj0 - r); j <= cj0 + r; j++) {
+        for (let i = Math.ceil(ci0 - r); i <= ci0 + r; i++) {
+          const near = 1 - Math.hypot(i - ci0, j - cj0) / r;
+          if (near <= 0 || !this.inside(i, j)) continue;
+          const n = (wrap(j) * SIDE + wrap(i)) * 4 + 2;
+          const now = Math.min(255, data[n] + amount * Math.min(1, near * 1.8) * 255);
+          gone += (now - data[n]) / 255;
+          data[n] = now;
+        }
+      }
+      if (gone) {
+        marks++;
+        changed = true;
+      }
+      return gone;
     },
     upload() {
       if (changed) map.needsUpdate = true;

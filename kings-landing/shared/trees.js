@@ -45,7 +45,9 @@ export function foliageMaterial(THREE, kit) {
         #ifdef USE_INSTANCING_COLOR
           ${SNOW}
           if (part > 0.5) vColor *= leafTint;
-          vPlant.y = snowLoad * (1.0 - charred);
+          // Heat takes the snow off a tree before the tree itself burns.
+          snowLoad *= 1.0 - smoothstep(0.1, 0.6, meltAt((modelMatrix * vec4(instanceMatrix[3].xyz, 1.0)).xz));
+          vPlant.y = snowLoad * (1.0 - smoothstep(0.0, 0.12, charred));
           vChar = charred;
         #endif`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>
@@ -116,7 +118,7 @@ export function foliageMaterial(THREE, kit) {
       .replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\nif (vPlant.x > 0.5) normal = normalize(vNormal);')
       .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>\nif (vPlant.x > 0.5) {${THROUGH(1.25, 0.12)}\n}`);
   };
-  material.customProgramCacheKey = () => 'foliage-3';
+  material.customProgramCacheKey = () => 'foliage-4';
   return material;
 }
 
@@ -212,6 +214,7 @@ function pictureMaterial(THREE, kit, album, hole) {
         ${WIND}`)
       .replace('#include <color_vertex>', `${SNOW}
         vChar = charred;
+        snowLoad *= (1.0 - smoothstep(0.1, 0.6, meltAt((modelMatrix * vec4(instanceMatrix[3].xyz, 1.0)).xz))) * (1.0 - smoothstep(0.0, 0.12, charred));
         vColor = leafTint;`)
       .replace('#include <beginnormal_vertex>', `
         vec4 frame = treeFrames[int(kind + 0.5)];
@@ -276,7 +279,7 @@ function pictureMaterial(THREE, kit, album, hole) {
         diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.78, 0.83, 0.9), laden * 0.66);`)
       .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>\n${THROUGH(0.9, 0.12)}`);
   };
-  material.customProgramCacheKey = () => 'tree-pictures-2';
+  material.customProgramCacheKey = () => 'tree-pictures-3';
   return material;
 }
 

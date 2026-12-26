@@ -1,15 +1,17 @@
 // Dragon fire and what it leaves behind: a jet that reaches far beyond the plume of the dragon model, grass that
-// catches fire and passes it on with the wind, trees that burn down, smoke, and black ground that glows for a while.
+// catches fire and passes it on with the wind, trees that burn down, sparks, smoke, and black ground that glows for a
+// while. In the snow the heat first melts what lies on the ground and on the trees: steam, mud and puddles.
 // Which plants there are comes from plantlife.js; how the ground, grass and leaves look when burnt is in their shaders.
 import { plantlifeOf } from '../kings-landing/shared/plantlife.js';
 import { windOf } from '../kings-landing/shared/wind.js';
 
-const JET = 760; // puffs of the jet
-const FLAMES = 2400;
-const PUFFS = 420; // of smoke
+const JET = 900; // puffs of the jet
+const FLAMES = 3000;
+const PUFFS = 520; // of smoke and steam
+const SPARKS = 900;
 const TICK = 0.1; // seconds between two steps of the fire
 const CELLS = 850; // squares of grass on fire at once
-const TREES = 110; // trees on fire at once
+const TREES = 170; // trees on fire at once
 const WIND = [0.93, -0.37];
 
 const NOISE = `
@@ -78,19 +80,22 @@ export function createFire(THREE, scene, { woodland = null } = {}) {
         if (r > 1.0) discard;
         vec2 q = vAt * 1.6 + vLook.y * 41.0;
         q += (vec2(noise(q * 1.4 + time * 0.9), noise(q * 1.4 + 9.0 - time * 0.8)) - 0.5) * 0.9;
-        float n = 0.5 * noise(q + time * 1.2) + 0.3 * noise(q * 2.4 - time * 1.8) + 0.2 * noise(q * 5.3 + time * 2.5);
-        float body = 1.0 - r - (n - 0.42) * 1.05;
-        float mask = smoothstep(0.02, 0.4, body) * smoothstep(1.0, 0.78, r);
-        float fade = smoothstep(0.0, 0.06, age) * (1.0 - smoothstep(0.62, 1.0, age)) * vNear;
+        float n = 0.46 * noise(q + time * 1.2) + 0.3 * noise(q * 2.6 - time * 1.8) + 0.24 * noise(q * 6.3 + time * 2.5);
+        float body = 1.0 - r - (n - 0.42) * 1.25;
+        float mask = smoothstep(0.02, mix(0.4, 0.95, 1.0 - smoothstep(0.08, 0.34, age)), body) * smoothstep(1.0, 0.6, r);
+        float fade = smoothstep(-0.004, 0.004, age) * (1.0 - smoothstep(0.6, 1.0, age)) * vNear;
         float soot = vLook.w * smoothstep(0.35, 0.7, age);
-        float heat = clamp((1.08 - age * 1.05) * (0.42 + 0.95 * body) + (n - 0.5) * 0.75, 0.0, 1.0) * (1.0 - 0.9 * soot);
-        vec3 color = vec3(0.95, 0.16, 0.012) * smoothstep(0.04, 0.45, heat);
-        color += vec3(0.55, 0.36, 0.05) * smoothstep(0.36, 0.75, heat);
-        color += vec3(0.35, 0.38, 0.22) * smoothstep(0.7, 1.0, heat);
-        color += vec3(0.05, 0.022, 0.012) * soot;
+        float heat = clamp((1.02 - age * 0.92) * (0.3 + 0.95 * body) + (n - 0.5) * 1.15, 0.0, 1.0) * (1.0 - 0.92 * soot);
+        // Near the mouth it is one stream and not a row of balls: streaks that run through all puffs alike.
+        float young = 1.0 - smoothstep(0.08, 0.34, age);
+        heat = mix(heat, clamp(0.02 + 1.35 * n * n + 0.32 * (1.0 - r), 0.0, 1.0) * (1.0 - 0.9 * soot), young);
+        vec3 color = vec3(0.05, 0.012, 0.004) + vec3(0.8, 0.085, 0.005) * smoothstep(0.05, 0.42, heat);
+        color += vec3(0.42, 0.27, 0.02) * smoothstep(0.32, 0.66, heat);
+        color += vec3(0.3, 0.42, 0.16) * smoothstep(0.62, 0.95, heat);
+        color += vec3(0.02, 0.012, 0.01) * soot;
         float a = mask * fade;
         if (a < 0.004) discard;
-        gl_FragColor = vec4(color * a * 0.8, a * mix(0.5, 0.7, soot));
+        gl_FragColor = vec4(color * a, a * mix(0.86, 0.72, soot));
         #include <colorspace_fragment>
       }`,
   }));
@@ -129,15 +134,15 @@ export function createFire(THREE, scene, { woodland = null } = {}) {
         vec2 q = vec2(vAt.x * 1.5, vAt.y * 2.1 - time * speed) + vLook.x * 57.0;
         q.x += (noise(q * 0.8 + 3.0) - 0.5) * 1.1 * vAt.y;
         float n = 0.55 * noise(q * 1.3) + 0.3 * noise(q * 2.9) + 0.15 * noise(q * 6.1);
-        float wide = mix(0.95, 0.12, pow(vAt.y, 0.75));
+        float wide = mix(0.98, 0.2, pow(vAt.y, 0.9));
         float body = 1.0 - abs(vAt.x) / wide;
-        float lick = body * 0.9 + (n - 0.62) * 1.7 * (0.35 + vAt.y) - vAt.y * 0.35;
+        float lick = body * 0.85 + (n - 0.56) * 2.3 * (0.4 + vAt.y) - vAt.y * 0.3;
         float mask = smoothstep(0.0, 0.28, lick) * smoothstep(0.0, 0.1, vAt.y) * smoothstep(1.0, 0.8, vAt.y) * smoothstep(1.0, 0.75, abs(vAt.x));
         float a = mask * vLook.y;
         if (a < 0.006) discard;
-        float heat = clamp(lick * 1.25 + 0.18 - vAt.y * 0.35, 0.0, 1.0);
-        vec3 color = mix(vec3(0.8, 0.09, 0.008), vec3(1.0, 0.42, 0.045), smoothstep(0.05, 0.55, heat)) + vec3(0.3, 0.38, 0.16) * smoothstep(0.55, 1.0, heat);
-        gl_FragColor = vec4(color * a, a * 0.45);
+        float heat = clamp(lick * 1.05 + 0.12 - vAt.y * 0.4 + (n - 0.5) * 0.5, 0.0, 1.0);
+        vec3 color = mix(vec3(0.55, 0.045, 0.004), vec3(1.0, 0.3, 0.022), smoothstep(0.05, 0.6, heat)) + vec3(0.25, 0.42, 0.12) * smoothstep(0.55, 1.0, heat);
+        gl_FragColor = vec4(color * a, a * 0.78);
         #include <colorspace_fragment>
       }`,
   }));
@@ -155,8 +160,10 @@ export function createFire(THREE, scene, { woodland = null } = {}) {
       uniform float time;
       varying vec2 vAt;
       varying vec4 vLook;
+      varying float vSteam;
       void main() {
         float age = (time - at.w) / look.x;
+        float steam = step(1.0, look.z);
         vAt = position.xy * 2.0;
         vLook = vec4(age, look.z, look.w, 0.0);
         vec3 p = at.xyz;
@@ -165,6 +172,7 @@ export function createFire(THREE, scene, { woodland = null } = {}) {
         p.xz += vec2(${WIND[0]}, ${WIND[1]}) * age * (0.6 + age) * look.y * 4.5 + vec2(sin(look.z * 40.0 + age * 5.0), cos(look.z * 70.0 + age * 4.0)) * look.y * 0.5 * age;
         vec4 mv = viewMatrix * vec4(p, 1.0);
         vLook.w = smoothstep(4.0, 40.0, -mv.z);
+        vSteam = steam;
         float size = age < 0.0 || age > 1.0 ? 0.0 : look.y * (0.6 + 2.6 * pow(age, 0.7));
         mv.xy += position.xy * size;
         gl_Position = projectionMatrix * mv;
@@ -173,6 +181,7 @@ export function createFire(THREE, scene, { woodland = null } = {}) {
       uniform float bright;
       varying vec2 vAt;
       varying vec4 vLook;
+      varying float vSteam;
       ${NOISE}
       void main() {
         float r = length(vAt);
@@ -184,6 +193,7 @@ export function createFire(THREE, scene, { woodland = null } = {}) {
         if (alpha < 0.004) discard;
         vec3 color = mix(vec3(0.055, 0.05, 0.048), vec3(0.36, 0.35, 0.34), smoothstep(0.05, 0.75, vLook.x)) * (0.7 + 0.6 * n) * bright;
         color += vec3(0.9, 0.22, 0.03) * pow(1.0 - vLook.x, 12.0) * 0.6;
+        color = mix(color, vec3(0.78, 0.82, 0.86) * (0.75 + 0.35 * n) * bright, vSteam);
         gl_FragColor = vec4(color, alpha);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
@@ -193,14 +203,81 @@ export function createFire(THREE, scene, { woodland = null } = {}) {
   group.add(smoke.mesh, flames.mesh, jet.mesh);
   let nextSmoke = 0;
   let smokeUntil = 0;
-  function puffSmoke(x, y, z, size, thick, lasts) {
+  function puffSmoke(x, y, z, size, thick, lasts, steam = 0) {
     const n = nextSmoke++ % PUFFS;
     smoke.data.at.setXYZW(n, x, y, z, time.value);
-    smoke.data.look.setXYZW(n, lasts, size, random(), thick);
+    smoke.data.look.setXYZW(n, lasts, size, random() * 0.99 + steam, thick);
     smoke.data.at.needsUpdate = smoke.data.look.needsUpdate = true;
     smoke.g.instanceCount = Math.min(PUFFS, nextSmoke);
     smokeUntil = Math.max(smokeUntil, time.value + lasts);
   }
+
+  // ---------- Sparks ----------
+  const sparks = sprites(THREE, SPARKS, ['at', 'look'], -0.5, new THREE.ShaderMaterial({
+    ...glowing,
+    uniforms: { time },
+    vertexShader: `
+      attribute vec4 at; // where it flew up, when
+      attribute vec4 look; // life, size, seed, how fast
+      uniform float time;
+      varying vec2 vAt;
+      varying float vAge;
+      void main() {
+        float age = (time - at.w) / look.x;
+        vAge = age;
+        vAt = position.xy * 2.0;
+        float t = age * look.x, a = look.z * 6.2831;
+        vec3 p = at.xyz;
+        p.y += look.w * t * (1.0 - 0.32 * age);
+        p.xz += vec2(${WIND[0]}, ${WIND[1]}) * t * (2.5 + 3.0 * age) + vec2(cos(a), sin(a)) * t * look.w * 0.35;
+        p += vec3(sin(t * 3.1 + a * 3.0), 0.5 * sin(t * 4.3 + a * 5.0), cos(t * 2.7 + a * 7.0)) * 0.7 * age * look.w * 0.25;
+        vec4 mv = viewMatrix * vec4(p, 1.0);
+        // Never thinner than a point of the picture.
+        float size = age < 0.0 || age > 1.0 ? 0.0 : max(look.y * (1.0 - 0.6 * age), -mv.z * 0.0016);
+        mv.xy += position.xy * size;
+        gl_Position = projectionMatrix * mv;
+      }`,
+    fragmentShader: `
+      uniform float time;
+      varying vec2 vAt;
+      varying float vAge;
+      void main() {
+        float a = smoothstep(1.0, 0.3, length(vAt)) * (1.0 - vAge) * smoothstep(0.0, 0.05, vAge);
+        gl_FragColor = vec4(mix(vec3(1.0, 0.62, 0.16), vec3(0.9, 0.12, 0.01), vAge) * a * 1.4, a * 0.3);
+        #include <colorspace_fragment>
+      }`,
+  }));
+  sparks.mesh.renderOrder = 8;
+  group.add(sparks.mesh);
+  let nextSpark = 0;
+  let sparkUntil = 0;
+  function spark(x, y, z, size, speed) {
+    const n = nextSpark++ % SPARKS;
+    const lasts = 1.4 + 2.6 * random();
+    sparks.data.at.setXYZW(n, x, y, z, time.value);
+    sparks.data.look.setXYZW(n, lasts, size * (0.6 + 0.8 * random()), random(), speed * (0.5 + random()));
+    sparks.data.at.needsUpdate = sparks.data.look.needsUpdate = true;
+    sparks.g.instanceCount = Math.min(SPARKS, nextSpark);
+    sparkUntil = Math.max(sparkUntil, time.value + lasts);
+  }
+
+  // ---------- Melting snow ----------
+  /** Heat on the ground round a point. Where there was snow it rises as steam. */
+  function warm(x, z, radius, amount) {
+    const gone = burn.melt(x, z, radius, amount);
+    if (gone > 0.15 && random() < Math.min(0.75, gone * 0.2)) {
+      const [px, pz] = [x + (random() - 0.5) * radius, z + (random() - 0.5) * radius];
+      const [i, j] = [Math.floor(px / 8), Math.floor(pz / 8)];
+      if (!snowy.has(keyOf(i, j))) {
+        if (snowy.size > 4000) snowy.clear();
+        const found = growthAt(px, pz, true);
+        snowy.set(keyOf(i, j), found > 0.3);
+      }
+      if (snowy.get(keyOf(i, j)) && ground) puffSmoke(px, ground(px, pz) + 1, pz, 3 + radius * 0.4 * (0.6 + random()), 0.5, 4 + 5 * random(), 1);
+    }
+  }
+  const snowy = new Map(); // squares of 8 m: whether there is snow
+  let ground = null; // floor() of the last update
 
   // Shown for the first frames with nothing in them, so that their shaders are ready before the first fire.
   let warming = 5;
@@ -215,15 +292,16 @@ export function createFire(THREE, scene, { woodland = null } = {}) {
   const spot = { color: new THREE.Color() };
   let fresh = 0;
   /** What there is to burn on a square: { fuel, height, y } or null. */
-  function growthAt(x, z) {
+  function growthAt(x, z, snowOnly = false) {
     for (const { group: space, sample } of life.meadows) {
       const { elements } = space.matrixWorld;
       Object.assign(spot, { y: 0, height: 1, dense: 1, snow: 0, sand: 0, wood: 0 });
       if (!sample(x - elements[12], z - elements[14], spot)) continue;
-      const fuel = Math.min(1, (spot.dense ?? 1) * (0.55 + 0.45 * spot.height)) * (1 - 0.92 * (spot.snow ?? 0)) * (1 - 0.6 * (spot.sand ?? 0));
+      if (snowOnly) return spot.snow ?? 0;
+      const fuel = Math.min(1, (spot.dense ?? 1) * (0.55 + 0.45 * spot.height)) * (1 - 0.92 * (spot.snow ?? 0) * (1 - burn.melted(x, z))) * (1 - 0.6 * (spot.sand ?? 0));
       return fuel > 0.12 ? { fuel, height: spot.height, y: spot.y } : null;
     }
-    return null;
+    return snowOnly ? 0 : null;
   }
   /** Sets the square at a point alight; `vigour` is how many squares further it may run. */
   function ignite(x, z, vigour) {
@@ -303,6 +381,8 @@ export function createFire(THREE, scene, { woodland = null } = {}) {
         }
         const char = Math.min(0.99, share ** 1.25);
         if (char - torch.char > 0.02) torch.forest.char(block, i, (torch.char = char));
+        if (share < 0.9 && random() < 0.35) warm(torch.x, torch.z, 7 + torch.about.height * 0.28, 0.16);
+        if (random() < 0.5) spark(torch.x + (random() - 0.5) * 3, torch.y + torch.about.height * (0.3 + 0.7 * random()), torch.z + (random() - 0.5) * 3, 0.22, 7);
         if (share < 0.12 || share > 0.8) continue;
         if (random() < 0.12) ignite(torch.x + (random() - 0.5) * 7, torch.z + (random() - 0.5) * 7, Math.max(5, torch.vigour - 1));
         if (torch.vigour > 1 && random() < 0.09) treesNear(torch.x + WIND[0] * 4, torch.z + WIND[1] * 4, 15, (forest, other, n, d) => d > 0.5 && random() < 0.22 && igniteTree(forest, other, n, torch.vigour - 1.3));
@@ -338,7 +418,7 @@ export function createFire(THREE, scene, { woodland = null } = {}) {
         crown.forEach(([a, r, h, s], k) => {
           const up = about.lies ? 0.5 : height * (0.16 + 0.6 * h);
           const out = r * size * (about.lies ? 3 : 2.4) * (1 - 0.5 * h);
-          put(x + Math.cos(a) * out, y + up, z + Math.sin(a) * out, height * (0.3 + 0.24 * s) * (k % 2 ? 1 : 0.75), height * 0.26, power, s);
+          put(x + Math.cos(a) * out, y + up, z + Math.sin(a) * out, height * (0.36 + 0.3 * s) * (k % 2 ? 1 : 0.75), height * 0.32, power, s);
         });
         centre.x += x * 6 * power;
         centre.y += (y + height * 0.5) * 6 * power;
@@ -372,7 +452,7 @@ export function createFire(THREE, scene, { woodland = null } = {}) {
   let blowing = 0;
   return {
     /** How far the fire of a dragon reaches, in metres. */
-    range: (wingspan) => Math.min(290, 75 + wingspan * 1.35),
+    range: (wingspan) => Math.min(330, 80 + wingspan * 1.6),
     get burning() {
       return { cells: cells.size, trees: alight, puffs: jet.g.instanceCount };
     },
@@ -384,6 +464,7 @@ export function createFire(THREE, scene, { woodland = null } = {}) {
     update(dt, { breath, floor, focus, light = 1 }) {
       time.value += dt;
       bright.value = light;
+      ground = floor;
       turn++;
       burn.follow(focus.x, focus.z);
       blowing += ((breath ? 1 : 0) - blowing) * Math.min(1, dt * 7);
@@ -395,9 +476,9 @@ export function createFire(THREE, scene, { woodland = null } = {}) {
         owed = Math.min(30, owed + dt * (JET * 0.92) / lasts);
         for (; owed >= 1; owed--) {
           const p = puffs[next++ % JET];
-          const back = random() * dt;
+          const back = (random() - 1) * dt; // the first step still follows and brings it to the lips
           const v = speed * (0.86 + 0.24 * random());
-          const [a, r] = [random() * 6.28, Math.sqrt(random()) * 0.085];
+          const [a, r] = [random() * 6.28, Math.sqrt(random()) * 0.12];
           // Any two directions across the jet.
           const flat = Math.hypot(breath.dx, breath.dz) || 1;
           const [sx, sz] = [breath.dz / flat, -breath.dx / flat];
@@ -405,11 +486,12 @@ export function createFire(THREE, scene, { woodland = null } = {}) {
           const [c, s] = [Math.cos(a) * r, Math.sin(a) * r];
           const [wx, wy, wz] = [breath.dx + sx * c + ux * s, breath.dy + uy * s, breath.dz + sz * c + uz * s];
           Object.assign(p, {
-            age: 0, life: lasts * (0.85 + 0.3 * random()), hit: false, seed: random(), soot: random() < 0.16 ? 1 : 0,
+            age: 0, life: lasts * (0.85 + 0.3 * random()), hit: false, seed: random(), soot: random() < 0.13 ? 1 : 0,
             x: breath.x + wx * v * back, y: breath.y + wy * v * back, z: breath.z + wz * v * back,
             vx: wx * v + breath.vx * 0.85, vy: wy * v + breath.vy * 0.85, vz: wz * v + breath.vz * 0.85,
-            size: stand * 0.16, grow: range * (0.1 + 0.05 * random()),
+            size: stand * 0.3, grow: range * (0.135 + 0.085 * random()),
           });
+          if (random() < 0.12) spark(breath.x + breath.dx * range * 0.5 * random(), breath.y + breath.dy * range * 0.5 * random(), breath.z + breath.dz * range * 0.5 * random(), 0.12 + stand * 0.02, 6 + stand * 0.6);
         }
       }
       let count = 0;
@@ -426,10 +508,13 @@ export function createFire(THREE, scene, { woodland = null } = {}) {
         p.x += p.vx * dt;
         p.y += p.vy * dt;
         p.z += p.vz * dt;
-        const size = p.size + p.grow * p.age ** 0.9 * (p.hit ? 1.15 : 1);
-        if ((n + turn) % 7 === 0 && p.age > 0.08) {
+        const size = p.size + p.grow * p.age ** 0.68 * (p.hit ? 1.15 : 1);
+        if ((n + turn) % 7 === 0 && p.age > 0.03) {
           const ground = floor(p.x, p.z, p.y);
-          if (p.y - size * 0.3 < ground) {
+          // Snow melts under the jet even where it only passes over it.
+          const over = p.y - size * 0.4 - ground;
+          if (ground > 0 && over < size * 0.7) warm(p.x, p.z, size * 0.85 + 3, 0.34 * Math.min(1, 1.15 - over / (size * 0.7)));
+          if (over < size * -0.1) {
             // It splashes and runs on along the ground.
             p.y = ground + size * 0.32;
             p.vx *= 0.72;
@@ -437,12 +522,12 @@ export function createFire(THREE, scene, { woodland = null } = {}) {
             p.vy = Math.abs(p.vy) * 0.08;
             if (!p.hit || random() < 0.3) {
               if (ground > 0 && p.age < 0.8) for (let k = 0; k < 3; k++) ignite(p.x + (random() - 0.5) * size * 0.8, p.z + (random() - 0.5) * size * 0.8, 13);
-              if (licks.length < 160 && random() < 0.35) licks.push({ x: p.x + (random() - 0.5) * size * 0.6, y: ground, z: p.z + (random() - 0.5) * size * 0.6, t: 0, lasts: ground > 0 ? 1.2 + 1.6 * random() : 0.5, size: size * (0.3 + 0.3 * random()), seed: random() });
+              if (licks.length < 300 && random() < 0.6) licks.push({ x: p.x + (random() - 0.5) * size * 0.6, y: ground, z: p.z + (random() - 0.5) * size * 0.6, t: 0, lasts: ground > 0 ? 1.6 + 2.6 * random() : 0.5, size: Math.min(13, size * (0.28 + 0.4 * random())), seed: random() });
             }
             p.hit = true;
           }
-          if (p.age < 0.85) treesNear(p.x, p.z, size * 0.4 + 2, (forest, block, i) => {
-            if (random() < 0.5 && p.y - size * 0.4 < forest.about(block, i).y + forest.about(block, i).height) igniteTree(forest, block, i, 8);
+          if (p.age < 0.85) treesNear(p.x, p.z, size * 0.5 + 4, (forest, block, i) => {
+            if (random() < 0.5 && p.y - size * 0.6 < forest.about(block, i).y + forest.about(block, i).height) igniteTree(forest, block, i, 8);
           });
         }
         at.setXYZW(count, p.x, p.y, p.z, size);
@@ -464,6 +549,7 @@ export function createFire(THREE, scene, { woodland = null } = {}) {
         burn.upload();
       }
       smoke.mesh.visible = time.value < smokeUntil || warming > 0;
+      sparks.mesh.visible = time.value < sparkUntil || warming > 0;
 
       // Fire lights up what is round it, most of all at night.
       const flicker = 0.85 + 0.1 * Math.sin(time.value * 23) + 0.05 * Math.sin(time.value * 41);
@@ -471,7 +557,7 @@ export function createFire(THREE, scene, { woodland = null } = {}) {
       if (breath) {
         breathLight.position.set(breath.x + breath.dx * breath.range * 0.35, breath.y + breath.dy * breath.range * 0.35 + 3, breath.z + breath.dz * breath.range * 0.35);
         breathLight.distance = breath.range * 1.5;
-        breathLight.userData.power = breath.range ** 1.6 * 9;
+        breathLight.userData.power = breath.range ** 1.6 * 4.5;
       }
       breathLight.intensity = blowing > 0.01 ? blowing * flicker * dark * (breathLight.userData.power ?? 0) : 0;
       fieldLight.distance = 60 + Math.min(200, centre.w * 2.2);

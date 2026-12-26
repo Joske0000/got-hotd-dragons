@@ -20,6 +20,12 @@ export function createFlight({ wingspan = 100, stand = clamp(wingspan * 0.09, 0.
   const run = 1.15 * pace;
   const touchdownSpeed = clamp(1.25 * pace, 4, 14);
   const flareHeight = Math.max(22, stand * 4);
+  // Coming down to land it falls fast and brakes hard on its wings: the last metres go by in a moment, softly.
+  const settle = 1 + 0.28 * Math.sqrt(stand); // m/s, how fast the feet meet the ground
+  const brake = 7 + 0.45 * stand; // m/s2
+  const plunge = 16 + 0.7 * stand; // m/s
+  // Lifting or catching its whole weight without the help of speed takes quick, full beats, the more so for the biggest.
+  const hurry = clamp(1.35 + 0.3 * Math.sqrt(stand), 1.4, 2.7);
   const state = {
     x, y, z, yaw, pitch: 0, roll: 0, speed: landed ? 0 : 55, landed,
     hip: landed ? y + stand : y, turnRate: 0, sink: 0, dip: 0, flare: 0, crouch: 0, launch: 0,
@@ -41,9 +47,9 @@ export function createFlight({ wingspan = 100, stand = clamp(wingspan * 0.09, 0.
     if (throttle > 0 || boost) beat += 0.35;
     if (climb > 0) beat += 0.25;
     if (throttle < 0) beat -= 0.3;
-    if (state.flare > 0.3) beat = 0.95;
-    if (leap > 2 || state.crouch > 0.1) beat = 1.6;
-    state.beat = ease(state.beat, clamp(beat, 0.4, 2.2), 2.5, dt);
+    const labour = state.landed ? state.crouch : Math.max(state.flare, clamp((3.4 - aloft) / 1.6, 0, 1));
+    if (labour > 0.1) beat = Math.max(beat, beat + (hurry - beat) * labour);
+    state.beat = ease(state.beat, clamp(beat, 0.4, 2.8), labour > 0.1 ? 7 : 2.5, dt);
     state.power = ease(state.power, effort ? 1 : 0, 3, dt);
     state.glide = ease(state.glide, effort ? 0 : diving ? 0.9 : throttle < 0 ? 0.35 : 0, 2, dt);
   }
@@ -160,15 +166,17 @@ export function createFlight({ wingspan = 100, stand = clamp(wingspan * 0.09, 0.
     // Low over deep water the feet come down and touch it.
     state.skim = ease(state.skim, bed <= 0 && !landing && height < stand * 0.9 && climb <= 0 && !state.launch ? 1 : 0, 3, dt);
     const low = stand * (1 - 0.3 * state.skim);
-    state.pitch = ease(state.pitch, landing ? 0.36 : Math.max(climb * 0.65, over, state.launch > 0 ? 0.45 * state.launch : -Infinity), (2.2 + (lifting ? 3.5 * way.soon : 0)) * agility * settled, dt);
+    // It rears up to brake and comes level again before the tail would touch.
+    const rear = 0.2 + 0.38 * clamp(height / (stand * 1.6), 0, 1);
+    state.pitch = ease(state.pitch, landing ? rear : Math.max(climb * 0.65, over, state.launch > 0 ? 0.45 * state.launch : -Infinity), (2.2 + (lifting ? 3.5 * way.soon : 0)) * agility * settled, dt);
     state.roll = ease(state.roll, turn * 0.6 * (1 - 0.7 * state.flare), 2.5 * agility, dt);
 
     if (landing) {
-      state.speed = towards(state.speed, touchdownSpeed, Math.max(9, state.speed * 0.9) * dt);
+      state.speed = towards(state.speed, touchdownSpeed, Math.max(12, state.speed * 1.35) * dt);
     } else {
       const top = boost ? 170 : 95;
       const push = state.speed < top ? 1 : 0;
-      state.speed += ((throttle > 0 ? throttle * 28 * push : throttle * 28) + (boost ? 45 * push : 0) - Math.sin(state.pitch) * (lifting ? 12 : 22)) * dt;
+      state.speed += ((throttle > 0 ? throttle * 28 * push : throttle * 36) + (boost ? 45 * push : 0) - Math.sin(state.pitch) * (lifting ? 12 : 22)) * dt;
       if (!throttle && !boost) state.speed = ease(state.speed, 55, 0.25, dt);
       // Strong wingbeats carry it up a mountainside.
       if (lifting && state.speed < 38) state.speed = Math.min(38, state.speed + 26 * dt);
@@ -181,9 +189,9 @@ export function createFlight({ wingspan = 100, stand = clamp(wingspan * 0.09, 0.
 
     leap *= Math.exp(-1.1 * dt);
     // Flying follows the nose; the flare sinks on beating wings, softer the closer the ground is.
-    const cushion = -(0.6 + Math.min(1, stand / 6) + clamp(height, 0, flareHeight) * 0.42);
+    const cushion = -Math.min(plunge, Math.sqrt(settle * settle + 2 * brake * Math.max(0, height)));
     // Too slow to carry the weight: braking in the air sinks towards a landing.
-    const stall = throttle < 0 && climb <= 0 ? 9 * clamp((40 - state.speed) / 18, 0, 1) : 0;
+    const stall = throttle < 0 && climb <= 0 ? plunge * clamp((58 - state.speed) / 26, 0, 1) : 0;
     // The legs push for a moment before the jump has its full speed.
     const push = state.launch > 0 ? clamp(((1 - state.launch) * rising) / (gather * 0.6), 0, 1) : 1;
     const climbing = Math.sin(state.pitch) * state.speed + leap * push * push * (3 - 2 * push) - stall;

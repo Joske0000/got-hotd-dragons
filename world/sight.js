@@ -8,8 +8,9 @@ const WAVES = 3; // metres above the sea that stay dry
 export function createSight({ floor, ground, ceiling = () => Infinity }) {
   /** Is a point inside something, or closer than `margin` to what is below or above it? */
   const blocked = (x, y, z, margin) => y < floor(x, z, y) + margin || y > ceiling(x, z, y) - margin;
-  /** The lowest a camera may go: nothing takes it below the land or the waves. */
-  const lowest = (x, z, margin = 1.5) => {
+  /** The lowest a camera may go: nothing takes it below the land or the waves. With `y` it may be in a cave or a hall. */
+  const lowest = (x, z, y, margin = 1.5) => {
+    if (y !== undefined && ceiling(x, z, y) < Infinity) return Math.max(floor(x, z, y) + margin, ground(x, z) < 0.5 ? WAVES : 0);
     const land = ground(x, z);
     return Math.max(land + margin, land < 0.5 ? WAVES : 0);
   };
@@ -41,7 +42,7 @@ export function createSight({ floor, ground, ceiling = () => Infinity }) {
     /** A free camera went from `last` to `now` (both are points): moves `now` back out of whatever it ran into. */
     keepOut(last, now, margin = 1) {
       const settle = (x, y, z) => {
-        const h = Math.max(y, lowest(x, z));
+        const h = Math.max(y, lowest(x, z, y));
         if (blocked(x, h, z, margin)) return false;
         now.set(x, h, z);
         return true;
