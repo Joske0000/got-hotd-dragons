@@ -96,7 +96,12 @@
     const effects = createEffects(THREE, scene);
     const breeze = windOf(THREE);
     const woodland = createWoodland(THREE, scene, { effects });
-    const fire = createFire(THREE, scene, { woodland });
+    const fire = createFire(THREE, scene, {
+      woodland,
+      onSunk(x, z, length) {
+        for (const { origin: [ox, oz], surface, terrain } of world.regions) surface?.lower(x - ox, z - oz, length * 0.6, (u, v) => (terrain.getHeight(u, v) < 0.5 ? -1000 : null));
+      },
+    });
 
     // low, medium, high or extreme: how much detail there is. The resolution follows by itself, see adapt().
     const world = await createWorld(THREE, { scene, config, loadJson, loadModule, quality, onLoad: (region) => (region.surface = createSurface(THREE, renderer, region)) });
@@ -110,7 +115,7 @@
 
     // One sea for the whole world, with moving waves round the camera. It looks at the picture drawn so far.
     const view = createView(THREE, renderer);
-    const sea = createSea(THREE, renderer, { shore: ground.shore, view, traces, sky: atmosphere.sky, storm: weather.sea, level: config.sea.level });
+    const sea = createSea(THREE, renderer, { shore: ground.shore, view, traces, sky: atmosphere.sky, storm: weather.sea, silt: (map.silt ?? []).map((s) => s.line), level: config.sea.level });
     scene.add(sea.group);
 
     // ---------- Menu ----------
@@ -284,21 +289,18 @@
     let time = params.get('time') ?? 'golden';
     atmosphere.setTime(time);
 
-    // The ground as the dragon meets it. Rivers and shallows have a bed to stand on (heights below 0, see flight.js) and
-    // are swum through where they are too deep for that; the open sea is not for walking. A house that would not carry
-    // the dragon is no roof to land on.
+    // The ground as the dragon meets it. Where water is shallow it stands on the bed (heights below 0, see flight.js),
+    // where it is deep it swims, sunk in to the belly. A house that would not carry the dragon is no roof to land on.
     const WADE = 0.6; // lengths of the leg
-    const RIVER = 8; // metres
     function footing(x, z, y) {
       const h = world.floor(x, z, y);
-      if (h <= 0) {
-        const bed = world.bed(x, z, y);
-        return bed > -RIVER ? Math.min(Math.max(bed, -WADE * stand), -0.01) : 0;
-      }
+      if (h <= 0) return Math.min(Math.max(world.bed(x, z, y), -WADE * stand), -0.01);
       if (y !== undefined && world.ceiling(x, z, y) < Infinity) return h;
       const bed = world.ground(x, z);
       return h - bed > 1 && ruins.yields(x, z, weight) ? bed : h;
     }
+    /** Bare rock or earth, which claws can climb, and nothing that was built. */
+    const rock = (x, z) => world.floor(x, z) - Math.max(0, world.ground(x, z)) < 1;
     /** The same for the whole body: across a roof it lies on the ridge and not in the gaps beside it. */
     function perch(x, z, y) {
       const h = footing(x, z, y);
@@ -476,8 +478,9 @@
         const height = (side, front) => {
           const [s, f] = [side * unit, front * unit];
           const y = footing(state.x + Math.sin(state.yaw) * f + Math.cos(state.yaw) * s, state.z + Math.cos(state.yaw) * f - Math.sin(state.yaw) * s, state.y);
-          if (y > state.y + stand * 0.6) return state.y;
-          return THREE.MathUtils.clamp(y, state.y - stand * 0.45, state.y + stand * 0.45);
+          const most = 0.45 + 0.9 * state.climbing;
+          if (y > state.y + stand * 0.6 && state.climbing < 0.2) return state.y;
+          return THREE.MathUtils.clamp(y, state.y - stand * most, state.y + stand * most);
         };
         pitch = Math.atan2((height(-4, 5) + height(4, 5) - height(-2, -3) - height(2, -3)) / 2, 8 * unit);
         roll = Math.atan2((height(4, 5) + height(2, -3) - height(-4, 5) - height(-2, -3)) / 2, 6 * unit);
@@ -575,7 +578,7 @@
         const input = readInput();
         const { state } = flight;
         const down = state.landed || input.climb < 0 || input.throttle < 0;
-        flight.update(dt, input, down ? perch : overRoofs, world.ceiling);
+        flight.update(dt, input, down ? perch : overRoofs, world.ceiling, rock);
         ruins.update(dt, state, { stand, wingspan, weight });
         woodland.update(dt, state, { stand, wingspan }, world.floor);
         lean(dt, state);
@@ -606,7 +609,7 @@
         if ((tick += delta) > 0.25) {
           world.stream(state);
           const altitude = Math.max(0, state.hip - stand - world.floor(state.x, state.z, state.y));
-          const doing = !state.landed ? (state.flare > 0.4 ? 'landing' : state.glide > 0.5 ? 'gliding' : 'flying') : Math.abs(state.speed) < 0.3 ? 'standing' : state.speed > flight.walk * 1.3 ? 'running' : 'walking';
+          const doing = !state.landed ? (state.flare > 0.4 ? 'landing' : state.glide > 0.5 ? 'gliding' : 'flying') : state.y < -0.45 * stand ? 'swimming' : state.climbing > 0.4 ? 'climbing' : Math.abs(state.speed) < 0.3 ? 'standing' : state.speed > flight.walk * 1.3 ? 'running' : 'walking';
           $('hud').innerHTML = `<b>${Math.round(state.speed * 3.6)}</b> km/h  ·  <b>${Math.round(altitude)}</b> m above ground\n${doing} · ${Math.round(frames / tick)} fps\n${heading(state)}`;
           window.__FLIGHT__ = { ...state, regions: world.loaded(), fps: Math.round(frames / tick), calls: renderer.info.render.calls, triangles: renderer.info.render.triangles };
           tick = frames = 0;

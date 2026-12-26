@@ -1,6 +1,7 @@
 import { createKit, createRandom, walk } from '../shared/kit.js';
 import { between } from '../shared/near.js';
 import { createHarbourDetail } from './detail.js';
+import { signShips, wreck } from '../shared/afloat.js';
 import { createShips } from './ships.js';
 
 // River harbour on the north bank of the Blackwater, between the city wall and the water.
@@ -268,32 +269,38 @@ export function createModule(THREE, { layout, terrain, quality = 'medium', seed 
     kit.group.add(mesh);
     return mesh;
   };
+  const soot = new THREE.Color();
   const ships = Object.entries(createShips(THREE, kit)).map(([name, [far, near]]) => {
     const [type, sailing] = name.split('_');
     const list = fleet[type].filter((ship) => type === 'boat' || ship.moored === !sailing);
     const pair = { list, sailing, roll: type === 'boat' ? 0.07 : 0.025, far: instances(far, list.length, true), near: instances(near, list.length, true) };
     pair.near.frustumCulled = false;
+    pair.size = signShips(THREE, kit, type, list);
+    for (const mesh of [pair.far, pair.near]) mesh.setColorAt(0, soot.setScalar(1));
     return pair;
   });
   for (const type of ['galley', 'cog']) sites.moored.push(...fleet[type].filter((ship) => ship.moored).map((ship) => ({ ...ship, type })));
 
   // Moves every ship with the swell and picks the detailed or the simple version by distance.
   function bob(time, camera) {
-    for (const { far, near, list, roll, sailing } of ships) {
+    for (const { far, near, list, roll, sailing, size } of ships) {
       far.count = near.count = 0;
       for (const ship of list) {
+        const w = wreck(ship, size);
+        if (w.gone) continue;
         const drift = sailing ? Math.sin(time * 0.05 + ship.phase) * 5 : 0;
         const x = ship.x + Math.cos(ship.yaw) * drift;
         const z = ship.z - Math.sin(ship.yaw) * drift;
-        dummy.position.set(x, Math.sin(time * 0.9 + ship.phase) * 0.18, z);
-        dummy.rotation.set(Math.sin(time * 0.7 + ship.phase * 1.7) * roll, ship.yaw, Math.sin(time * 0.55 + ship.phase) * 0.012);
+        dummy.position.set(x, Math.sin(time * 0.9 + ship.phase) * 0.18 - w.down, z);
+        dummy.rotation.set(Math.sin(time * 0.7 + ship.phase * 1.7) * roll + w.heel, ship.yaw, Math.sin(time * 0.55 + ship.phase) * 0.012 + w.trim);
         dummy.scale.setScalar(ship.scale);
         dummy.updateMatrix();
         const close = camera && Math.hypot(camera.position.x - x, camera.position.y, camera.position.z - z) < NEAR;
         const mesh = close ? near : far;
+        mesh.setColorAt(mesh.count, soot.setScalar(1 - 0.9 * w.char));
         mesh.setMatrixAt(mesh.count++, dummy.matrix);
       }
-      far.instanceMatrix.needsUpdate = near.instanceMatrix.needsUpdate = true;
+      for (const mesh of [far, near]) mesh.instanceMatrix.needsUpdate = mesh.instanceColor.needsUpdate = true;
     }
   }
   bob(0);

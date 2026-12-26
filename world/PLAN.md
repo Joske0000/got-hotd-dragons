@@ -24,12 +24,14 @@ One piece at a time; each is usable as soon as it is added to `world.json`. The 
 | 18 | Casterly Rock and Lannisport: a lion of rock 300 m high by the sea with windows, balconies and halls in its cliffs, a cavern as its gate, a sea cave with ships, a summer keep and a beacon on top, gold mines; beside it a walled city of ochre houses with four squares, a palace, a great sept with a ribbed dome, a gilded tower and a wide harbour | done |
 | 19 | Castle Black and the Wall: 213 m of ice over 22 km from sea to sea, with a walkway on top, a tunnel a light dragon can walk through, a shadow at any distance and the old forest cut back beyond it; at its foot towers and timber halls round a muddy yard, a stair of twelve flights and a winch that rides up and down | done |
 | 20 | Storm's End: the first place with weather of its own, a storm that gathers over the last seven kilometres (rain, lightning, high seas, wet ground, lamps by day); one smooth oval wall, twelve metres thick towards the land and twice that towards the sea, and in it a single drum tower that ends in a fist of sixteen stone horns, with a fire on the roof; white cliffs with spray, a cavern with a barred landing below the castle that a dragon can fly into, wrecks on the reefs, old standing stones, a hamlet on the road | done |
+| 21 | Riverrun: three red walls that rise straight out of two rivers and a moat, a three-sided keep with a hall like a ship's bow, a tower with a turning water wheel, a water gate, a godswood; mills, a ferry, a village and an army camp on the banks; a muddy red river that mixes with a clear one | done |
+| 22 | Dragonstone built anew: an island half as wide with the volcano close behind, a crag with a castle of horned towers round one tall keep, a hall like a sleeping dragon to walk into through its jaws, a walled stair down to a gate on the beach, a fishing village in the bay | done |
+| 23 | Ships that burn and sink; dragons that land in the sea, swim and climb out over cliffs | done |
 
 ## Places still to be built
 
 | Place | Part of the continent | What makes it recognisable |
 |---|---|---|
-| Riverrun | the Riverlands | a three-sided castle between two rivers and a moat |
 | Gulltown | the Vale | a walled port on a bay under the mountains |
 | The Stepstones | the Narrow Sea | bare islands, caves, wrecks and a war camp |
 

@@ -38,10 +38,10 @@
       "layout": "layout.json",
       "terrain": "terrain.js",
       "origin": [12000, -11900],
-      "half_size": [1400, 1400],
-      "outworks": [-1200, -3100, 3500, -1400],
+      "half_size": [900, 1000],
+      "outworks": [0, -2200, 2600, -500],
       "load_distance": 5000,
-      "modules": ["cliffs.js", "fortress.js", "harbour.js", "volcano.js"]
+      "modules": ["castle.js", "shore.js", "volcano.js", "../../builder/town.js"]
     },
     {
       "id": "winterfell",
@@ -211,6 +211,19 @@
       "half_size": [780, 780],
       "load_distance": 5500,
       "modules": ["castle.js", "shore.js", "../../builder/town.js"]
+    },
+    {
+      "id": "riverrun",
+      "name": "Riverrun",
+      "place": "riverrun",
+      "ground": "shared",
+      "base": "regions/riverrun/",
+      "layout": "layout.json",
+      "terrain": "../../builder/ground.js",
+      "origin": [-18850, -24800],
+      "half_size": [900, 900],
+      "load_distance": 5500,
+      "modules": ["castle.js", "banks.js", "../../builder/town.js"]
     }
   ]
 }

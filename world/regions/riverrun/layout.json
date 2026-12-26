@@ -1,0 +1,122 @@
+{
+  "id": "riverrun",
+  "note": "Our own version of the castle between two rivers: three walls that rise straight out of the water, a three-sided keep whose upper hall juts out like the bow of a ship, a tower with a great wheel in the current, and on the third side a moat that two sluices fill. Outside are a village on the river road, mills, orchards and the camp of a host. Metres, +x east, +z south, heights above the water.",
+  "palette": {"stone": "#a98a70", "stone_shade": "#75594a", "trim": "#c4aa8c", "roof": "#47586b", "timber": "#4c3b2e", "wood": "#76604a", "banner": "#2c4f86", "red": "#9c2b2b", "silver": "#d3d8dc"},
+  "ground": {
+    "tones": {"meadow": "#6d7a3e", "turf": "#5b6e35", "yard": "#84705a", "paved": "#94826d", "mud": "#74583f", "road": "#80674c", "redmud": "#8a5a42", "gravel": "#8b8577"},
+    "streets": {"main": "mud", "lane": "mud", "path": "road", "yard": "mud"},
+    "forms": [
+      {"outline": [[-900, -640], [420, -720], [470, -100], [420, 480], [330, 900], [-780, 900]], "top": 8, "slope": 330, "only": "dig", "lumpy": 2.5},
+      {"at": [-150, 150], "radius": 720, "wood": 0.05, "farm": 0.55, "tone": "meadow", "amount": 0.35, "rocky": 1, "fray": 120},
+      {"line": [[-900, -300], [-720, -262], [-540, -268], [-350, -228], [-150, -184], [60, -196], [240, -222], [420, -280], [640, -400]], "width": 104, "top": -7, "slope": 26, "only": "dig"},
+      {"line": [[285, -150], [240, 0], [172, 200], [178, 330], [215, 450], [205, 600], [130, 800], [95, 960]], "width": 122, "top": -7, "slope": 26, "only": "dig"},
+      {
+        "line": [[285, -150], [240, 0], [172, 200], [178, 330], [215, 450], [205, 600], [130, 800], [95, 960]],
+        "width": 176,
+        "tone": "redmud",
+        "amount": 0.8,
+        "bare": 0.6,
+        "wood": 0,
+        "farm": 0,
+        "fray": 8,
+        "ragged": 6
+      },
+      {
+        "line": [[-900, -300], [-720, -262], [-540, -268], [-350, -228], [-150, -184], [60, -196], [240, -222], [420, -280], [640, -400]],
+        "width": 136,
+        "tone": "gravel",
+        "amount": 0.6,
+        "bare": 0.4,
+        "wood": 0,
+        "farm": 0,
+        "fray": 8,
+        "ragged": 5
+      },
+      {"outline": [[334, -234], [-276, -183], [136, 333]], "top": 8, "slope": 60, "only": "raise"},
+      {"line": [[-196, -172], [-156, -100], [84, 201], [130, 262]], "width": 34, "top": -4, "slope": 9, "only": "dig"},
+      {"line": [[-196, -172], [-156, -100], [84, 201], [130, 262]], "width": 56, "tone": "redmud", "amount": 0.6, "bare": 0.6, "wood": 0, "farm": 0, "fray": 4},
+      {"line": [[-150, -184], [60, -196], [240, -222], [420, -280]], "width": 104, "top": -7, "slope": 22, "only": "dig"},
+      {"line": [[285, -150], [240, 0], [172, 200], [178, 330]], "width": 122, "top": -7, "slope": 22, "only": "dig"},
+      {"outline": [[229, -153], [-136, -123], [111, 186]], "top": 8, "slope": 4, "tone": "yard", "amount": 0.9, "bare": 1, "wood": 0, "farm": 0, "fray": 2},
+      {"line": [[34, -150], [34, -96]], "width": 17, "top": -4, "slope": 1.5, "only": "dig"},
+      {"line": [[-14, 34], [26, 10], [84, -16]], "width": 12, "tone": "paved", "amount": 0.95, "bare": 1, "wood": 0, "farm": 0},
+      {"at": [84, -16], "radius": 17, "tone": "paved", "amount": 0.95, "bare": 1, "wood": 0, "farm": 0},
+      {"outline": [[96, 54], [142, 14], [156, 28], [118, 140], [104, 138]], "tone": "turf", "amount": 0.95, "bare": 0.05, "wood": 0, "farm": 0, "last": true},
+      {"at": [-230, 16], "radius": 64, "top": 8, "slope": 40, "tone": "meadow", "amount": 0.4, "wood": 0, "farm": 0, "fray": 16},
+      {"at": [-200, 372], "radius": 98, "top": 8, "slope": 40, "tone": "mud", "amount": 0.5, "bare": 0.34, "wood": 0, "farm": 0, "ragged": 14, "fray": 20},
+      {"at": [-452, 196], "radius": 24, "tone": "mud", "amount": 0.8, "bare": 1, "wood": 0, "farm": 0, "ragged": 5, "fray": 6},
+      {"outline": [[-560, -60], [-430, -90], [-400, 60], [-540, 90]], "tone": "turf", "amount": 0.5, "wood": 0, "farm": 0, "fray": 8},
+      {"line": [[-250, -170], [-150, -20], [-20, 140], [90, 300]], "width": 150, "tone": "turf", "amount": 0.3, "bare": 0.25, "wood": 0, "farm": 0, "fray": 20},
+      {"at": [-200, 372], "radius": 150, "bare": 0.25, "wood": 0, "farm": 0, "fray": 20},
+      {"outline": [[-86, -98], [-14, -104], [4, -70], [-6, -52], [-60, -60]], "tone": "turf", "amount": 0.75, "bare": 0.1, "wood": 0, "farm": 0, "fray": 4, "ragged": 5, "last": true},
+      {"outline": [[36, 36], [88, 26], [92, 52], [84, 100], [60, 84]], "tone": "turf", "amount": 0.75, "bare": 0.1, "wood": 0, "farm": 0, "fray": 4, "ragged": 5, "last": true},
+      {"outline": [[150, -20], [186, -40], [176, -4], [158, 14]], "tone": "turf", "amount": 0.75, "bare": 0.1, "wood": 0, "farm": 0, "fray": 4, "ragged": 4, "last": true}
+    ]
+  },
+  "streets": [
+    {"line": [[-66, 75], [-130, 122], [-210, 166], [-320, 190]], "width": 9, "kind": "path", "level": true, "empty": true},
+    {"line": [[-320, 190], [-452, 196], [-600, 186]], "width": 9, "kind": "main", "level": true},
+    {"line": [[-600, 186], [-760, 160], [-930, 150]], "width": 8, "kind": "path", "level": true, "empty": true},
+    {"line": [[-130, 122], [-84, 250], [-40, 380], [30, 520], [60, 700], [20, 900]], "width": 7, "kind": "path", "level": true, "empty": true},
+    {"line": [[-452, 196], [-470, 290], [-520, 380]], "width": 6, "kind": "lane", "level": true},
+    {"line": [[-320, 190], [-352, 60], [-350, -60], [-330, -150]], "width": 6, "kind": "path", "level": true, "empty": true},
+    {"line": [[-540, 188], [-590, 90], [-600, 0]], "width": 6, "kind": "lane", "level": true}
+  ],
+  "keep": [
+    {"at": [60, -20], "radius": 240},
+    {"at": [-230, 16], "radius": 78},
+    {"at": [-200, 372], "radius": 108},
+    {"at": [-452, 196], "radius": 25},
+    {"outline": [[-560, -60], [-430, -90], [-400, 60], [-540, 90]]}
+  ],
+  "castle": {
+    "corners": [[225, -150], [-130, -120], [110, 180]],
+    "yard": 8,
+    "high": 18,
+    "gate": {"at": [-10, 30], "facing_deg": -51.34},
+    "keep": {"at": [132, -86], "size": 36, "high": 52, "facing_deg": 124.6},
+    "watergate": [34, -134],
+    "sept": [24, -40],
+    "godswood": [122, 70]
+  },
+  "moat": [[-196, -172], [-156, -100], [84, 201], [130, 262]],
+  "rivers": {
+    "tumblestone": [[-900, -300], [-720, -262], [-540, -268], [-350, -228], [-150, -184], [60, -196], [240, -222], [420, -280], [640, -400]],
+    "red_fork": [[285, -150], [240, 0], [172, 200], [178, 330], [215, 450], [205, 600], [130, 800], [95, 960]]
+  },
+  "mills": [[-330, -172], [-395, -184]],
+  "camp": {"at": [-200, 372], "radius": 92},
+  "orchard": [[-560, -60], [-430, -90], [-400, 60], [-540, 90]],
+  "ferry": {"from": [104, 452], "to": [306, 452]},
+  "town": {
+    "moss": 1.4,
+    "colours": {"stone": "#a98a70", "dark": "#75594a", "trim": "#c4aa8c", "roof": "#5a5148", "timber": "#4c3b2e", "wood": "#76604a", "banner": "#2c4f86"},
+    "homes": {
+      "stoneShare": 0.45,
+      "colours": {
+        "logs": ["#6d5a45", "#7a654e", "#5f4e3d"],
+        "roofs": ["#8a7650", "#7a6a48", "#96815a", "#6f6446"],
+        "rubble": ["#a08a74", "#8f7c69", "#b09a82", "#857465"],
+        "doors": ["#2c4f86", "#6e2f2a", "#4a3a2c", "#3a4a44"]
+      }
+    },
+    "density": 0.9,
+    "gap": [2, 8],
+    "tall": 0.18,
+    "per_route": 14,
+    "squares": [{"at": [-452, 196], "radius": 23, "stalls": 7, "well": true}],
+    "houses": [{"at": [-430, 168], "facing_deg": 0, "size": [19, 10], "floors": 2, "sign": true}, {"at": [-484, 226], "facing_deg": 180, "size": [15, 9], "floors": 2, "sign": true}],
+    "cloths": ["#5e6b7a", "#7a5a44", "#8a7a5c", "#6a3f38", "#4a5a4a", "#8d8674"],
+    "livery": {"coat": "#2c4f86", "cape": "#8f2a2a", "helm": "#8a9095"},
+    "awnings": ["#2c4f86", "#9c2b2b", "#c9bfa6"],
+    "trees": ["oak", "birch", "oak"],
+    "tree_count": 40,
+    "flock": {"at": [-620, 300], "count": 60, "radius": 75}
+  },
+  "dragon_anchors": [
+    {"id": "red_fork_approach", "pos": [420, 150, 980], "yaw_deg": -162, "kind": "flight", "max_wingspan_m": 205},
+    {"id": "meadow", "pos": [-230, 8, 16], "yaw_deg": 90, "kind": "landing", "max_wingspan_m": 205},
+    {"id": "yard", "pos": [52, 8, -4], "yaw_deg": 60, "kind": "landing", "max_wingspan_m": 60},
+    {"id": "keep_roof", "pos": [132, 61, -86], "yaw_deg": -120, "kind": "perch", "max_wingspan_m": 75}
+  ]
+}

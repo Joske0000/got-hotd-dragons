@@ -107,8 +107,22 @@ assert.ok(Math.abs(run(flight, 4, { throttle: 1, boost: true }).speed - flight.r
 const wall = createFlight({ y: 10, landed: true });
 run(wall, 20, { throttle: 1 }, (x, z) => (z > 30 ? 60 : 10));
 assert.ok(wall.state.landed && wall.state.z <= 30, 'a wall stops the walk');
-const shore = createFlight({ y: 2, landed: true });
-assert.ok(run(shore, 20, { throttle: 1 }, (x, z) => (z > 30 ? 0 : 2)).z <= 30, 'does not walk into the sea');
+// Bare rock is climbed instead: out of the deep sea, up a cliff of 40 m and on over the land.
+const cliff = (x, z) => (z < 30 ? -3 : Math.min(40, (z - 30) * 5));
+const swimmer = createFlight({ y: -3, landed: true });
+let leapt = 0;
+for (let i = 0, y = -3; i < 3600; i++) {
+  swimmer.update(1 / 60, { throttle: 1 }, cliff, undefined, () => true);
+  leapt = Math.max(leapt, Math.abs(swimmer.state.y - y));
+  y = swimmer.state.y;
+}
+assert.ok(swimmer.state.landed && swimmer.state.z > 60 && swimmer.state.y > 39 && leapt < 1, `climbs out of the sea onto an island (z ${swimmer.state.z.toFixed(0)}, y ${swimmer.state.y.toFixed(0)}, at most ${leapt.toFixed(2)} m at once)`);
+const stuck = createFlight({ y: -3, landed: true });
+assert.ok(run(stuck, 20, { throttle: 1 }, cliff).z <= 31, 'but not up a wall');
+// Coming down slowly over the sea it lands in it and swims, and it can take off again.
+const diver = createFlight({ y: 30 });
+assert.ok(run(diver, 14, { climb: -1, throttle: -1 }, () => -3).landed && diver.state.y < -2, 'comes down in the sea');
+assert.ok(!run(diver, 3, { climb: 1 }, () => -3).landed && diver.state.y > 5, 'and gets up out of it');
 // A river (its bed lies below 0) is waded or swum through to the far bank.
 const ford = createFlight({ y: 2, landed: true });
 const river = (x, z) => Math.max(-3, Math.min(2, Math.abs(z - 50) / 3 - 5)) || -0.01;
@@ -206,18 +220,53 @@ assert.ok(!land.sites.some((s) => s.id === 'cinderhold'), 'a built place is no l
 const hold = world.regions.find((r) => r.id === 'cinderhold');
 assert.equal(hold.covers, false, 'the shared ground goes on under it');
 const wildLand = createLand(world.map, world.regions.filter((r) => r !== hold));
-for (const [x, z] of [[13350, -10600], [10700, -13200], [12900, -10800]]) assert.ok(Math.abs(land.getHeight(x, z) - wildLand.getHeight(x, z)) < 0.01, 'away from what was built the island is as it was');
+for (const [x, z] of [[13300, -11700], [14400, -12100], [12900, -14500]]) assert.ok(Math.abs(land.getHeight(x, z) - wildLand.getHeight(x, z)) < 0.01, 'away from what was built the island is as it was');
 for (const { id, pos, kind } of hold.layout.dragon_anchors) {
   const ground = world.floor(pos[0] + 12000, pos[2] - 11900, pos[1] + 5);
   assert.ok(kind === 'flight' ? pos[1] > ground + 60 : id === 'crown' || Math.abs(pos[1] - ground) < 1.5, `${id} is at the right height (${pos[1]}, ground ${ground.toFixed(1)})`);
 }
 const [vault, yard] = ['vault', 'court'].map((id) => hold.layout[id].center.map((v, i) => v + [12000, -11900][i]));
-assert.ok(world.ceiling(...vault, 95) > 92 + 40 && world.ceiling(...yard, 95) === Infinity, 'roof over the vault, sky over the court');
+assert.ok(world.ceiling(...vault, 90) > hold.layout.yard + 20 && world.ceiling(...yard, 90) === Infinity, 'roof over the vault, sky over the court');
 const heading = Math.atan2(vault[0] - yard[0], vault[1] - yard[1]);
-const keeper = createFlight({ wingspan: 60, stand: 6, x: yard[0], y: world.floor(...yard, 95), z: yard[1], yaw: heading, landed: true });
-const walls = (x, z, y) => (world.ceiling(x, z, y) === Infinity && Math.hypot(x - vault[0], z - vault[1]) < 70 ? 140 : world.floor(x, z, y));
+const keeper = createFlight({ wingspan: 60, stand: 6, x: yard[0], y: world.floor(...yard, 90), z: yard[1], yaw: heading, landed: true });
+const walls = (x, z, y) => (world.ceiling(x, z, y) === Infinity && Math.hypot(x - vault[0], z - vault[1]) < 50 ? 140 : world.floor(x, z, y));
 for (let i = 0; i < 75 * 60; i++) keeper.update(1 / 60, { throttle: Math.hypot(keeper.state.x - vault[0], keeper.state.z - vault[1]) > 8 ? 1 : 0 }, walls, world.ceiling);
-assert.ok(keeper.state.landed && Math.hypot(keeper.state.x - vault[0], keeper.state.z - vault[1]) < 15 && Math.abs(keeper.state.y - 92.5) < 0.5, 'walks from the court into the vault');
+assert.ok(keeper.state.landed && Math.hypot(keeper.state.x - vault[0], keeper.state.z - vault[1]) < 15 && Math.abs(keeper.state.y - hold.layout.yard) < 0.5, 'walks from the court into the vault');
+{
+  // The stair falls all the way down to the beach, and lava runs out of the crater without ever climbing.
+  const { stair } = hold.layout;
+  for (const [x, z, y] of stair) assert.ok(Math.abs(hold.terrain.getHeight(x, z) - y) < 1, `the stair lies on its ridge at ${x}, ${z}`);
+  for (let i = 1; i < stair.length; i++) assert.ok(stair[i][2] < stair[i - 1][2], 'the stair leads down');
+  for (const { line } of hold.terrain.stream.strands) for (let i = 1; i < line.length; i++) assert.ok(line[i][3] <= line[i - 1][3] + 0.01, 'lava flows down');
+  const { crater, level } = hold.layout.lava;
+  assert.ok(hold.terrain.getHeight(crater[0] - 40, crater[1]) < level && hold.terrain.getHeight(crater[0] - 200, crater[1]) > level + 60, 'a lake of fire within high walls');
+}
+
+// Riverrun: a castle with water on all three sides, a level yard and a way in over the bridge.
+{
+  const [ox, oz] = [-18850, -24800];
+  await world.stream({ x: ox, z: oz });
+  assert.deepEqual(world.loaded(), ['riverrun']);
+  assert.deepEqual(errors, []);
+  assert.ok(!land.sites.some((s) => s.id === 'riverrun'), 'a built place is no longer a building site');
+  const { layout, terrain } = world.regions.find((r) => r.id === 'riverrun');
+  const { castle, dragon_anchors } = layout;
+  for (const { id, pos, kind } of dragon_anchors) {
+    const ground = world.floor(pos[0] + ox, pos[2] + oz, pos[1] + 5);
+    assert.ok(kind === 'flight' ? pos[1] > ground + 60 : id === 'keep_roof' ? pos[1] > castle.yard + 40 : Math.abs(pos[1] - ground) < 1, `${id} is at the right height (${pos[1]}, ground ${ground.toFixed(1)})`);
+  }
+  const [a, b, c] = castle.corners;
+  const middle = [0, 1].map((i) => (a[i] + b[i] + c[i]) / 3);
+  for (const [p, q] of [[a, b], [b, c], [c, a]]) {
+    // Walk straight out through the middle of a wall: one must get wet.
+    const at = [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2];
+    const l = Math.hypot(at[0] - middle[0], at[1] - middle[1]);
+    let low = Infinity;
+    for (let d = 5; d < 90; d += 2) low = Math.min(low, terrain.getHeight(at[0] + ((at[0] - middle[0]) / l) * d, at[1] + ((at[1] - middle[1]) / l) * d));
+    assert.ok(low < -1, `water before the wall (${low.toFixed(1)})`);
+  }
+  assert.ok(Math.abs(terrain.getHeight(...middle) - castle.yard) < 0.5, 'the yard is level');
+}
 
 // Winterfell: made by the shared builder on the natural land. Its moat is dug, its yard is level and open, a dragon
 // lands there, walks about and is held by the walls.

@@ -70,11 +70,12 @@ export function createModule(THREE, { layout, terrain, quality = 'medium' } = {}
 
   // The lake: a flat sheet; its shore is where the ground of the crater rises out of it.
   const [cx, cz] = lava.crater;
+  const [rx, rz] = lava.reach;
   const { level } = lava;
-  const sheet = new THREE.PlaneGeometry(560, 1120, 28, 56).rotateX(-Math.PI / 2).translate(cx, level + 0.4, cz);
+  const sheet = new THREE.PlaneGeometry(rx * 1.7, rz * 1.86, 26, 56).rotateX(-Math.PI / 2).translate(cx, level + 0.4, cz);
   const at = sheet.attributes.position;
   const keep = [];
-  const wet = Array.from({ length: at.count }, (_, i) => ground(at.getX(i), at.getZ(i)) < level + 1 && Math.hypot((at.getX(i) - cx) / 330, (at.getZ(i) - cz) / 600) < 1);
+  const wet = Array.from({ length: at.count }, (_, i) => ground(at.getX(i), at.getZ(i)) < level + 1 && Math.hypot((at.getX(i) - cx) / rx, (at.getZ(i) - cz) / rz) < 1);
   // Pieces without a single corner in the lake are left out.
   for (let i = 0; i < sheet.index.count; i += 3) {
     const three = [0, 1, 2].map((k) => sheet.index.getX(i + k));
@@ -130,7 +131,7 @@ export function createModule(THREE, { layout, terrain, quality = 'medium' } = {}
   const spires = [];
   for (let n = 0; n < 1300 * rich; n++) {
     const [a, r] = [random() * 6.283, Math.sqrt(random())];
-    const [x, z] = [cx + Math.sin(a) * r * 310, cz + Math.cos(a) * r * 570];
+    const [x, z] = [cx + Math.sin(a) * r * rx * 0.94, cz + Math.cos(a) * r * rz * 0.95];
     const y = ground(x, z);
     if (y < level + 1.5 || y > level + 260) continue;
     if (n % 3) {
@@ -154,7 +155,7 @@ export function createModule(THREE, { layout, terrain, quality = 'medium' } = {}
     { at: cones[0], up: 34, spread: 9, count: Math.round(420 * rich), size: 0.95, pulse: 11 },
     { at: cones[1], up: 25, spread: 7, count: Math.round(260 * rich), size: 0.8, pulse: 7 },
     { at: cones[2], up: 17, spread: 5, count: Math.round(90 * rich), size: 0.65, pulse: 5 },
-    { at: [cx - 60, level, cz + 40], up: 11, spread: 8, count: Math.round(80 * rich), size: 1.1, pulse: 6 },
+    { at: [cx - 45, level, cz + 40], up: 11, spread: 8, count: Math.round(80 * rich), size: 1.1, pulse: 6 },
     { at: [cx + 50, level, cz - 60], up: 9, spread: 7, count: Math.round(70 * rich), size: 1.1, pulse: 8 },
   ]);
   const mouth = (n) => strands[n].line.at(-1);
@@ -173,7 +174,7 @@ export function createModule(THREE, { layout, terrain, quality = 'medium' } = {}
   // Where it falls it smokes more than elsewhere.
   const falls = strands[0].line.filter((p, i, all) => p[5] > 0.5 && !(all[i - 1]?.[5] > 0.5)).slice(0, 12);
   const smoke = createSmoke(THREE, kit, [
-    { at: [cx, level + 60, cz], spread: 170, rise: 1500, drift: [2300, 1100], size: [260, 1250], life: 150, count: 90, shade: 0.42, glow: 0.9, thick: 0.62 },
+    { at: [cx, level + 60, cz], spread: 110, rise: 1200, drift: [1900, 900], size: [170, 950], life: 150, count: 90, shade: 0.42, glow: 0.9, thick: 0.62 },
     ...cones.slice(0, 3).map(([x, y, z]) => ({ at: [x, y + 6, z], spread: 5, rise: 240, drift: [150, 70], size: [14, 130], life: 26, count: 22, shade: 0.5, glow: 1, thick: 0.4 })),
     ...steam(0, 45),
     ...steam(2, 26),

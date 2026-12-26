@@ -18,7 +18,8 @@ Headless checks: `node world/test-world.mjs` (world and flight) and `node world/
 | C | descend | |
 | Shift | boost | run |
 
-Landing: hold S near the ground. The dragon sinks fast, rears up, beats its wings hard, touches down and runs off the remaining speed. Roofs and towers work too.
+Landing: hold S near the ground. The dragon sinks fast, rears up, beats its wings hard, touches down and runs off the remaining speed. Roofs, towers and the open sea work too.
+In water the dragon swims; walk on towards the land and it wades out. Cliffs of natural rock it climbs, out of the sea as well; walls it does not.
 Press **M** for the world map: click a mark, or any other spot, to travel there. The map pauses the flight. A small map of the whole world stays in the top right corner while you fly; a click on it opens the large one.
 The wings beat faster when speeding up or climbing, and slower or not at all when slowing down or gliding.
 
@@ -52,7 +53,7 @@ The wings beat faster when speeding up or climbing, and slower or not at all whe
 | `wilds.js` | boulders, stones and driftwood on the shore, logs, cacti, bones and ice round the camera; falling snow, blowing sand, pollen and leaves in the air |
 | `atlas.js` | world map, travel and the small map in the corner |
 | `regions/` | new regions, one folder each |
-| `regions/cinderhold/` | volcanic island fortress: `terrain.js` ground, `cliffs.js` basalt columns, `fortress.js` castle, `harbour.js` village and boats, `volcano.js` lava and smoke, `effects.js` shaders, `life.js` people, stalls, sheep and stone dragons, `shapes.js` hexagons |
+| `regions/cinderhold/` | Dragonstone, the volcanic island: `terrain.js` ground, crater and lava beds (`stream.js`), `castle.js` horned bastions, keep, dragon hall, stair and beach gate, `shore.js` tilted rock, ruin on the stack and ships, `volcano.js` lava and smoke, `parts.js` horned towers, vault, jaws and scales, `effects.js` shaders, `life.js` people, stalls, sheep and stone dragons |
 | `regions/winterfell/` | the northern castle: `castle.js` walls, keeps, glass gardens and the old wood; its town comes from `builder/town.js` |
 | `regions/driftmark/` | the sea castle on its tidal rock: `castle.js`, `harbour.js` quay, moles and fleet, `shipyard.js`, `parts.js` cranes, sea horses and hulls in frames |
 | `regions/highgarden/` | the garden castle: `castle.js` three rings and the heart, `gardens.js` maze, pools, arbour, weirwoods and sept, `fields.js` roses, mills, tourney ground and bridge, `parts.js` hedges, blossoms, tents, sails, places on the rings |
@@ -64,6 +65,7 @@ The wings beat faster when speeding up or climbing, and slower or not at all whe
 | `regions/lannisport/` | the city under the Rock: `city.js` walls and lion gates, squares, palace, great sept, goldsmiths' tower, family towers, tourney field and farms, `harbour.js` quay, moles with the great light, ships, `parts.js` lions in stone and gold, the lion of the shield, colours (shared with the Rock) |
 | `regions/castleblack/` | the castle at the foot of the Wall: `castle.js` yard, towers (one leans, one crumbles), timber halls, covered ways, graves and the white trees beyond, `ascent.js` tunnel, stair, winch with a moving cage, cells, huts and engines on top, `parts.js` timber houses, galleries, trebuchet |
 | `regions/stormsend/` | the castle in the storm: `castle.js` oval wall, gate, drum tower and yard, `shore.js` cavern with its landing, ships, wrecks, spray and old stones, `parts.js` the wall, the horns of the tower, the stag |
+| `regions/riverrun/` | the castle between two rivers: `castle.js` three walls in the water, gate with drawbridge, water gate, wheel tower, three-sided keep, sept and godswood, `banks.js` sluices, mills, ferry, orchard and the army camp, `parts.js` the trout, the wave cloth, the water wheel |
 | `wall.js`, `ice.js` | the Wall from sea to sea: `wall.js` its line, height, gates, cleared forest and snow drifts from `wall` in `map.json` (pure maths), `ice.js` draws it in pieces that get finer near the camera |
 | `builder/` | parts for new towns, see below |
 | `REFERENCE.md` | short research notes, to help choose what to build next |
@@ -111,7 +113,7 @@ Most of a town can be written down in its `layout.json`; `regions/winterfell/` i
 There are two kinds of ground:
 
 - **Own ground** (King's Landing): the first module draws it, and the shared land leaves a hole there.
-- **Shared ground** (Cinderhold): set `"ground": "shared"` in `world.json`. `terrain.js` then also returns
+- **Shared ground** (all other places): set `"ground": "shared"` in `world.json`. `terrain.js` then also returns
   `join(shape)`, which is called once with the natural height of the land, `shape(x, z)`; `getHeight` adds to that, so
   there is no seam. Optional are `paint(x, z, h, out)` for colours and forest, and `bare(x, z)` from 0 to 1 for places
   without trees (above 0.2) and grass (above 0.35). The shared land draws the ground, with finer squares there.
@@ -139,13 +141,14 @@ These live in `kings-landing/shared/`, so cities and the open land use the same 
 
 - Buildings are solid as seen from above: a dragon cannot fly under arches or into halls, and ships count where they
   stood at loading. The exceptions are hollow, and dragons can walk or fly in through the
-  door: the Dragonpit (starting points `dragonpit_forecourt` and `dragonpit_arena`) and the Ember Vault of Cinderhold
-  (`dragon_court` and `ember_vault`). See "Hollow buildings" in the module contract.
+  door: the Dragonpit (starting points `dragonpit_forecourt` and `dragonpit_arena`) and the great hall of
+  Dragonstone (`dragon_court` and `throne_hall`). See "Hollow buildings" in the module contract.
 - Trees, bushes, hedges and grass do not stop a dragon.
 - Resolution drops by itself where a view is too heavy for the computer, and rises again afterwards.
 - On steep roofs the feet can sink in or hover a little. The camera can still pass into buildings.
 - `rig.js` looks for exact places in the dragon models. If a model changes there, that dragon still flies but does not walk; `test-gait.mjs` reports it.
 - Birds and street dust exist only over King's Landing.
+- A sunken ship floats again, and a ruin stands again, once its region has been left and loaded anew.
 - Lava is only to look at: a dragon can walk over it.
 
 ## Fire, trees and lava
@@ -157,8 +160,12 @@ These live in `kings-landing/shared/`, so cities and the open land use the same 
 - `ruins.js`: a building bears `strength(wide, high)` tons; the weight of a dragon is `estimated_weight_tons` in
   `../data/dragons.json`. What falls signs out through `../kings-landing/shared/ruin.js`, so its windows, people and
   flames go too. A building stands again once its region has been left and loaded anew.
-- Heights for `flight.js`: exactly 0 is the open sea, where a dragon cannot stand; below 0 is the bed of a river or of
-  shallows, which it wades or swims through.
+- Ships burn too: they char, take in water, heel over and sink in about half a minute. Every fleet signs in through
+  `../kings-landing/shared/afloat.js` (`signShips`), which also says how a wreck lies at any moment (`wreck`).
+- Heights for `flight.js`: exactly 0 is the open sea, where a dragon lands and swims; below 0 is the bed of a river or of
+  shallows, which it wades or swims through. `rock(x, z)` says whether a steep place is natural and may be climbed.
+- `silt` in `map.json`: lines of rivers that carry red mud, up to six pieces. The water takes its colour from them and
+  mixes where a clear river joins (the Red Fork at Riverrun).
 - `flight.js`: a dragon in the air rises before a wall, but flies into an opening its wings fit in (`interior` with a wide
   and high enough room). `interior` may add `bed`, the ground below the water in there.
 - `woodland.js`: trees bend, break and fall when a dragon walks or flies into them.

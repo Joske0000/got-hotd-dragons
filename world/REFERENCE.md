@@ -25,7 +25,7 @@ Climate runs from permanent ice in the north through temperate middle lands to a
 Sources: [A Wiki of Ice and Fire: Westeros](https://awoiaf.westeros.org/index.php/Westeros),
 [Winter Is Coming: map explained](https://winteriscoming.net/house-of-the-dragon-map-explained-westeros-season-3).
 
-## Studied for Cinderhold
+## Studied for Dragonstone
 
 - Dragonstone in the books: a fortress of black stone on the flank of a smoking volcano, with fishermen and farmers
   living below it and volcanic glass in the caves
@@ -34,8 +34,16 @@ Sources: [A Wiki of Ice and Fire: Westeros](https://awoiaf.westeros.org/index.ph
 - Basalt coasts of the [Faroe Islands](https://trap.fo/en/nature-and-landscape/landskaber-pa-faeroerne/) and
   [Hawaii](https://www2.hawaii.edu/~dennis/GeoLab_online/landforms/landforms.htm): six-sided columns, sea stacks, black sand.
 
-Our own answer: the rock breaks into hexagons, so the builders used hexagons for everything. Not taken over are the
-dragon-shaped buildings and gargoyles of the original.
+- Pictures from both series show a small, craggy island of tilted rock with thin turf, a hill in cloud behind, and a dark
+  castle on the ridge: a tall square tower that widens towards a horned top, a chain of angular bastions, a hall with a
+  ribbed back, and a long walled stair from a gate on a beach. The coast is the Basque one: the stair of Gaztelugatxe,
+  the layered rock of the beach at Zumaia ([Atlas of Wonders](https://www.atlasofwonders.com/2022/08/where-was-house-of-dragon-filmed.html),
+  [Basque tourism](https://turismo.euskadi.eus/games-of-thrones-in-the-basque-country/),
+  [Lonely Planet](https://www.lonelyplanet.com/articles/game-of-thrones-dragonstone-san-juan-de-gaztelugatxe)).
+
+Our own answer: the plan of the castle, a ring of nine bastions with a crowd of lower towers round the keep; a hall that
+lies in the yard as a sleeping dragon, its tail along the wall; the ruin on the sea stack; the village and its roads. The
+island is drawn anew too. Nothing is copied from a picture. The folder keeps its first name, `cinderhold`.
 
 ## Studied for Winterfell
 
@@ -252,3 +260,16 @@ other castles on the Wall and the village to the south are not built.
 
 Our own answer: the horns that grow out of the tower as ribs, the yard, the sheltered godswood, the landing in the cavern,
 the reefs with wrecks, the standing stones and the hamlet. The hall inside the tower is not built.
+
+## Studied for Riverrun
+
+- A three-sided castle where the clear Tumblestone meets the muddy Red Fork; a ditch on the third side can be flooded
+  through sluices, so that it stands on an island ([Riverrun](https://iceandfire.fandom.com/wiki/Riverrun),
+  [WesterosCraft](https://westeroscraft.com/projects/riverrun)).
+- Walls of sandstone rise straight out of the water, with a water gate, a tower with a great wheel
+  ([Wheel Tower](https://awoiaf.westeros.org/index.php/Wheel_Tower)) and a three-sided keep whose upper room looks
+  east like the bow of a ship ([keep](https://awoiaf.westeros.org/index.php/Riverrun%27s_keep)).
+- The series shows it on a green river plain with a camp before its bridge ([Time](https://time.com/4796673/game-of-thrones-sets)).
+
+Our own answer: the outer gate on the bank, the basin behind the water gate, the kitchen gardens, the mills, the ferry,
+the orchard, the village and the camp with its rings of striped tents.

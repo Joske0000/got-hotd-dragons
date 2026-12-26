@@ -177,6 +177,8 @@ const COMMON = `
   uniform sampler2D seaShore, seaWide;
   uniform vec4 seaBounds, seaWideBounds;
   uniform float seaReach;
+  #define SILTS 6
+  uniform vec4 seaSilt[SILTS]; // pieces of rivers that carry red mud: from x, z to x, z
   uniform vec4 seaStorm; // x, z, how far from there the sea rages and from where on it is calm
   varying vec3 vSea; // position in the world
   varying vec2 vWave; // where the point would lie on calm water, folded into one period
@@ -193,6 +195,16 @@ const COMMON = `
     return 0.5 + 0.25 * sin(p.x * ${turn(6)} + 1.7 * sin(p.y * ${turn(4)}) + seaTime * 0.02) + 0.25 * sin(p.y * ${turn(9)} - p.x * ${turn(3)} + 1.3 * sin(p.x * ${turn(7)}));
   }
   float seaRage(vec2 p) { return 1.0 - smoothstep(seaStorm.z, seaStorm.w, distance(p, seaStorm.xy)); }
+  // 1 in the middle of a river that carries red mud, with torn edges where it meets clear water.
+  float seaMud(vec2 p) {
+    float nearest = 1e6;
+    for (int i = 0; i < SILTS; i++) {
+      vec2 a = seaSilt[i].xy, b = seaSilt[i].zw - a;
+      nearest = min(nearest, distance(p, a + b * clamp(dot(p - a, b) / max(1.0, dot(b, b)), 0.0, 1.0)));
+    }
+    float torn = 16.0 * sin(p.x * 0.031 + 2.0 * sin(p.y * 0.017)) + 9.0 * sin(p.y * 0.083 + 1.7 * sin(p.x * 0.061) + seaTime * 0.03);
+    return 1.0 - smoothstep(66.0, 150.0, nearest + torn);
+  }
   // In a storm the waves are twice as high and do not lie down before they reach the rocks.
   float seaForce(vec2 land, float gust, float rage) {
     return (0.06 + 0.94 * smoothstep(12.0 - 14.0 * rage, 240.0 - 170.0 * rage, land.x)) * mix(0.12, 1.0, land.y) * (0.7 + 0.6 * gust) * (1.0 + 1.15 * rage);
@@ -373,8 +385,13 @@ const FRAGMENT = (THREE) => `
     vec2 net = floorAt.xz - cameraPosition.xz + seaShift;
     float lines = min(texture2D(seaFoam, net * ${number(560 / PERIOD)} + slope * 0.02 + seaTime * vec2(0.011, 0.006)).r, texture2D(seaFoam, net.yx * ${number(690 / PERIOD)} - seaTime * vec2(0.008, 0.012)).r + 0.18);
     below *= 1.0 + (2.6 * lines - 0.35) * smoothstep(0.15, 1.2, deep) * exp(-deep * 0.16) * shade * (1.0 - smoothstep(80.0, 420.0, range)) * min(1.0, dot(sun, vec3(0.33)));
-    vec3 left = exp(-vec3(0.34, 0.072, 0.058) * (through + deep * 0.8));
+    // Rivers and lakes are green and brown and not as clear as the sea.
+    float fresh = 1.0 - smoothstep(0.04, 0.5, land.y);
+    float mud = fresh * seaMud(vSea.xz);
+    vec3 thick = mix(mix(vec3(0.34, 0.072, 0.058), vec3(0.4, 0.2, 0.29), fresh), vec3(0.34, 0.5, 0.72), mud);
+    vec3 left = exp(-thick * (through + deep * 0.8));
     vec3 body = mix(vec3(0.012, 0.125, 0.135), vec3(0.004, 0.047, 0.082), smoothstep(3.0, 24.0, deep));
+    body = mix(mix(body, vec3(0.022, 0.056, 0.042), 0.86 * fresh), vec3(0.128, 0.062, 0.036), 0.85 * mud);
     // By moonlight the water is nearly black.
     float noon = clamp(dot(sun, vec3(0.33)) * 0.6 - 0.35, 0.22, 1.0);
     // Stirred up, the bay is grey and green instead of blue.
@@ -382,7 +399,7 @@ const FRAGMENT = (THREE) => `
     vec3 glow = body * day * 1.25 * mix(noon, max(noon, 0.6), rage);
     // Low light behind a wave shines through its crest.
     float lift = max(0.0, vSea.y + 0.2);
-    glow += vec3(0.01, 0.13, 0.115) * sun * mix(0.4, 1.0, shade) * (0.1 * pow(max(0.0, dot(-toEye, toSun) * 0.5 + 0.5), 3.0) * lift + 0.035 * max(0.0, dot(slope, toSun.xz)));
+    glow += mix(vec3(0.01, 0.13, 0.115), vec3(0.04, 0.07, 0.03), fresh) * sun * mix(0.4, 1.0, shade) * (0.1 * pow(max(0.0, dot(-toEye, toSun) * 0.5 + 0.5), 3.0) * lift + 0.035 * max(0.0, dot(slope, toSun.xz)));
     vec3 color = below * left + glow * (1.0 - left.g * 0.97);
 
     // ---------- Above: what it mirrors ----------
@@ -438,8 +455,10 @@ const FRAGMENT = (THREE) => `
     #include <fog_fragment>
   }`;
 
-/** `storm`: see weather.js. `shore`: see createGround(). `view`: see view.js. `sky`: material of the sky with varying vRay. */
-export function createSea(THREE, renderer, { shore, view, sky, traces, storm = { value: new THREE.Vector4(0, 0, -2, -1) }, level = 0 }) {
+/** `storm`: see weather.js. `silt`: lines of points in metres, rivers that carry red mud. `shore`: see createGround(). `view`: see view.js. `sky`: material of the sky with varying vRay. */
+export function createSea(THREE, renderer, { shore, view, sky, traces, storm = { value: new THREE.Vector4(0, 0, -2, -1) }, silt = [], level = 0 }) {
+  const muddy = silt.flatMap((line) => line.slice(1).map((p, i) => new THREE.Vector4(...line[i], ...p)));
+  while (muddy.length < 6) muddy.push(new THREE.Vector4(1e7, 1e7, 1e7, 1e7));
   const waves = createWaves(THREE, renderer);
   const mirror = createMirror(THREE, renderer, sky);
   const shift = { value: new THREE.Vector2() };
@@ -452,7 +471,7 @@ export function createSea(THREE, renderer, { shore, view, sky, traces, storm = {
       ...THREE.UniformsUtils.merge([THREE.UniformsLib.lights, THREE.UniformsLib.fog]),
       ...view.uniforms,
       ...traces.uniforms,
-      seaTime: clock, seaShift: shift, seaHole: moving ? { value: 0 } : hole, seaStorm: storm,
+      seaTime: clock, seaShift: shift, seaHole: moving ? { value: 0 } : hole, seaStorm: storm, seaSilt: { value: muddy.slice(0, 6) },
       seaShore: shore.map, seaBounds: shore.bounds, seaReach: { value: shore.reach?.value ?? shore.reach }, seaWide: shore.wide, seaWideBounds: shore.wideBounds,
       seaFoam: { value: foam }, seaSky: { value: mirror.map },
       rise0: { value: waves.rise[0] }, rise1: { value: waves.rise[1] },

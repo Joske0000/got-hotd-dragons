@@ -30,6 +30,7 @@ export function createFlight({ wingspan = 100, stand = clamp(wingspan * 0.09, 0.
     x, y, z, yaw, pitch: 0, roll: 0, speed: landed ? 0 : 55, landed,
     hip: landed ? y + stand : y, turnRate: 0, sink: 0, dip: 0, flare: 0, crouch: 0, launch: 0,
     beat: 1, power: 0, glide: 0, touchdown: 0, blocked: false,
+    climbing: 0, // 0..1, up a cliff on hands and feet
     skim: 0, // 0..1, the feet drag through the water
   };
   let dipSpeed = 0;
@@ -54,7 +55,7 @@ export function createFlight({ wingspan = 100, stand = clamp(wingspan * 0.09, 0.
     state.glide = ease(state.glide, effort ? 0 : diving ? 0.9 : throttle < 0 ? 0.35 : 0, 2, dt);
   }
 
-  function onGround(dt, { turn, climb, throttle, boost }, floor, ceiling) {
+  function onGround(dt, { turn, climb, throttle, boost }, floor, ceiling, rock) {
     const top = boost ? run : walk;
     const wanted = throttle > 0 ? top : throttle < 0 ? -0.4 * walk : 0;
     // Run-out after landing, braking and speeding up all share one honest acceleration.
@@ -76,7 +77,17 @@ export function createFlight({ wingspan = 100, stand = clamp(wingspan * 0.09, 0.
     const probe = stand * 0.27 * Math.sign(state.speed);
     const ahead = floor(nx + Math.sin(state.yaw) * probe, nz + Math.cos(state.yaw) * probe, state.y);
     const low = ceiling(state.x, state.z, state.y) === Infinity && ceiling(nx, nz, state.y) - next < stand * 1.25;
-    state.blocked = (Math.max(next, ahead) - here > stand * 0.45 || (next === 0 && here !== 0) || low) && state.speed !== 0;
+    const steep = Math.max(next, ahead) - here > stand * 0.45;
+    // Up a cliff or a steep shore it climbs with hands and feet; masonry is nothing to hold on to.
+    const climbs = steep && !low && !nose && rock(nx, nz) && rock(nx + Math.sin(state.yaw) * probe, nz + Math.cos(state.yaw) * probe);
+    if (climbs) {
+      const reach = Math.max(0.5, stand * 0.08) * Math.sign(state.speed);
+      const grade = Math.max(0.6, (floor(state.x + Math.sin(state.yaw) * reach, state.z + Math.cos(state.yaw) * reach, state.y) - here) / Math.abs(reach));
+      const most = Math.max(0.12 * walk, (walk * 0.85) / grade);
+      state.speed = clamp(state.speed, -most, most);
+    }
+    state.climbing = ease(state.climbing, climbs ? 1 : 0, 3, dt);
+    state.blocked = ((steep && !climbs) || low) && state.speed !== 0;
     if (state.blocked) state.speed = 0;
     else if (here - next > stand * 1.1) {
       // Walked over an edge: open the wings and glide away.
@@ -135,7 +146,7 @@ export function createFlight({ wingspan = 100, stand = clamp(wingspan * 0.09, 0.
   }
 
   function inAir(dt, input, land, ceiling) {
-    // In the air water counts by its surface, unless the dragon is about to set its feet down in it.
+    // In the air water counts by its surface, unless the dragon is about to come down in it.
     const bed = land(state.x, state.z, state.y);
     const floor = state.flare > 0.3 && bed < 0 ? land : (x, z, y) => Math.max(0, land(x, z, y));
     const ground = floor(state.x, state.z, state.y);
@@ -150,7 +161,7 @@ export function createFlight({ wingspan = 100, stand = clamp(wingspan * 0.09, 0.
       if (wall[0] !== wall[1]) turn = wall[1] ? -1 : 1;
     }
     // Slowing down near the ground, or sinking gently, means landing.
-    const landing = bed !== 0 && height < flareHeight && !boost && climb <= 0 && leap < 2 && (throttle < 0 || (climb < 0 && throttle === 0 && state.speed < 45));
+    const landing = height < flareHeight && !boost && climb <= 0 && leap < 2 && (throttle < 0 || (climb < 0 && throttle === 0 && state.speed < 45));
     state.flare = ease(state.flare, landing ? 1 : 0, 2.6, dt);
 
     state.turnRate = ease(state.turnRate, -turn * 0.75 * agility, 5, dt);
@@ -271,9 +282,9 @@ export function createFlight({ wingspan = 100, stand = clamp(wingspan * 0.09, 0.
     wings(dt, input);
   }
 
-  function update(dt, { turn = 0, climb = 0, throttle = 0, boost = false } = {}, floor, ceiling = () => Infinity) {
+  function update(dt, { turn = 0, climb = 0, throttle = 0, boost = false } = {}, floor, ceiling = () => Infinity, rock = () => false) {
     state.touchdown = 0; // 0..1 for the one frame in which the feet hit or leave the ground
-    (state.landed ? onGround : inAir)(dt, { turn, climb, throttle, boost }, floor, ceiling);
+    (state.landed ? onGround : inAir)(dt, { turn, climb, throttle, boost }, floor, ceiling, rock);
     state.hip = state.landed ? state.y + stand - state.dip : state.y;
     return state;
   }

@@ -2,7 +2,9 @@
 // catches fire and passes it on with the wind, trees that burn down, sparks, smoke, and black ground that glows for a
 // while. In the snow the heat first melts what lies on the ground and on the trees: steam, mud and puddles.
 // Which plants there are comes from plantlife.js; how the ground, grass and leaves look when burnt is in their shaders.
+import { shipsOf, wreck } from '../kings-landing/shared/afloat.js';
 import { plantlifeOf } from '../kings-landing/shared/plantlife.js';
+import { ruinsOf } from '../kings-landing/shared/ruin.js';
 import { windOf } from '../kings-landing/shared/wind.js';
 
 const JET = 900; // puffs of the jet
@@ -38,7 +40,8 @@ function sprites(THREE, count, attributes, low, material) {
   return { mesh, data, g };
 }
 
-export function createFire(THREE, scene, { woodland = null } = {}) {
+/** `onSunk(x, z, length)`: a ship is gone, and with it what one could stand on. */
+export function createFire(THREE, scene, { woodland = null, onSunk = null } = {}) {
   const life = plantlifeOf(THREE);
   const { burn } = windOf(THREE);
   const group = new THREE.Group();
@@ -340,6 +343,70 @@ export function createFire(THREE, scene, { woodland = null } = {}) {
     }
   }
 
+  // ---------- Ships on fire ----------
+  const fleets = shipsOf(THREE);
+  const pyres = new Map(); // ship -> { fleet, ship, x, z, from, spots }
+  function shipsNear(x, z, reach, visit) {
+    for (const fleet of fleets) {
+      const e = fleet.at();
+      for (const ship of fleet.list) {
+        if (ship.burnt) continue;
+        const [dx, dz] = [x - ship.x - e[12], z - ship.z - e[14]];
+        const half = (fleet.long * ship.scale) / 2;
+        if (dx * dx + dz * dz > (half + reach) ** 2) continue;
+        // Along and across the hull; its bow points to +x at yaw 0.
+        const [u, v] = [dx * Math.cos(ship.yaw) - dz * Math.sin(ship.yaw), dx * Math.sin(ship.yaw) + dz * Math.cos(ship.yaw)];
+        if (Math.abs(u) < half + reach && Math.abs(v) < (fleet.wide * ship.scale) / 2 + reach) visit(fleet, ship, u / half);
+      }
+    }
+  }
+  /** `from` -1..1: where along the hull it catches fire first. */
+  function igniteShip(fleet, ship, from = 0) {
+    const e = fleet.at();
+    ship.burnt = 0.01;
+    const size = fleet.long * ship.scale;
+    const spots = Array.from({ length: Math.round(5 + size * 0.75) }, (_, k) => {
+      const u = random() * 1.8 - 0.9;
+      // Some of it climbs the rigging.
+      return { u, v: (random() - 0.5) * 0.7 * (1 - u * u * 0.6), up: k % 4 === 3 ? random() * 0.75 : 0, s: random() };
+    });
+    pyres.set(ship, { fleet, ship, x: ship.x + e[12], z: ship.z + e[14], from: Math.max(-1, Math.min(1, from)), spots, hissed: false });
+  }
+  /** Every frame, so that they go down smoothly. */
+  function burnShips(dt) {
+    for (const [ship, pyre] of pyres) {
+      const { fleet, x, z } = pyre;
+      ship.burnt += dt;
+      const lies = wreck(ship, fleet);
+      const size = fleet.long * ship.scale;
+      if (!pyre.hissed && lies.down > 0.3) {
+        // Ropes, planks and crew that hang on it go with it.
+        pyre.hissed = true;
+        for (const hear of ruinsOf(THREE)) hear({ inside: (px, pz) => Math.hypot(px - x, pz - z) < 2 + fleet.wide * ship.scale * 0.5, top: fleet.mast });
+      }
+      if (lies.down > 0.6 && !lies.gone && random() < dt * 5) puffSmoke(x + (random() - 0.5) * size * 0.8, 0.8, z + (random() - 0.5) * size * 0.5, 2 + size * 0.09, 0.5, 4 + 3 * random(), 1);
+      const done = ship.beached !== undefined ? ship.burnt > 60 : lies.gone;
+      if (done || !fleets.has(fleet)) {
+        pyres.delete(ship);
+        if (lies.gone) onSunk?.(x, z, size);
+      }
+    }
+  }
+  /** Calls `put(x, y, z, power, seed)` for every flame that is still above the water. */
+  function flamesOf({ fleet, ship, x, z, from, spots }, put) {
+    const lies = wreck(ship, fleet);
+    const [c, s, half] = [Math.cos(ship.yaw), Math.sin(ship.yaw), (fleet.long * ship.scale) / 2];
+    const base = ship.beached ?? 0;
+    const ends = ship.beached === undefined ? 1 : Math.min(1, Math.max(0, (46 - ship.burnt) / 16));
+    for (const spot of spots) {
+      const across = spot.v * fleet.wide * ship.scale;
+      const y = base + (fleet.deck + spot.up * fleet.mast) * ship.scale - lies.down + spot.u * half * Math.sin(lies.trim);
+      const lit = Math.min(1, (ship.burnt - Math.abs(spot.u - from) * half * 0.22 - spot.up * 4) * 0.7) * ends * Math.min(1, (y - base + 0.4) * 1.2);
+      const u = spot.up ? spot.u * 0.25 * half : spot.u * half;
+      if (lit > 0) put(x + u * c + across * s, y - 0.3, z - u * s + across * c, lit, spot);
+    }
+  }
+
   // Fire that clings for a moment to where the jet hits stone, water or sand.
   const licks = [];
 
@@ -389,6 +456,15 @@ export function createFire(THREE, scene, { woodland = null } = {}) {
       }
       if (!list.size) torches.delete(block);
     }
+    for (const pyre of pyres.values()) {
+      const { fleet, ship } = pyre;
+      flamesOf(pyre, (x, y, z, power, { s }) => {
+        if (random() < 0.05 * power) spark(x, y + 1, z, 0.2, 7);
+        if (random() < 0.035 * power) puffSmoke(x, y + 2, z, 2.5 + fleet.long * ship.scale * 0.12 * (0.6 + s), 0.6, 9 + 6 * random());
+      });
+      // It passes to ships that lie close by.
+      if (ship.burnt > 4 && random() < 0.06) shipsNear(pyre.x, pyre.z, fleet.long * ship.scale * 0.3 + 3, (other, next, u) => random() < 0.5 && igniteShip(other, next, u));
+    }
     for (let n = licks.length - 1; n >= 0; n--) if ((licks[n].t += TICK) > licks[n].lasts) licks.splice(n, 1);
     layFlames();
     // Smoke rises from a few places at a time, chosen by chance.
@@ -434,6 +510,16 @@ export function createFire(THREE, scene, { woodland = null } = {}) {
       centre.z += z * power;
       centre.w += power;
     }
+    for (const pyre of pyres.values()) {
+      const big = 1.6 + pyre.fleet.wide * pyre.ship.scale * 0.42;
+      flamesOf(pyre, (x, y, z, power, { s, up }) => {
+        put(x, y, z, big * (1.5 + 1.1 * s) * (up ? 0.8 : 1), big * (0.95 + 0.4 * s), power, s);
+        centre.x += x * 3 * power;
+        centre.y += (y + 2) * 3 * power;
+        centre.z += z * 3 * power;
+        centre.w += 3 * power;
+      });
+    }
     for (const { x, y, z, t, lasts, size, seed: s } of licks) put(x, y - 0.1, z, size * 1.1, size, Math.min(1, t * 6) * Math.min(1, (lasts - t) * 1.4), s);
     flames.g.instanceCount = n;
     flames.mesh.visible = n > 0 || warming > 0;
@@ -454,7 +540,7 @@ export function createFire(THREE, scene, { woodland = null } = {}) {
     /** How far the fire of a dragon reaches, in metres. */
     range: (wingspan) => Math.min(330, 80 + wingspan * 1.6),
     get burning() {
-      return { cells: cells.size, trees: alight, puffs: jet.g.instanceCount };
+      return { cells: cells.size, trees: alight, ships: pyres.size, puffs: jet.g.instanceCount };
     },
     ignite,
     /**
@@ -494,6 +580,7 @@ export function createFire(THREE, scene, { woodland = null } = {}) {
           if (random() < 0.12) spark(breath.x + breath.dx * range * 0.5 * random(), breath.y + breath.dy * range * 0.5 * random(), breath.z + breath.dz * range * 0.5 * random(), 0.12 + stand * 0.02, 6 + stand * 0.6);
         }
       }
+      burnShips(dt);
       let count = 0;
       const drag = Math.exp(-1.15 * dt);
       const { at, look } = jet.data;
@@ -526,6 +613,9 @@ export function createFire(THREE, scene, { woodland = null } = {}) {
             }
             p.hit = true;
           }
+          if (p.age < 0.85 && p.y < 60) shipsNear(p.x, p.z, size * 0.4, (fleet, ship, u) => {
+            if (p.y - size * 0.5 < fleet.mast * 0.7 * ship.scale && random() < 0.6) igniteShip(fleet, ship, u);
+          });
           if (p.age < 0.85) treesNear(p.x, p.z, size * 0.5 + 4, (forest, block, i) => {
             if (random() < 0.5 && p.y - size * 0.6 < forest.about(block, i).y + forest.about(block, i).height) igniteTree(forest, block, i, 8);
           });
@@ -545,7 +635,7 @@ export function createFire(THREE, scene, { woodland = null } = {}) {
       }
       if ((wait += dt) >= TICK) {
         wait = Math.min(TICK, wait - TICK);
-        if (cells.size || alight || licks.length || flames.mesh.visible) step();
+        if (cells.size || alight || pyres.size || licks.length || flames.mesh.visible) step();
         burn.upload();
       }
       smoke.mesh.visible = time.value < smokeUntil || warming > 0;
@@ -561,7 +651,7 @@ export function createFire(THREE, scene, { woodland = null } = {}) {
       }
       breathLight.intensity = blowing > 0.01 ? blowing * flicker * dark * (breathLight.userData.power ?? 0) : 0;
       fieldLight.distance = 60 + Math.min(200, centre.w * 2.2);
-      fieldLight.intensity = cells.size || alight ? Math.min(1, centre.w / 60) * flicker * dark * 5200 : 0;
+      fieldLight.intensity = cells.size || alight || pyres.size ? Math.min(1, centre.w / 60) * flicker * dark * 5200 : 0;
     },
   };
 }

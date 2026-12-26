@@ -1,5 +1,6 @@
 // Ships of a harbour: those of King's Landing and some of our own, moored, at anchor or under sail.
 import { createShips } from '../../kings-landing/07-harbour/ships.js';
+import { signShips, wreck } from '../../kings-landing/shared/afloat.js';
 import { pipe, sculpt } from '../../kings-landing/shared/sculpt.js';
 
 const RADIUS = { boat: 4, poleboat: 6, barge: 9, longship: 12, cog: 11, cog_sailing: 11, galley: 22, galley_sailing: 22 };
@@ -129,20 +130,22 @@ export function createFleet(THREE, kit, { ground, random, swell = 1, livery = {}
         kit.group.add(mesh);
         return mesh;
       });
-      return { list, far, close, roll: { boat: 0.06, poleboat: 0.03, longship: 0.035 }[name] ?? 0.02, lift: name.startsWith('gal') ? 0.12 : 0.16 };
+      return { list, far, close, size: signShips(THREE, kit, name, list), roll: { boat: 0.06, poleboat: 0.03, longship: 0.035 }[name] ?? 0.02, lift: name.startsWith('gal') ? 0.12 : 0.16 };
     });
     function update(time, camera) {
-      for (const { list, far, close, roll, lift } of crews) {
+      for (const { list, far, close, size, roll, lift } of crews) {
         far.count = close.count = 0;
         for (const b of list) {
+          const w = wreck(b, size);
+          if (w.gone) continue;
           const s = b.beached === undefined ? swell : 0;
-          dummy.position.set(b.x, b.beached ?? Math.sin(time * 0.9 + b.phase) * lift * s, b.z);
-          dummy.rotation.set(b.beached === undefined ? Math.sin(time * 0.7 + b.phase * 1.7) * roll * s : 0.16, b.yaw, s * Math.sin(time * 0.55 + b.phase) * 0.012);
+          dummy.position.set(b.x, (b.beached ?? Math.sin(time * 0.9 + b.phase) * lift * s) - w.down, b.z);
+          dummy.rotation.set(b.beached === undefined ? Math.sin(time * 0.7 + b.phase * 1.7) * roll * s + w.heel : 0.16 + w.heel, b.yaw, s * Math.sin(time * 0.55 + b.phase) * 0.012 + w.trim);
           dummy.scale.setScalar(b.scale);
           dummy.updateMatrix();
           const mesh = camera && Math.hypot(camera.position.x - b.x, camera.position.y, camera.position.z - b.z) < 180 ? close : far;
           mesh.setMatrixAt(mesh.count, dummy.matrix);
-          mesh.setColorAt(mesh.count++, tint.set(b.color ?? '#ffffff'));
+          mesh.setColorAt(mesh.count++, tint.set(b.color ?? '#ffffff').multiplyScalar(1 - 0.9 * w.char));
         }
         for (const mesh of [far, close]) mesh.instanceMatrix.needsUpdate = mesh.instanceColor.needsUpdate = true;
       }
