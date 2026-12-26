@@ -359,6 +359,52 @@ assert.ok(keeper.state.landed && Math.hypot(keeper.state.x - vault[0], keeper.st
   assert.ok(streets.length > 6);
 }
 
+// Pyke: the gate, the bridge and the keeps on their pillars fit the ground the sea has left.
+{
+  const { origin: [ox, oz], layout } = world.regions.find((r) => r.id === 'pyke');
+  await world.stream({ x: ox, z: oz });
+  assert.deepEqual(world.loaded(), ['pyke']);
+  assert.deepEqual(errors, []);
+  assert.doesNotThrow(() => structuredClone(layout), 'the layout can be sent to a worker');
+  const at = (x, z) => land.getHeight(ox + x, oz + z);
+  for (const { id, pos, kind } of layout.dragon_anchors) {
+    const ground = at(pos[0], pos[2]);
+    assert.ok(kind === 'flight' ? pos[1] > ground + 60 : Math.abs(pos[1] - ground) < 1, `${id} is at the right height (${pos[1]}, ground ${ground.toFixed(1)})`);
+  }
+  const { castle, harbour, shore } = layout;
+  for (const [name, { at: [x, z], radius, top }] of Object.entries(castle.stacks)) {
+    for (let d = 0; d < 360; d += 15) {
+      const [s, c] = [Math.sin((d * Math.PI) / 180), Math.cos((d * Math.PI) / 180)];
+      assert.ok(Math.abs(at(x + s * radius * 0.7, z + c * radius * 0.7) - top) < 1.5, `the ${name} pillar is level at ${d} degrees`);
+    }
+    // Every pillar stands alone: walking away from it one always comes to the sea.
+    const wet = Array.from({ length: 72 }, (_, k) => at(x + Math.sin(k * 0.0873) * (radius + 22), z + Math.cos(k * 0.0873) * (radius + 22)) < 0).filter(Boolean).length;
+    assert.ok(wet > 50, `the sea lies round the ${name} pillar (${wet} of 72)`);
+  }
+  const { from, to } = castle.bridge;
+  assert.ok(Math.abs(at(from[0], from[1]) - from[2]) < 1 && Math.abs(at(to[0], to[1]) - to[2]) < 1.5, 'the great bridge rests on rock at both ends');
+  assert.ok(at((from[0] + to[0]) / 2, 1) < 0, 'and there is water under it');
+  for (let x = 60; x < from[0]; x += 4) assert.ok(Math.abs(at(x + 4, 0) - at(x, 0)) < 1, `the way through the gate is not steep at ${x}`);
+  // Nobody walks round the wall: with the gate shut there is no way from the moor into the ward.
+  const step = 4;
+  const beside = (x, z) => castle.wall.slice(1).some(([bx, bz], i) => {
+    const [ax, az] = castle.wall[i];
+    const t = Math.max(0, Math.min(1, ((x - ax) * (bx - ax) + (z - az) * (bz - az)) / ((bx - ax) ** 2 + (bz - az) ** 2)));
+    return Math.hypot(x - ax - t * (bx - ax), z - az - t * (bz - az)) < 7;
+  });
+  const seen = new Set(['60,0']);
+  for (const spot of seen) {
+    const [x, z] = spot.split(',').map(Number);
+    for (const [u, v] of [[x + step, z], [x - step, z], [x, z + step], [x, z - step]]) {
+      if (u < 40 || u > 340 || Math.abs(v) > 240 || seen.has(`${u},${v}`) || beside(u, v)) continue;
+      if (at(u, v) > 1 && Math.abs(at(u, v) - at(x, z)) < step * 1.4) seen.add(`${u},${v}`);
+    }
+  }
+  assert.ok(seen.size > 500 && !seen.has('260,0'), 'the wall closes the headland from cliff to cliff');
+  for (const [x, z] of harbour.quay) assert.ok(Math.abs(at(x, z) - harbour.deck) < 0.6, 'the quay is level');
+  for (const [x, z] of shore) assert.ok(at(x, z) > -0.5 && at(x, z) < 6, `ships can be drawn up at ${x}, ${z} (${at(x, z).toFixed(1)})`);
+}
+
 // Highgarden: three terraces, ramps that lead through three gates, a maze one can get through, a bridge over deep water.
 {
   const { origin: [ox, oz], layout } = world.regions.find((r) => r.id === 'highgarden');

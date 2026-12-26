@@ -103,7 +103,7 @@ function groundMaterial(THREE, kit, { eye, holes, stone, shingle }) {
         attribute float low;
         attribute vec4 grow;
         attribute vec2 crag;
-        varying vec2 vCrag; // how rocky the shore is, how close a volcano
+        varying vec2 vCrag; // how rocky the shore is (2 = trodden, neither sand nor shingle), how close a volcano
         uniform vec3 landEye;
         uniform float landSize;
         varying vec3 vLand;
@@ -329,7 +329,7 @@ function groundMaterial(THREE, kit, { eye, holes, stone, shingle }) {
         float top = smoothstep(0.62, 0.8, upright.y);
         vec2 stoneSlope = vec2(0.0); // along the face and up it
         // Shingle: stones the surf has rounded, large ones and small ones between them.
-        float shingle = vCrag.x * (1.0 - vGrow.r) * smoothstep(7.0, 3.4, vLand.y + (d2.b - 0.5) * 5.0) * smoothstep(0.25, 0.6, vCrag.x + (d2.b - 0.5) * 0.5);
+        float shingle = min(vCrag.x, 1.0) * smoothstep(1.7, 1.3, vCrag.x) * (1.0 - vGrow.r) * smoothstep(7.0, 3.4, vLand.y + (d2.b - 0.5) * 5.0) * smoothstep(0.25, 0.6, vCrag.x + (d2.b - 0.5) * 0.5);
         if (shingle > 0.01) {
           // The same heap at two sizes, in patches, so that it never repeats itself.
           vec4 fist = texture2D(landShingle, p / 5.3);
@@ -401,7 +401,7 @@ function groundMaterial(THREE, kit, { eye, holes, stone, shingle }) {
           stone = mix(stone, burnt, lava);
         }
         // Turf that clings to a cliff is darker than a meadow.
-        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.062, 0.088, 0.026) * (0.6 + 0.8 * d0.b), 0.75 * vCrag.x * smoothstep(0.02, 0.09, steep) * (1.0 - sand) * smoothstep(6.0, 10.0, vLand.y));
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.062, 0.088, 0.026) * (0.6 + 0.8 * d0.b), 0.75 * min(vCrag.x, 1.0) * smoothstep(0.02, 0.09, steep) * (1.0 - sand) * smoothstep(6.0, 10.0, vLand.y));
         diffuseColor.rgb = mix(diffuseColor.rgb, stone, bare);
         // Snow lies on everything that is not a cliff.
         float snow = smoothstep(0.32, 0.6, vGrow.r + (d2.b - 0.5) * 0.35 + (d3.b - 0.5) * 0.3) * (1.0 - smoothstep(0.17, 0.33, steep + (d2.b - 0.5) * 0.12)) * (1.0 - 0.35 * vGrow.g);

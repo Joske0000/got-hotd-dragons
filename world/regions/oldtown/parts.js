@@ -66,13 +66,13 @@ export function armillary(THREE, kit) {
   return kit.own(s.build());
 }
 
-/** Ravens wheeling round a point. Returns `update(time)`. */
-export function ravens(THREE, kit, [x, y, z], count = 28, reach = 34) {
+/** Ravens (or, with another `color`, gulls) wheeling round a point. Returns `update(time)`. */
+export function ravens(THREE, kit, [x, y, z], count = 28, reach = 34, color = '#14151a') {
   const g = new THREE.BufferGeometry();
   // Two wings, a body and a tail, 1 m across, flying to +z.
   g.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, 0.24, 0.5, 0.13, -0.05, 0, 0, -0.14, 0, 0, 0.24, 0, 0, -0.14, -0.5, 0.13, -0.05, 0, 0.02, 0.38, 0.06, 0, -0.1, -0.06, 0, -0.1, 0, 0, -0.1, 0.09, 0, -0.36, -0.09, 0, -0.36], 3));
   g.computeVertexNormals();
-  const mesh = new THREE.InstancedMesh(kit.own(g), kit.material({ color: '#14151a', side: THREE.DoubleSide, roughness: 0.6 }), count);
+  const mesh = new THREE.InstancedMesh(kit.own(g), kit.material({ color, side: THREE.DoubleSide, roughness: 0.6 }), count);
   mesh.userData.soft = true;
   mesh.frustumCulled = false;
   kit.group.add(mesh);

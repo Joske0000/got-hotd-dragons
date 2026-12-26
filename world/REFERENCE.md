@@ -156,3 +156,20 @@ bridge of halls, the glass house and the sphere of the heavens. The mark on the 
 Our own answer: the course of the walls, the headland, a taller spear (about 90 m with its point), masts and yards on the
 ship of stone, the coloured windows, the port, the riding ground, the groves and the plan of the gardens, which stand
 closer to the city than in the story. The mark on the map moved 1.8 km to the shore.
+
+## Studied for Pyke
+
+- The headland the castle once covered has fallen into the sea. A crescent wall from cliff to cliff closes what is left,
+  with the gate in its middle and three towers on either side; the southern one was thrown down in a siege and is newer
+  and paler ([WesterosCraft](https://westeroscraft.com/projects/pyke)).
+- The largest keep fills the largest islet, behind a broad bridge of stone
+  ([Great Hall](https://awoiaf.westeros.org/index.php/Great_Hall_of_Pyke)); a covered way of stone leads on to the guests'
+  keep further out ([Guest Keep](https://awoiaf.westeros.org/index.php/Guest_Keep)); kitchens stand on an islet of their own.
+- The oldest tower stands outermost, round, a little crooked, its foot white with salt, at the end of a bridge of rope.
+- There is no safe anchorage under the castle, so ships lie at a port elsewhere on the island
+  ([island](https://awoiaf.westeros.org/index.php/Pyke_%28island%29)).
+- The series filmed the port at Ballintoy in Northern Ireland, a small stone harbour among black rocks
+  ([Ballintoy](https://en.wikipedia.org/wiki/Ballintoy_Harbour)).
+
+Our own answer: the number and place of the pillars, the black krakens at the bridge, the crane of the kitchens, and the
+whole port: longships in a row on the shingle, turf-roofed sheds, a shrine of whale ribs in the surf, furnaces and field walls.

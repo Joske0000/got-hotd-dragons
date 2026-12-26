@@ -1,0 +1,139 @@
+{
+  "id": "pyke",
+  "note": "Our own version of the reavers' island: a crescent wall across a headland, behind it a castle the sea has cut to pieces, its keeps on five pillars of rock joined by bridges of stone and of rope, and to the south a poor port with longships drawn up on the shingle. Metres, +x east, +z south, heights above the sea.",
+  "palette": { "stone": "#8b8c84", "stone_shade": "#5c5d57", "trim": "#a3a499", "salt": "#d3d4cb", "roof": "#4d5457", "timber": "#4a4037", "wood": "#6f6353", "banner": "#1c1d21", "gold": "#d8a63a", "black": "#17191c" },
+  "ground": {
+    "tones": { "paved": "#7c7a70", "mud": "#6b6251", "road": "#7b715c", "rock": "#6d6a60", "heath": "#74704a", "slag": "#3f3b37", "shingle": "#85827a" },
+    "streets": { "main": "paved", "lane": "mud", "path": "road", "yard": "mud" },
+    "forms": [
+      { "at": [-350, 150], "radius": 1560, "rough": 110, "tone": "heath", "amount": 0.62, "bare": 0.27, "wood": 0, "farm": 0, "rocky": 1, "fray": 40 },
+      { "at": [250, 0], "radius": 330, "wood": 0, "farm": 0, "fray": 60 },
+      { "outline": [[222, -88], [262, -215], [320, -300], [480, -300], [480, -60], [345, -62], [250, -84]], "top": -17, "slope": 26, "crag": 5, "only": "dig" },
+      { "outline": [[214, 92], [250, 200], [330, 320], [480, 320], [480, 66], [345, 66], [250, 84]], "top": -17, "slope": 26, "crag": 5, "only": "dig" },
+      { "outline": [[120, -92], [230, -82], [300, -66], [334, -40], [336, 38], [300, 62], [230, 78], [120, 96]], "top": 41, "slope": 17, "crag": 4, "tone": "rock", "amount": 0.6, "bare": 1 },
+      { "outline": [[132, -84], [230, -74], [296, -58], [326, -36], [328, 34], [296, 55], [230, 70], [132, 88]], "top": 41, "slope": 8, "tone": "mud", "amount": 0.8, "bare": 1, "wood": 0, "farm": 0, "ragged": 4, "fray": 6 },
+      { "line": [[118, 1], [180, 1], [250, 0], [332, 0]], "width": 13, "tone": "paved", "amount": 0.95, "bare": 1, "wood": 0, "farm": 0 },
+      { "at": [176, 14], "radius": 9, "tone": "paved", "amount": 0.95, "bare": 1, "wood": 0, "farm": 0 },
+      { "at": [452, 4], "radius": 47, "rough": 4.2, "crag": 4.5, "top": 42, "slope": 18.5, "tone": "rock", "amount": 0.55, "bare": 1, "wood": 0, "farm": 0 },
+      { "at": [592, -78], "radius": 36, "rough": 3.2, "crag": 4.4, "top": 43, "slope": 18.0, "tone": "rock", "amount": 0.55, "bare": 1, "wood": 0, "farm": 0 },
+      { "at": [562, 94], "radius": 30, "rough": 2.7, "crag": 3.9, "top": 41, "slope": 17.4, "tone": "rock", "amount": 0.55, "bare": 1, "wood": 0, "farm": 0 },
+      { "at": [556, 6], "radius": 13, "rough": 1.2, "crag": 2.4, "top": 42, "slope": 16.5, "tone": "rock", "amount": 0.55, "bare": 1, "wood": 0, "farm": 0 },
+      { "at": [642, 24], "radius": 14, "rough": 1.3, "crag": 2.5, "top": 40, "slope": 16.2, "tone": "rock", "amount": 0.55, "bare": 1, "wood": 0, "farm": 0 },
+      { "at": [736, 0], "radius": 19, "rough": 1.7, "crag": 2.9, "top": 39, "slope": 16.4, "tone": "rock", "amount": 0.55, "bare": 1, "wood": 0, "farm": 0 },
+      { "at": [694, -158], "radius": 14, "rough": 1.3, "crag": 2.5, "top": 35, "slope": 15.4, "tone": "rock", "amount": 0.55, "bare": 0.5, "wood": 0, "farm": 0 },
+      { "at": [505, -122], "radius": 8, "rough": 0.7, "crag": 1.9, "top": 31, "slope": 14.4, "tone": "rock", "amount": 0.55, "bare": 0.5, "wood": 0, "farm": 0 },
+      { "at": [640, 178], "radius": 10, "rough": 0.9, "crag": 2.1, "top": 24, "slope": 13.4, "tone": "rock", "amount": 0.55, "bare": 0.5, "wood": 0, "farm": 0 },
+      { "at": [418, 112], "radius": 8, "rough": 0.7, "crag": 1.9, "top": 18, "slope": 12.4, "tone": "rock", "amount": 0.55, "bare": 0.5, "wood": 0, "farm": 0 },
+      { "at": [836, 74], "radius": 7, "rough": 0.6, "crag": 1.8, "top": 15, "slope": 11.8, "tone": "rock", "amount": 0.55, "bare": 0.5, "wood": 0, "farm": 0 },
+      { "at": [398, -104], "radius": 10, "rough": 0.9, "crag": 2.1, "top": 27, "slope": 13.9, "tone": "rock", "amount": 0.55, "bare": 0.5, "wood": 0, "farm": 0 },
+      { "at": [812, -110], "radius": 9, "rough": 0.8, "crag": 2.0, "top": 20, "slope": 12.7, "tone": "rock", "amount": 0.55, "bare": 0.5, "wood": 0, "farm": 0 },
+      { "at": [508, 208], "radius": 6, "rough": 0.5, "crag": 1.7, "top": 12, "slope": 11.3, "tone": "rock", "amount": 0.55, "bare": 0.5, "wood": 0, "farm": 0 },
+      { "line": [[-68.3, 885.1], [-177.0, 982.0], [-315.8, 1071.2]], "width": 64, "top": 3.2, "slope": 16, "only": "raise", "rocky": 2, "bare": 0.7, "wood": 0, "farm": 0 },
+      { "line": [[-24.4, 934.3], [-137.4, 1034.8], [-280.1, 1126.7]], "width": 58, "top": -7.5, "slope": 6, "only": "dig" },
+      { "line": [[-55, 900], [-165, 998], [-305, 1088]], "width": 28, "top": 3.2, "slope": 2.5, "rocky": 2, "tone": "paved", "amount": 0.95, "bare": 1, "wood": 0, "farm": 0 },
+      { "outline": [[-60, 860], [-165, 985], [-305, 1075], [-440, 1150], [-560, 1230], [-700, 1300], [-780, 1120], [-745, 870], [-420, 745], [-230, 750]], "rocky": 2, "fray": 6 },
+      { "at": [-275, 958], "radius": 30, "top": 4.2, "slope": 26, "ragged": 3, "rocky": 2, "tone": "paved", "amount": 0.95, "bare": 1, "wood": 0, "farm": 0 },
+      { "at": [-470, 690], "radius": 34, "top": 17, "slope": 26, "tone": "mud", "amount": 0.7, "bare": 0.9, "wood": 0, "farm": 0 },
+      { "at": [-265, -70], "radius": 112, "top": 34, "slope": 90, "tone": "heath", "amount": 0.5, "wood": 0, "farm": 0, "last": true },
+      { "at": [-640, 430], "radius": 44, "slope": 30, "tone": "slag", "amount": 0.9, "bare": 1, "wood": 0, "farm": 0, "ragged": 8, "fray": 8 },
+      { "line": [[-458, 1195], [-498, 1250], [-515, 1300], [-535, 1350], [-585, 1410]], "width": 84, "tone": "shingle", "amount": 0.9, "bare": 0.8, "rocky": 1, "wood": 0, "farm": 0, "ragged": 6, "fray": 8, "last": true },
+      { "outline": [[-1050, 560], [-700, 530], [-640, 700], [-770, 860], [-800, 1060], [-1060, 1010]], "wood": 0, "farm": 0.25, "fray": 50 },
+      { "outline": [[-520, 110], [-190, 170], [-150, 480], [-260, 600], [-560, 560]], "wood": 0, "farm": 0.2, "fray": 50 }
+    ]
+  },
+  "streets": [
+    { "line": [[-275, 958], [-262, 880], [-240, 790]], "width": 8, "kind": "main", "level": true },
+    { "line": [[-240, 790], [-200, 700], [-160, 580], [-125, 440], [-90, 310], [-50, 180], [20, 60], [104, 2]], "width": 8, "kind": "path", "level": true, "empty": true },
+    { "line": [[-275, 958], [-400, 900], [-540, 862], [-690, 800]], "width": 8, "kind": "main", "level": true },
+    { "line": [[-690, 800], [-830, 760], [-1000, 700], [-1250, 640]], "width": 7, "kind": "path", "level": true, "empty": true },
+    { "line": [[-275, 958], [-372, 1058], [-458, 1118], [-560, 1210], [-650, 1320]], "width": 7, "kind": "main", "level": true },
+    { "line": [[-540, 862], [-585, 700], [-625, 560], [-640, 430]], "width": 7, "kind": "path", "level": true, "empty": true },
+    { "line": [[-505, 868], [-490, 790], [-474, 722]], "width": 6, "kind": "path", "level": true, "empty": true },
+    { "line": [[-90, 310], [-160, 180], [-230, 40]], "width": 7, "kind": "path", "level": true, "empty": true }
+  ],
+  "districts": [
+    { "outline": [[-650, 745], [-520, 770], [-420, 745], [-230, 760], [-130, 825], [-150, 890], [-300, 1010], [-440, 1080], [-540, 1180], [-690, 1290], [-770, 1120], [-745, 880]], "angle_deg": 34, "spacing": 40, "cross": 78, "width": 5, "wave": 8, "worn": 0.65 }
+  ],
+  "keep": [
+    { "at": [230, 0], "radius": 190 },
+    { "line": [[-55, 900], [-165, 998], [-305, 1088]], "width": 80 },
+    { "at": [-275, 958], "radius": 30 },
+    { "at": [-470, 690], "radius": 46 },
+    { "at": [-265, -70], "radius": 118 },
+    { "at": [-640, 430], "radius": 50 },
+    { "line": [[-458, 1195], [-498, 1250], [-515, 1300], [-535, 1350], [-585, 1410]], "width": 150 },
+    { "at": [-655, 985], "radius": 21 }
+  ],
+  "castle": {
+    "ward": 41,
+    "wall": [[222, -111], [163, -82], [140, -50], [128, -16], [127, 18], [137, 52], [160, 84], [208, 113]],
+    "high": 15,
+    "gate": { "at": [127, 1], "facing_deg": -90 },
+    "stacks": {
+      "great": { "at": [452, 4], "radius": 47, "top": 42 },
+      "bloody": { "at": [592, -78], "radius": 36, "top": 43 },
+      "kitchen": { "at": [562, 94], "radius": 30, "top": 41 },
+      "step": { "at": [556, 6], "radius": 13, "top": 42 },
+      "gate": { "at": [642, 24], "radius": 14, "top": 40 },
+      "sea": { "at": [736, 0], "radius": 19, "top": 39 },
+      "ruin": { "at": [694, -158], "radius": 14, "top": 35 }
+    },
+    "rocks": [[694, -158, 14, 35], [505, -122, 8, 31], [640, 178, 10, 24], [418, 112, 8, 18], [836, 74, 7, 15], [398, -104, 10, 27], [812, -110, 9, 20], [508, 208, 6, 12]],
+    "bridge": { "from": [326, 0, 41], "to": [412, 2, 42], "wide": 14 }
+  },
+  "harbour": {
+    "quay": [[-55, 900], [-165, 998], [-305, 1088]],
+    "deck": 3.2,
+    "swell": 0.7,
+    "piers": [
+      { "at": 0.27, "length": 58 },
+      { "at": 0.68, "length": 64 }
+    ],
+    "berths": ["longship", "longship"],
+    "moles": [
+      { "line": [[-12, 868], [62, 918], [92, 1000], [70, 1080]], "light": 15 }
+    ],
+    "goods": ["#8e9294", "#a5a8a6", "#6f7678", "#b9ae96"],
+    "cranes": [0.1, 0.48, 0.9]
+  },
+  "shore": [[-458, 1195], [-498, 1250], [-515, 1300], [-535, 1350], [-585, 1410]],
+  "lords_keep": { "at": [-470, 690], "top": 17 },
+  "smelters": [-640, 430],
+  "sept": [-655, 985],
+  "moor": { "at": [-265, -70], "radius": 112 },
+  "crofts": [
+    { "outline": [[-1050, 560], [-700, 530], [-640, 700], [-770, 860], [-800, 1060], [-1060, 1010]], "angle_deg": 14 },
+    { "outline": [[-520, 110], [-190, 170], [-150, 480], [-260, 600], [-560, 560]], "angle_deg": -22 }
+  ],
+  "fleet": { "war": "#26282d", "oak": "#5a4a3a", "trade": "#8a8272", "plank": "#8a7558" },
+  "town": {
+    "moss": 2.2,
+    "colours": { "stone": "#8a8a82", "dark": "#5f5f59", "trim": "#a3a29a", "roof": "#565b5a", "timber": "#4a4037", "wood": "#6f6353", "banner": "#1c1d21" },
+    "homes": {
+      "stoneShare": 0.9,
+      "colours": { "logs": ["#5d5347", "#6b6052", "#544a40"], "roofs": ["#5a5f5c", "#6b6a55", "#4d5354", "#74705a", "#5f5a4c"], "rubble": ["#8c8a82", "#7a7972", "#99968c", "#6f6f6a", "#a5a297"], "doors": ["#2f3a40", "#4a3a2c", "#3a4a44", "#26282d"] }
+    },
+    "density": 0.9,
+    "gap": [1.5, 6],
+    "tall": 0.12,
+    "per_route": 18,
+    "squares": [
+      { "at": [-275, 958], "radius": 27, "stalls": 7, "well": true }
+    ],
+    "houses": [
+      { "at": [-318, 934], "facing_deg": 70, "size": [17, 9], "floors": 2, "sign": true },
+      { "at": [-250, 1004], "facing_deg": 200, "size": [14, 8.5], "floors": 2, "sign": true }
+    ],
+    "cloths": ["#4a4c4e", "#5d5346", "#39444a", "#6a6255", "#2d2f33", "#54483c", "#737067"],
+    "livery": { "coat": "#2b2d31", "cape": "#3d3a34", "helm": "#74777a" },
+    "awnings": ["#55595a", "#6d6250", "#3b4348", "#807a6a"],
+    "trees": ["snag", "birch"],
+    "tree_count": 26,
+    "flock": { "at": [-330, 330], "count": 60, "radius": 95 }
+  },
+  "dragon_anchors": [
+    { "id": "sea_approach", "pos": [1380, 190, 330], "yaw_deg": -110, "kind": "flight", "max_wingspan_m": 205 },
+    { "id": "ward", "pos": [262, 41, 0], "yaw_deg": 90, "kind": "landing", "max_wingspan_m": 62 },
+    { "id": "moor", "pos": [-265, 34, -70], "yaw_deg": 100, "kind": "landing", "max_wingspan_m": 205 }
+  ]
+}

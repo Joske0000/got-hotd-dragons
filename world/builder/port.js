@@ -57,11 +57,13 @@ export function mole(stage, line, { top = 3.6, wide = 10, out = 1 } = {}) {
 /**
  * quay    line along the middle of a strip 28 m wide; the water lies to the left of whoever walks along it
  * piers   [{ at: 0..1 along the quay, length }], moles [{ line, light }]
+ * berths    the large and the small kind of ship at the landing stages, see boats.js
+ * goods     colours of what stands in baskets before the warehouses
  * shed      builds a warehouse of its own kind: shed({ x, z, a, y, w, deep, h, i })
  * plaster, caps  walls and roofs of the warehouses (materials); cranes: where cranes and goods stand, 0..1
  * Returns { fleet, along(t, v), far(x, z, r), fronts, ships }: float more ships, then call fleet.finish() yourself.
  */
-export function createPort(THREE, stage, { quay, deck: D = 3.2, piers = [], moles = [], plaster, caps, livery, swell = 0.55, fleet: given = null, shed = null, cranes = [0.07, 0.19, 0.31, 0.44, 0.56, 0.68, 0.81, 0.94] }) {
+export function createPort(THREE, stage, { quay, deck: D = 3.2, piers = [], moles = [], plaster, caps, livery, swell = 0.55, fleet: given = null, shed = null, berths = ['galley', 'cog'], goods = GOODS, cranes = [0.07, 0.19, 0.31, 0.44, 0.56, 0.68, 0.81, 0.94] }) {
   const { kit, mat, shapes, random, add, beside, people, near } = stage;
   const height = stage.ground;
   /** A point `t` (0..1) along the quay, `v` metres towards the sea; and the way the sea lies. */
@@ -125,7 +127,7 @@ export function createPort(THREE, stage, { quay, deck: D = 3.2, piers = [], mole
         const [px, pz] = face(r.range(-w * 0.45, w * 0.45), r.range(1, 2.6));
         if (Math.abs((px - face(0)[0]) * Math.cos(a) - (pz - face(0)[1]) * Math.sin(a)) < 1.9) continue;
         put('tun', { x: px, y, z: pz, sx: 0.95, sy: 0.62, sz: 0.95, color: '#b89c6c' });
-        put('cone', { x: px, y: y + 0.56, z: pz, sx: 0.86, sy: 0.42, sz: 0.86, color: r.pick(GOODS) });
+        put('cone', { x: px, y: y + 0.56, z: pz, sx: 0.86, sy: 0.42, sz: 0.86, color: r.pick(goods) });
       }
     });
     if (i % 4 === 1) stage.barrels(...face(-w * 0.34, 2), 5);
@@ -149,7 +151,7 @@ export function createPort(THREE, stage, { quay, deck: D = 3.2, piers = [], mole
     add(kit.cylinder, mat.timber, beside(x, z, a, 2.7, length - 1)[0], D, beside(x, z, a, 2.7, length - 1)[1], 0.24, 3.4, 0.24);
     for (const s of [-1, 1]) {
       const big = (i + (s > 0 ? 1 : 0)) % 2 === 0;
-      const type = big ? 'galley' : 'cog';
+      const type = berths[big ? 0 : 1];
       const scale = big ? 1.1 : 1.2;
       for (let d = big ? 30 : 20; d < length - 6; d += big ? 48 : 30) fleet.float(type, ...beside(x, z, a, s * (big ? 7.6 : 8.4), d), yawOf(a) + (s > 0 ? 0 : Math.PI), { scale, tight: 0.42 });
     }

@@ -55,6 +55,7 @@ The wings beat faster when speeding up or climbing, and slower or not at all whe
 | `regions/highgarden/` | the garden castle: `castle.js` three rings and the heart, `gardens.js` maze, pools, arbour, weirwoods and sept, `fields.js` roses, mills, tourney ground and bridge, `parts.js` hedges, blossoms, tents, sails, places on the rings |
 | `regions/oldtown/` | the oldest city: `tower.js` the great light on its island, `citadel.js` both banks, bridge of halls, ravens' keep and inn, `sept.js` the starry sept, shrines and old bridge, `harbour.js` port and city walls, `parts.js` sphinx, star, armillary sphere, ravens, arms |
 | `regions/sunspear/` | the desert city: `palace.js` tower of the sun, spear tower, ship-shaped keep and court, `walls.js` three winding walls, gates, cloths over the lanes and port, `gardens.js` water gardens, riding ground and groves, `parts.js` sun and spear, domes, hull, arcades, pools |
+| `regions/pyke/` | the castle in the sea: `castle.js` crescent wall, keeps on pillars, bridges and salt tower, `harbour.js` port, beached longships, sheds, lord's tower, ruined sept, shrine, furnaces and field walls, `parts.js` kraken, rope bridge, ship shed, fish rack |
 | `builder/` | parts for new towns, see below |
 | `REFERENCE.md` | short research notes, to help choose what to build next |
 | `PLAN.md` | build order |
@@ -91,7 +92,7 @@ Most of a town can be written down in its `layout.json`; `regions/winterfell/` i
 | `builder/homes.js` | houses of logs and rubble with steep roofs; with `style: 'city'` it lines the streets with `builder/townhouse.js`, with `style: 'mud'` with `builder/mudhouse.js` |
 | `builder/townhouse.js` | tall houses of stone, some timbered above, with stepped gables, dormers, turrets and shops |
 | `builder/mudhouse.js` | flat-roofed houses of mud and straw with rooms and awnings on the roof, small domes, wind towers and shops |
-| `builder/port.js` | quay, warehouses, landing stages with ships, cranes and moles with lights (Driftmark, Oldtown, Sunspear); `shed` builds other warehouses |
+| `builder/port.js` | quay, warehouses, landing stages with ships, cranes and moles with lights (Driftmark, Oldtown, Sunspear, Pyke); `shed` builds other warehouses |
 | `builder/stage.js` | parts for castles: `tower`, `curtain`, `gatehouse` (dragons that fit can walk through), `hall`, `bridge`, `statue`, `well`, `banner`, `torch`, `brazier`, smoke, barrels and crates; `finish` adds people and trees |
 | `builder/weirwood.js` | a white tree with red leaves and a face, `sad` or `angry` |
 | `builder/shapes.js`, `builder/boats.js`, `builder/maths.js` | domes, arches, stone figures, rocks; boats; plane geometry |

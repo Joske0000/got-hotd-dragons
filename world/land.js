@@ -558,7 +558,7 @@ export function createLand(map, seats = []) {
       out.scrub = Math.max(out.scrub, 0.045 * cold * smooth(0, 0.5, patch));
     }
     // Between the stones of a rocky shore there is little soil.
-    if (h < 8) out.dense *= 1 - soil.crag * smooth(8, 4.5, h) * 0.9;
+    if (h < 8) out.dense *= 1 - Math.min(1, soil.crag) * smooth(8, 4.5, h) * 0.9;
     if (h < 5) {
       const bank = smooth(5, 3, h) * (1 - sand);
       // Reeds in fresh water, marram grass on the beach.
