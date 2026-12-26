@@ -307,6 +307,50 @@ export function createKit(THREE, id, { snow = 0 } = {}) {
     return surfaced(params, map, 2, { metric: [size, size], weather, local });
   }
 
+  // Walls of mud and straw: smooth, hand rubbed, with cracks where the sun dried them.
+  function clay(params, { size = 7, weather = 0.7 } = {}) {
+    const map = once('clay', () =>
+      texture(512, 512, (ctx, w, h) => {
+        const random = createRandom(71);
+        ctx.fillStyle = '#e9e2d6';
+        ctx.fillRect(0, 0, w, h);
+        // Broad strokes of the hand, drawn again over the edges so that the pattern closes.
+        for (let i = 0; i < 900; i++) {
+          const [x, y, r, t] = [random() * w, random() * h, random.range(10, 46), random.range(-0.5, 0.5)];
+          ctx.strokeStyle = random() < 0.5 ? `rgba(120,98,72,${random.range(0.02, 0.09)})` : `rgba(255,252,244,${random.range(0.03, 0.12)})`;
+          ctx.lineWidth = random.range(3, 11);
+          for (const ox of [-w, 0, w]) for (const oy of [-h, 0, h]) {
+            if (x + ox < -60 || x + ox > w + 60 || y + oy < -60 || y + oy > h + 60) continue;
+            ctx.beginPath();
+            ctx.arc(x + ox, y + oy, r, t + 3.6, t + 5.6);
+            ctx.stroke();
+          }
+        }
+        for (let i = 0; i < 1500; i++) {
+          // Straw.
+          const [x, y, a] = [random() * w, random() * h, random() * 3.1];
+          ctx.strokeStyle = random() < 0.6 ? 'rgba(96,74,46,0.3)' : 'rgba(255,244,206,0.4)';
+          ctx.lineWidth = 0.8;
+          ctx.beginPath();
+          ctx.moveTo(x, y);
+          ctx.lineTo(x + Math.cos(a) * 6, y + Math.sin(a) * 6);
+          ctx.stroke();
+        }
+        for (let i = 0; i < 16; i++) {
+          ctx.strokeStyle = 'rgba(78,58,38,0.42)';
+          ctx.lineWidth = random.range(0.7, 1.5);
+          let [x, y] = [random.range(40, w - 40), random.range(40, h - 40)];
+          ctx.beginPath();
+          ctx.moveTo(x, y);
+          for (let k = 0; k < 6; k++) ctx.lineTo((x += random.range(-9, 9)), (y += random.range(2, 12)));
+          ctx.stroke();
+        }
+        speckle(ctx, w, h, random, 3000, 0.12);
+      })
+    );
+    return surfaced(params, map, 1.8, { metric: [size, size], weather, grain: 0.35 });
+  }
+
   // Lit from inside, but only at night.
   const glow = (params) => shade(material({ emissive: '#ffb45a', emissiveIntensity: 4, ...params }), { night: true });
 
@@ -398,5 +442,5 @@ export function createKit(THREE, id, { snow = 0 } = {}) {
     return object;
   }
 
-  return { group, own, texture, normalMap, material, shade, masonry, roofing, planks, glow, round, spire, prism, merge, lancet, blocks, add, gable, flush, mesh, finish, anchor, box, cylinder, cone, pyramid };
+  return { group, own, texture, normalMap, material, shade, masonry, roofing, planks, clay, glow, round, spire, prism, merge, lancet, blocks, add, gable, flush, mesh, finish, anchor, box, cylinder, cone, pyramid };
 }

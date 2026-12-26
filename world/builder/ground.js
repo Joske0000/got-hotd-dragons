@@ -9,6 +9,7 @@
 //   tone, amount colour of the ground and how much of it (0..1); `ragged` lets the edge fray
 //   bare         0..1: above 0.2 no trees, above 0.35 no grass
 //   wood, farm   share of forest and of fields
+//   sand         0..1: how much of the desert's sand still lies there (streets and trodden yards keep a little)
 //   last         true: its colour and grass lie over the trodden ground between houses (parks, gardens)
 // layout.ground.tones  named colours; layout.ground.cover { tone, amount } goes over the whole region
 import { createIndex, edgeOf, mix, smooth, toLine, wave } from './maths.js';
@@ -43,7 +44,7 @@ export function createTerrainMath(layout) {
   const { streets } = createPlan(layout);
   streets.forEach((street) => {
     const { edge, box } = edgeOf({ line: street.line, width: street.width });
-    looks.add(box.map((v, i) => v + (i < 2 ? -5 : 5)), { edge, colour: toneOf(street.tone ?? paving[street.kind] ?? paving.lane ?? '#7a6e5e'), amount: 0.92, bare: street.kind === 'path' ? 0.7 : 1, fray: street.kind === 'main' ? 0.6 : 1.5 });
+    looks.add(box.map((v, i) => v + (i < 2 ? -5 : 5)), { edge, colour: toneOf(street.tone ?? paving[street.kind] ?? paving.lane ?? '#7a6e5e'), amount: 0.92, sand: street.kind === 'main' ? 0.24 : street.kind === 'path' ? 0.6 : 0.4, bare: street.kind === 'path' ? 0.7 : 1, fray: street.kind === 'main' ? 0.6 : 1.5 });
     if (street.level) {
       const wide = edgeOf({ line: street.line, width: street.width + 3 });
       const slope = street.slope ?? 14;
@@ -119,6 +120,7 @@ export function createTerrainMath(layout) {
       if (form.quarter) {
         const t = smooth(-18, 0, edge);
         out.farm *= 1 - t;
+        out.sand *= 1 - 0.35 * t * worn(x, z, form.worn);
         blend(out, form.colour, t * 0.85 * worn(x, z, form.worn));
         continue;
       }
@@ -126,6 +128,7 @@ export function createTerrainMath(layout) {
       if (t <= 0) continue;
       if (form.wood !== undefined) out.wood = mix(out.wood, form.wood, t);
       if (form.farm !== undefined || form.bare) out.farm = mix(out.farm, form.farm ?? 0, t);
+      if (form.sand !== undefined) out.sand = Math.min(out.sand, mix(out.sand, form.sand, t));
       if (form.snow !== undefined) out.snow = mix(out.snow, form.snow, t);
       // Trodden snow is dirty, but it is still snow.
       else if (form.bare && out.snow) out.snow *= 1 - 0.55 * t * form.bare;

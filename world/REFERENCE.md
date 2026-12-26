@@ -136,3 +136,23 @@ use it. Then design our own version of that idea.
 
 Our own answer: all distances and the street plan, the six steps of the tower, the stars on the dome, the form of the
 bridge of halls, the glass house and the sphere of the heavens. The mark on the map moved 1.3 km to the river's mouth.
+
+## Studied for Sunspear
+
+- Three winding walls lie one round the other, with a maze of narrow lanes, hidden courts and markets between them. One
+  gate behind the other gives the only straight way to the palace
+  ([Winding Walls](https://awoiaf.westeros.org/index.php/Winding_Walls),
+  [Threefold Gate](https://awoiaf.westeros.org/index.php/Threefold_Gate)).
+- Outside them a dusty town of mud brick with hardly a window leans against the walls
+  ([Shadow city](https://awoiaf.westeros.org/index.php/Shadow_city),
+  [WesterosCraft](https://westeroscraft.com/projects/sunspear)).
+- The palace has a tower under a great dome of gold and leaded glass, a slender stone tower of about 45 m with a steel
+  point, and an old keep that looks like a huge ship
+  ([Tower of the Sun](https://awoiaf.westeros.org/index.php/Tower_of_the_Sun),
+  [Spear Tower](https://awoiaf.westeros.org/index.php/Spear_Tower)).
+- The series filmed the garden palace of this family in the Alcazar of Seville: arcades, tiles, long pools
+  ([article](https://www.livetheworld.com/activities/spain/alcazar-of-seville-dornes-sunspear)).
+
+Our own answer: the course of the walls, the headland, a taller spear (about 90 m with its point), masts and yards on the
+ship of stone, the coloured windows, the port, the riding ground, the groves and the plan of the gardens, which stand
+closer to the city than in the story. The mark on the map moved 1.8 km to the shore.

@@ -18,6 +18,7 @@ One piece at a time; each is usable as soon as it is added to `world.json`. The 
 | 12 | Driftmark: a silver-roofed castle on a tidal rock, a spice port with moles, a fleet at anchor, a shipyard with a flooded dock | done |
 | 13 | Highgarden: three rings of white wall on a terraced hill, a briar maze, gardens, rose fields, a tourney ground, a river town with a long bridge | done |
 | 14 | Oldtown: a white tower in six steps on a black fortress in the river's mouth, a citadel on both banks with a bridge of halls, a sept full of stars, a walled city of tall stone houses, a port | done |
+| 15 | Sunspear: three winding walls with three gates in one line, a palace with a dome of gold and glass, a spear of a tower and a keep like a ship, a mud-brick city, a port, water gardens, date groves | done |
 
 ## Places still to be built
 
@@ -31,7 +32,6 @@ One piece at a time; each is usable as soon as it is added to `world.json`. The 
 | Casterly Rock | the Westerlands | a castle inside and on top of a huge rock by the sea |
 | Lannisport | the Westerlands | a rich walled port with golden roofs |
 | Storm's End | the Stormlands | one colossal drum tower behind a smooth curved wall on a cliff |
-| Sunspear | Dorne | winding walls, a tower with a golden dome, a mud-brick town |
 | The Stepstones | the Narrow Sea | bare islands, caves, wrecks and a war camp |
 
 `regions/test-island` is a temporary template and is not part of the world any more; `test-world.mjs` uses it as a second region.

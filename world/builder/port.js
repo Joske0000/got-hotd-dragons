@@ -57,10 +57,11 @@ export function mole(stage, line, { top = 3.6, wide = 10, out = 1 } = {}) {
 /**
  * quay    line along the middle of a strip 28 m wide; the water lies to the left of whoever walks along it
  * piers   [{ at: 0..1 along the quay, length }], moles [{ line, light }]
+ * shed      builds a warehouse of its own kind: shed({ x, z, a, y, w, deep, h, i })
  * plaster, caps  walls and roofs of the warehouses (materials); cranes: where cranes and goods stand, 0..1
  * Returns { fleet, along(t, v), far(x, z, r), fronts, ships }: float more ships, then call fleet.finish() yourself.
  */
-export function createPort(THREE, stage, { quay, deck: D = 3.2, piers = [], moles = [], plaster, caps, livery, swell = 0.55, fleet: given = null, cranes = [0.07, 0.19, 0.31, 0.44, 0.56, 0.68, 0.81, 0.94] }) {
+export function createPort(THREE, stage, { quay, deck: D = 3.2, piers = [], moles = [], plaster, caps, livery, swell = 0.55, fleet: given = null, shed = null, cranes = [0.07, 0.19, 0.31, 0.44, 0.56, 0.68, 0.81, 0.94] }) {
   const { kit, mat, shapes, random, add, beside, people, near } = stage;
   const height = stage.ground;
   /** A point `t` (0..1) along the quay, `v` metres towards the sea; and the way the sea lies. */
@@ -96,23 +97,26 @@ export function createPort(THREE, stage, { quay, deck: D = 3.2, piers = [], mole
     const y = Math.max(D, ground);
     const h = 8 + Math.floor(dice(i, 2) * 3) * 3.1;
     const deep = 14 + 2 * dice(i, 3);
-    const wall = plaster[Math.floor(dice(i, 4) * 4)];
-    stage.hall(x, z, a + Math.PI / 2, deep, w, h, { y, rise: w * 0.72, material: wall, cap: caps[Math.floor(dice(i, 5) * 4)], door: false, chimneys: i % 3 === 0 ? 1 : 0, bays: 2 });
     const face = (u, v = 0) => beside(x, z, a, u, deep / 2 + v);
-    // A wide gate, hatches above it one over the other, and the beam that hauls the bales up.
-    add(stage.pane, mat.trim, face(0)[0], y, face(0)[1], 4.6, 4.9, 0.4, { ry: a });
-    add(stage.pane, mat.timber, face(0)[0], y, face(0)[1], 3.8, 4.3, 0.6, { ry: a });
-    for (let k = 5.4; k < h + w * 0.3; k += 3.2) {
-      add(kit.box, mat.timber, face(0)[0], y + k, face(0)[1], 1.9, 2.2, 0.5, { ry: a });
-      add(kit.box, mat.trim, face(0)[0], y + k - 0.2, face(0)[1], 2.5, 0.25, 0.9, { ry: a });
-      if (k < h - 1) for (const u of [-w * 0.32, w * 0.32]) stage.slit(face(u)[0], y + k, face(u)[1], a, 1, 2.1);
-    }
-    const beam = y + h + w * 0.5;
-    add(kit.box, mat.timber, face(0, 0.9)[0], beam, face(0, 0.9)[1], 0.3, 0.34, 3.4, { ry: a });
-    if (i % 2) {
-      const drop = 3 + 6 * dice(i, 6);
-      add(kit.cylinder, mat.timber, face(0, 2.3)[0], beam - drop, face(0, 2.3)[1], 0.07, drop, 0.07, { shadow: false });
-      add(kit.box, mat.wood, face(0, 2.3)[0], beam - drop - 1.1, face(0, 2.3)[1], 1.2, 1.1, 1.2, { ry: a + 0.5 });
+    if (shed) shed({ x, z, a, y, w, deep, h, i });
+    else {
+      const wall = plaster[Math.floor(dice(i, 4) * 4)];
+      stage.hall(x, z, a + Math.PI / 2, deep, w, h, { y, rise: w * 0.72, material: wall, cap: caps[Math.floor(dice(i, 5) * 4)], door: false, chimneys: i % 3 === 0 ? 1 : 0, bays: 2 });
+      // A wide gate, hatches above it one over the other, and the beam that hauls the bales up.
+      add(stage.pane, mat.trim, face(0)[0], y, face(0)[1], 4.6, 4.9, 0.4, { ry: a });
+      add(stage.pane, mat.timber, face(0)[0], y, face(0)[1], 3.8, 4.3, 0.6, { ry: a });
+      for (let k = 5.4; k < h + w * 0.3; k += 3.2) {
+        add(kit.box, mat.timber, face(0)[0], y + k, face(0)[1], 1.9, 2.2, 0.5, { ry: a });
+        add(kit.box, mat.trim, face(0)[0], y + k - 0.2, face(0)[1], 2.5, 0.25, 0.9, { ry: a });
+        if (k < h - 1) for (const u of [-w * 0.32, w * 0.32]) stage.slit(face(u)[0], y + k, face(u)[1], a, 1, 2.1);
+      }
+      const beam = y + h + w * 0.5;
+      add(kit.box, mat.timber, face(0, 0.9)[0], beam, face(0, 0.9)[1], 0.3, 0.34, 3.4, { ry: a });
+      if (i % 2) {
+        const drop = 3 + 6 * dice(i, 6);
+        add(kit.cylinder, mat.timber, face(0, 2.3)[0], beam - drop, face(0, 2.3)[1], 0.07, drop, 0.07, { shadow: false });
+        add(kit.box, mat.wood, face(0, 2.3)[0], beam - drop - 1.1, face(0, 2.3)[1], 1.2, 1.1, 1.2, { ry: a + 0.5 });
+      }
     }
     fronts.push({ x: face(0, 3)[0], z: face(0, 3)[1], a, y });
     // Sacks and open baskets of spice in front.

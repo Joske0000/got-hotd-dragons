@@ -375,6 +375,8 @@ function groundMaterial(THREE, kit, { eye, holes, stone, shingle }) {
           stone *= clamp(open.x * open.y * open.z * open.w, 0.12, 1.3);
           stoneSlope += (huge.rg - 0.5) * 1.3 * weigh.x + (wall.rg - 0.5) * 1.7 * weigh.y + (block.rg - 0.5) * 1.6 * weigh.z + (chip.rg - 0.5) * 1.1 * weigh.w + (f0.rg - 0.5) * 0.4;
           stone = mix(stone, stone * vec3(0.36, 0.33, 0.34), vCrag.y);
+          // The rock of the desert is sandstone.
+          stone = mix(stone, stone * vec3(1.95, 1.36, 0.88) + vec3(0.03, 0.014, 0.0), smoothstep(0.15, 0.6, vGrow.a));
           // Seen from afar a coast falls into wide pale, dark and rusty stretches, crossed by a few thick beds.
           float stretch = landFace(vec2(640.0, 210.0), side).b * 0.7 + f3.b * 0.3;
           stone *= mix(0.6, 1.24, smoothstep(0.34, 0.64, stretch));

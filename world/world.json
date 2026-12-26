@@ -120,6 +120,19 @@
       "half_size": [1600, 1600],
       "load_distance": 5500,
       "modules": ["tower.js", "sept.js", "citadel.js", "harbour.js", "../../builder/town.js"]
+    },
+    {
+      "id": "sunspear",
+      "name": "Sunspear",
+      "place": "sunspear",
+      "ground": "shared",
+      "base": "regions/sunspear/",
+      "layout": "layout.json",
+      "terrain": "../../builder/ground.js",
+      "origin": [18500, 38500],
+      "half_size": [1500, 1500],
+      "load_distance": 5500,
+      "modules": ["palace.js", "walls.js", "gardens.js", "../../builder/town.js"]
     }
   ]
 }

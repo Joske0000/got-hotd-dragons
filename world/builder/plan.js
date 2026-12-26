@@ -40,8 +40,8 @@ export function createPlan(layout) {
         const d = r + Math.sin(a * 5 + r) * wave * 0.5 + Math.sin(a * 3 + n) * wave * 0.5;
         return [cx + Math.sin(a) * d, cz + Math.cos(a) * d];
       };
-      const fits = (x, z) => !kept(x, z, 4) && (!district.edge || district.edge.edge(x, z) > 3);
-      if (district.outline) district.edge = edgeOf({ outline: district.outline });
+      const area = district.outline && edgeOf({ outline: district.outline });
+      const fits = (x, z) => !kept(x, z, 4) && (!area || area.edge(x, z) > 3);
       for (const r of district.rings) {
         const pieces = Math.ceil(((to - from) * r) / 14);
         lay(Array.from({ length: pieces + 1 }, (_, i) => point(r, from + ((to - from) * i) / pieces)), fits, street);

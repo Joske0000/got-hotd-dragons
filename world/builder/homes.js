@@ -2,13 +2,14 @@
 // that smokes, a yard with a fence. `rows` lines the streets of a plan (see plan.js) with them.
 import { between } from '../../kings-landing/shared/near.js';
 import { dice, edgeOf } from './maths.js';
+import { createMudhouse } from './mudhouse.js';
 import { createTownhouse } from './townhouse.js';
 
-// With style 'city' they are the tall houses of townhouse.js; `widths` and `depths` are the least and the most in metres.
+// With style 'city' they are the tall houses of townhouse.js, with 'mud' those of mudhouse.js; `widths` and `depths` are the least and the most in metres.
 export function createHomes(THREE, stage, { colours = {}, stoneShare = 0.35, inset = 2.2, style = 'yard', widths = null, depths = [5.4, 7.6], ...city } = {}) {
   const { kit, mat, add, beside, ground, near, random, shapes } = stage;
   const C = { logs: ['#6b5540', '#5c4a39', '#7a6249', '#66564a'], roofs: ['#5b5147', '#4c4f52', '#66594a', '#494540'], rubble: ['#8a8781', '#7b7872', '#97938b'], doors: ['#4a3a2c', '#5a3328', '#3c4644', '#4d4a35'], ...colours };
-  const townhouse = style === 'city' ? createTownhouse(THREE, stage, { colours, ...city }) : null;
+  const townhouse = { city: createTownhouse, mud: createMudhouse }[style]?.(THREE, stage, { colours, ...city }) ?? null;
   const logs = kit.planks({ color: 0xffffff }, { size: 4.2, weather: 1 });
   const rubble = kit.masonry({ color: 0xffffff }, { course: 0.42, weather: 1 });
   const shakes = kit.roofing({ color: 0xffffff, side: THREE.DoubleSide }, { size: 6 });

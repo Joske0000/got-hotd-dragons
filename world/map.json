@@ -187,7 +187,7 @@
     {"id": "storms-end", "name": "Storm's End", "kind": "one drum tower against the storm", "at": [12, 13.6], "radius": 420},
     {"id": "highgarden", "name": "Highgarden", "kind": "white castle in gardens above a river", "at": [-26.34, 19.5], "radius": 800},
     {"id": "oldtown", "name": "Oldtown", "kind": "city of learning under a tower of light", "at": [-38.05, 31.1], "radius": 1100},
-    {"id": "sunspear", "name": "Sunspear", "kind": "desert city by the sea", "at": [17, 38.4], "radius": 800},
+    {"id": "sunspear", "name": "Sunspear", "kind": "desert city by the sea", "at": [18.75, 38.5], "radius": 900},
     {"id": "stepstones", "name": "The Stepstones", "kind": "war camp on bare islands", "at": [30.2, 33.6], "radius": 450}
   ]
 }
