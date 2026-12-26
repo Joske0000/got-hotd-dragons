@@ -279,6 +279,41 @@ assert.ok(keeper.state.landed && Math.hypot(keeper.state.x - vault[0], keeper.st
   }
 }
 
+// Highgarden: three terraces, ramps that lead through three gates, a maze one can get through, a bridge over deep water.
+{
+  const { origin: [ox, oz], layout } = world.regions.find((r) => r.id === 'highgarden');
+  await world.stream({ x: ox, z: oz });
+  assert.deepEqual(world.loaded(), ['highgarden']);
+  assert.deepEqual(errors, []);
+  const at = (x, z) => land.getHeight(ox + x, oz + z);
+  const { castle, bridge, fields, mills } = layout;
+  for (const { id, pos, kind } of layout.dragon_anchors) {
+    const ground = at(pos[0], pos[2]);
+    assert.ok(kind === 'flight' ? pos[1] > ground + 60 : Math.abs(pos[1] - ground) < 1, `${id} is at the right height (${pos[1]}, ground ${ground.toFixed(1)})`);
+  }
+  const { ringsOf } = await loadModule('regions/highgarden/parts.js');
+  const { place } = ringsOf(layout);
+  for (const { radius, top } of [castle.outer, castle.middle, castle.inner]) for (let d = 0; d < 360; d += 5) assert.ok(Math.abs(at(...place(d, radius)) - top) < 1.5, `the wall on ${top} m stands level at ${d} degrees`);
+  for (const line of castle.ramps) for (let i = 1; i < line.length; i++) {
+    const [p, q] = [line[i - 1], line[i]];
+    assert.ok(Math.abs(q[2] - p[2]) / Math.hypot(q[0] - p[0], q[1] - p[1]) < 0.17, 'no ramp is steep');
+    assert.ok(Math.abs(at(q[0], q[1]) - q[2]) < 1.2, `the ramp lies at ${q[2]} m`);
+  }
+  const { mazeOf } = await loadModule('regions/highgarden/gardens.js');
+  const maze = mazeOf(10, 90, { r0: 4, r1: 5, c0: 42, c1: 47 });
+  assert.ok(maze.path.length > 60 && maze.inRoom(...maze.path.at(-1)), `a way of ${maze.path.length} rooms leads to the heart of the maze`);
+  for (let i = 1; i < maze.path.length; i++) {
+    const [[r, c], [r1, c1]] = [maze.path[i - 1], maze.path[i]];
+    assert.ok(maze.open(r, c, r1 - r, c1 - c), 'and never through a hedge');
+  }
+  const { from, to } = bridge;
+  const along = (t) => at(from[0] + (to[0] - from[0]) * t, from[1] + (to[1] - from[1]) * t);
+  assert.ok(Math.abs(along(0) - from[2]) < 2 && Math.abs(along(1) - to[2]) < 2, `the bridge meets both banks (${along(0).toFixed(1)}, ${along(1).toFixed(1)})`);
+  assert.ok(along(0.35) < -4 && along(0.6) < -4, 'the river is deep below it');
+  for (const { at: [x, z] } of fields) assert.ok(at(x, z) > 20, 'the fields are dry');
+  for (const [x, z] of mills) assert.ok(at(x, z) > 40, 'the mills stand high');
+}
+
 // Driftmark: the tide cuts the castle's rock off, a causeway and a ramp lead up to it, ships find deep water.
 {
   const { origin: [ox, oz], layout } = world.regions.find((r) => r.id === 'driftmark');

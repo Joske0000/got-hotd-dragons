@@ -4,7 +4,8 @@
 // layout.ground.forms, applied in order. Each is an area (see edgeOf in maths.js) with any of
 //   top          height it is brought to; `slope` metres of bank outside its edge (default 20)
 //   only         'raise' never digs, 'dig' never fills
-//   profile      true for a `line`: a road that is level from side to side and even along its length
+//   profile      true for a `line`: a road that is level from side to side and even along its length; with points
+//                [x, z, height] it lies exactly that high
 //   tone, amount colour of the ground and how much of it (0..1); `ragged` lets the edge fray
 //   bare         0..1: above 0.2 no trees, above 0.35 no grass
 //   wood, farm   share of forest and of fields
@@ -56,11 +57,12 @@ export function createTerrainMath(layout) {
     for (let i = 1; i < form.line.length; i++) {
       const [[ax, az], [bx, bz]] = [form.line[i - 1], form.line[i]];
       const pieces = Math.max(1, Math.round(Math.hypot(bx - ax, bz - az) / 9));
-      for (let p = i === 1 ? 0 : 1; p <= pieces; p++) points.push([mix(ax, bx, p / pieces), mix(az, bz, p / pieces)]);
+      for (let p = i === 1 ? 0 : 1; p <= pieces; p++) points.push([mix(ax, bx, p / pieces), mix(az, bz, p / pieces), mix(form.line[i - 1][2], form.line[i][2], p / pieces)]);
     }
-    let heights = points.map(([x, z]) => heightAt(x, z, form.order));
+    const given = form.line[0].length > 2;
+    let heights = points.map(([x, z, h]) => (given ? h : heightAt(x, z, form.order)));
     const { ends = [] } = form;
-    for (let round = 0; round < (form.even ?? 14); round++) {
+    for (let round = 0; round < (form.even ?? (given ? 2 : 14)); round++) {
       heights = heights.map((h, i) => (i === 0 ? ends[0] ?? h : i === heights.length - 1 ? ends[1] ?? h : (heights[i - 1] + h * 2 + heights[i + 1]) / 4));
     }
     form.points = points;

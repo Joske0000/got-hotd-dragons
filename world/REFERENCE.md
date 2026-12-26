@@ -98,5 +98,23 @@ Our own answer: the rock lies in a shallow bay the island already had. A ramp wi
 dragon can land in; the keep's silver dome is shaped like a shell and sea horses guard the ways in. Port, moles, fleet and
 shipyard lie closer together than in the books. The old castle is not built.
 
+## Studied for Highgarden
+
+- A broad green hill above the largest river of the south, where two great roads meet. Three rings of white wall, each
+  higher than the one outside it; between the outer two a maze of thorns that amuses guests and holds up enemies. The
+  oldest towers are low and square, the later ones tall, slim and round. Ivy, vines and climbing roses, statues,
+  colonnades, fountains; golden roses in fields all round (search results from the wikis and from
+  [WesterosCraft](https://westeroscraft.com/projects/highgarden) and an
+  [essay on the castle](https://historicalanalysisofasoiaf.wordpress.com/2018/12/23/the-reach-highgarden-castle/)).
+- Three weirwoods known as the Three Singers and a sept stand inside
+  ([wiki](https://awoiaf.westeros.org/index.php/Highgarden)).
+- The series filmed the
+  [castle of Almodóvar del Río](https://en.wikipedia.org/wiki/Castle_of_Almod%C3%B3var_del_R%C3%ADo) in Andalusia, on a
+  round hill above a river.
+
+Our own answer: the hill lies in a bend of the river; the way up winds through all three gates and a dragon of Syrax's
+size can walk it. The maze is a real one with a small temple in its heart. Green roofs, the town on two shelves above the
+bank, the long bridge and the tourney ground are ours.
+
 Before a place is built in detail, study it separately: purpose, landscape, light, materials and how a dragon would
 use it. Then design our own version of that idea.

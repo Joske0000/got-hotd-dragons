@@ -16,6 +16,7 @@ One piece at a time; each is usable as soon as it is added to `world.json`. The 
 | 10 | Harrenhal: melted towers and walls, a hall to walk into, a village with piers on the lake | done |
 | 11 | The Eyrie: seven white towers on a pinnacle, a stair with three waycastles, a moated castle and a village below, a gate in the gorge | done |
 | 12 | Driftmark: a silver-roofed castle on a tidal rock, a spice port with moles, a fleet at anchor, a shipyard with a flooded dock | done |
+| 13 | Highgarden: three rings of white wall on a terraced hill, a briar maze, gardens, rose fields, a tourney ground, a river town with a long bridge | done |
 
 ## Places still to be built
 
@@ -29,7 +30,6 @@ One piece at a time; each is usable as soon as it is added to `world.json`. The 
 | Casterly Rock | the Westerlands | a castle inside and on top of a huge rock by the sea |
 | Lannisport | the Westerlands | a rich walled port with golden roofs |
 | Storm's End | the Stormlands | one colossal drum tower behind a smooth curved wall on a cliff |
-| Highgarden | the Reach | three rings of white walls, terraces, a briar maze, a river |
 | Oldtown | the Reach | a stepped tower of light on an island, stone bridges, a citadel |
 | Sunspear | Dorne | winding walls, a tower with a golden dome, a mud-brick town |
 | The Stepstones | the Narrow Sea | bare islands, caves, wrecks and a war camp |

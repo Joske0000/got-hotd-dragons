@@ -94,6 +94,19 @@
       "half_size": [1550, 1550],
       "load_distance": 5000,
       "modules": ["castle.js", "harbour.js", "shipyard.js", "../../builder/town.js"]
+    },
+    {
+      "id": "highgarden",
+      "name": "Highgarden",
+      "place": "highgarden",
+      "ground": "shared",
+      "base": "regions/highgarden/",
+      "layout": "layout.json",
+      "terrain": "../../builder/ground.js",
+      "origin": [-26400, 19400],
+      "half_size": [1400, 1400],
+      "load_distance": 5000,
+      "modules": ["castle.js", "gardens.js", "fields.js", "../../builder/town.js"]
     }
   ]
 }

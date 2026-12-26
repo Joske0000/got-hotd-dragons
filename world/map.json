@@ -185,7 +185,7 @@
     {"id": "lannisport", "name": "Lannisport", "kind": "gold city on the western sea", "at": [-36.7, -3], "radius": 750},
     {"id": "driftmark", "name": "Driftmark", "kind": "sea castle, spice port and a great fleet", "at": [19.7, -3.95], "radius": 900},
     {"id": "storms-end", "name": "Storm's End", "kind": "one drum tower against the storm", "at": [12, 13.6], "radius": 420},
-    {"id": "highgarden", "name": "Highgarden", "kind": "white castle in gardens above a river", "at": [-26.4, 20.2], "radius": 800},
+    {"id": "highgarden", "name": "Highgarden", "kind": "white castle in gardens above a river", "at": [-26.34, 19.5], "radius": 800},
     {"id": "oldtown", "name": "Oldtown", "kind": "city of learning under a tower of light", "at": [-37, 30.4], "radius": 900},
     {"id": "sunspear", "name": "Sunspear", "kind": "desert city by the sea", "at": [17, 38.4], "radius": 800},
     {"id": "stepstones", "name": "The Stepstones", "kind": "war camp on bare islands", "at": [30.2, 33.6], "radius": 450}
