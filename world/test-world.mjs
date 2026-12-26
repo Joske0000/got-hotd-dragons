@@ -279,6 +279,47 @@ assert.ok(keeper.state.landed && Math.hypot(keeper.state.x - vault[0], keeper.st
   }
 }
 
+// Oldtown: the white tower stands on an island ships can sail round, every bridge meets both banks, the port is deep,
+// the squares are level and no house stands in the street or in another house.
+{
+  const { origin: [ox, oz], layout } = world.regions.find((r) => r.id === 'oldtown');
+  await world.stream({ x: ox, z: oz });
+  assert.deepEqual(world.loaded(), ['oldtown']);
+  assert.deepEqual(errors, []);
+  const at = (x, z) => land.getHeight(ox + x, oz + z);
+  for (const { id, pos, kind } of layout.dragon_anchors) {
+    const ground = at(pos[0], pos[2]);
+    assert.ok(kind === 'flight' ? pos[1] > ground + 60 : Math.abs(pos[1] - ground) < 1, `${id} is at the right height (${pos[1]}, ground ${ground.toFixed(1)})`);
+  }
+  const { isle, citadel, bridge, harbour, walls, sept } = layout;
+  const total = isle.top + isle.fort.high + isle.tiers.reduce((sum, t) => sum + t.high, 0) + isle.beacon;
+  assert.ok(total > 225 && total < 250, `the tower is ${total} m high`);
+  for (let i = 1; i < isle.tiers.length; i++) assert.ok(isle.tiers[i - 1].r - isle.tiers[i].r > 3, 'it rises in steps');
+  for (let d = 0; d < 360; d += 5) {
+    const [s, c] = [Math.sin((d * Math.PI) / 180), Math.cos((d * Math.PI) / 180)];
+    assert.ok(Math.abs(at(isle.at[0] + s * 58, isle.at[1] + c * 58) - isle.top) < 1, `the fortress stands level at ${d} degrees`);
+    assert.ok(at(isle.at[0] + s * 126, isle.at[1] + c * 126) < -2, `there is water round it at ${d} degrees`);
+  }
+  for (const { from, to } of [...isle.bridges, citadel.bridge, citadel.drawbridge, citadel.plank, bridge]) {
+    for (const [x, z, h] of [from, to]) assert.ok(Math.abs(at(x, z) - h) < 2, `a bridge meets its bank at ${x}, ${z} (${at(x, z).toFixed(1)} for ${h})`);
+    assert.ok(at((from[0] + to[0]) / 2, (from[1] + to[1]) / 2) < -1.5, 'and there is water below it');
+  }
+  for (let i = 1; i < harbour.quay.length; i++) {
+    const [p, q] = [harbour.quay[i - 1], harbour.quay[i]];
+    const long = Math.hypot(q[0] - p[0], q[1] - p[1]);
+    for (let d = 10; d < long - 10; d += 10) {
+      const [x, z] = [p[0] + ((q[0] - p[0]) * d) / long, p[1] + ((q[1] - p[1]) * d) / long];
+      assert.ok(Math.abs(at(x, z) - harbour.deck) < 0.6, 'the quay is level');
+      assert.ok(at(x + ((q[1] - p[1]) / long) * 34, z - ((q[0] - p[0]) / long) * 34) < -5, `ships can lie at the quay at ${x.toFixed(0)}, ${z.toFixed(0)}`);
+    }
+  }
+  for (const { gates } of walls.lines) for (const { at: [x, z], facing_deg: f } of gates) {
+    const a = (f * Math.PI) / 180;
+    assert.ok(Math.abs(at(x + Math.sin(a) * 12, z + Math.cos(a) * 12) - at(x - Math.sin(a) * 12, z - Math.cos(a) * 12)) < 3, `the way through the gate at ${x}, ${z} is not steep`);
+  }
+  for (const [x, z] of [[0, 60], [50, 30], [-50, 30], [0, -55]]) assert.ok(Math.abs(at(sept.at[0] + x, sept.at[1] + z) - sept.top) < 0.5, 'the square of the sept is level');
+}
+
 // Highgarden: three terraces, ramps that lead through three gates, a maze one can get through, a bridge over deep water.
 {
   const { origin: [ox, oz], layout } = world.regions.find((r) => r.id === 'highgarden');

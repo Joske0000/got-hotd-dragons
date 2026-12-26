@@ -9,6 +9,7 @@
 //   tone, amount colour of the ground and how much of it (0..1); `ragged` lets the edge fray
 //   bare         0..1: above 0.2 no trees, above 0.35 no grass
 //   wood, farm   share of forest and of fields
+//   last         true: its colour and grass lie over the trodden ground between houses (parks, gardens)
 // layout.ground.tones  named colours; layout.ground.cover { tone, amount } goes over the whole region
 import { createIndex, edgeOf, mix, smooth, toLine, wave } from './maths.js';
 import { createPlan } from './plan.js';
@@ -27,6 +28,8 @@ export function createTerrainMath(layout) {
 
   const shapes = createIndex();
   const looks = createIndex();
+  const parks = [];
+  const lasting = { add: (box, thing) => parks.push([box, thing]) };
   forms.forEach((form, order) => {
     const { edge, box } = edgeOf(form);
     const { slope = 20 } = form;
@@ -34,7 +37,7 @@ export function createTerrainMath(layout) {
     if (form.top !== undefined || form.profile) shapes.add(box.map((v, i) => v + (i < 2 ? -slope : slope)), thing);
     if (form.tone || form.bare || form.wood !== undefined || form.farm !== undefined || form.snow !== undefined) {
       const by = 14 + (form.fray ?? 0);
-      looks.add(box.map((v, i) => v + (i < 2 ? -by : by)), thing);
+      (form.last ? lasting : looks).add(box.map((v, i) => v + (i < 2 ? -by : by)), thing);
     }
   });
   const { streets } = createPlan(layout);
@@ -50,6 +53,7 @@ export function createTerrainMath(layout) {
   // Between the houses the grass is trodden down and nothing tall grows.
   const quarters = (layout.districts ?? []).filter((d) => d.outline).map((d) => ({ ...edgeOf({ outline: d.outline }), worn: d.worn ?? 0.5, colour: toneOf(paving.yard ?? paving.lane ?? '#7a6e5e') }));
   for (const q of quarters) looks.add(q.box.map((v, i) => v + (i < 2 ? -20 : 20)), { ...q, quarter: true });
+  for (const park of parks) looks.add(...park);
 
   // Heights along a road: what is there, evened out.
   function level(form) {
@@ -95,7 +99,8 @@ export function createTerrainMath(layout) {
       if (form.quarter) {
         const t = smooth(-18, 0, form.edge(x, z));
         if (t > 0) v = Math.max(v, 0.3 * t, worn(x, z, form.worn) * t);
-      } else if (form.bare) v = Math.max(v, form.bare * smooth(-1.5, 1.5, form.edge(x, z)));
+      } else if (form.last) v = mix(v, form.bare ?? 0, smooth(-1.5, 1.5, form.edge(x, z)));
+      else if (form.bare) v = Math.max(v, form.bare * smooth(-1.5, 1.5, form.edge(x, z)));
     }
     return v;
   }

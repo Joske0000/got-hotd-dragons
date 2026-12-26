@@ -16,7 +16,7 @@ export function createModule(THREE, { layout, terrain, quality = 'medium', seed 
   const rad = (deg = 0) => (deg * Math.PI) / 180;
 
   for (const h of town.houses ?? []) homes.home(...h.at, rad(h.facing_deg), ...h.size, { floors: h.floors ?? 1, sign: h.sign, always: true, smoke: 1 });
-  homes.rows(plan, { density: town.density ?? 0.9, tall: town.tall ?? 0.2 });
+  homes.rows(plan, { density: town.density ?? 0.9, tall: town.tall ?? 0.2, ...(town.gap && { gap: town.gap }) });
 
   for (const { at: [x, z], radius, stalls = 6, well = false } of town.squares ?? []) {
     if (well) stage.well(x, z);
@@ -39,7 +39,7 @@ export function createModule(THREE, { layout, terrain, quality = 'medium', seed 
   const roads = plan.streets.map((s) => edgeOf({ line: s.line, width: s.width }));
   const quarters = (layout.districts ?? []).filter((d) => d.outline).map((d) => edgeOf({ outline: d.outline }));
   const kinds = (town.trees ?? ['oak']).map((name) => TREE[name]);
-  for (let i = 0, n = 0; quarters.length && i < 9000 && n < (town.tree_count ?? 80); i++) {
+  for (let i = 0, n = 0; quarters.length && i < Math.max(9000, (town.tree_count ?? 80) * 40) && n < (town.tree_count ?? 80); i++) {
     const q = quarters[i % quarters.length];
     const [x, z] = [random.range(q.box[0] - 30, q.box[2] + 30), random.range(q.box[1] - 30, q.box[3] + 30)];
     if (q.edge(x, z) < -28 || plan.kept(x, z, 5) || homes.taken(x, z, 3.4) || roads.some((r) => r.edge(x, z) > -2.6)) continue;

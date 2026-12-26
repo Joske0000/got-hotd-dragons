@@ -118,3 +118,21 @@ bank, the long bridge and the tourney ground are ours.
 
 Before a place is built in detail, study it separately: purpose, landscape, light, materials and how a dragon would
 use it. Then design our own version of that idea.
+
+## Studied for Oldtown
+
+- The oldest city of the realm and its second largest, at the mouth of a river in the far south-west: a maze of cobbled
+  streets, stone houses and strong walls (search results from the
+  [wiki](https://awoiaf.westeros.org/index.php/Old_Town) and other fan pages).
+- On an island stands a square fortress of black, fused stone, much older than anything else, and on it a stepped white
+  tower of about 240 m with a fire at the top that guides ships
+  ([High Tower](https://awoiaf.westeros.org/index.php/High_Tower)).
+- The seat of the maesters lies upstream on both banks: domes, towers and stone bridges with houses on them, two green
+  sphinxes at the gate, the ravens' old keep on the east side behind a drawbridge with a weirwood in its yard. An inn of
+  timber leans over an island with apple trees; the port lies below the tower
+  ([WesterosCraft](https://westeroscraft.com/projects/oldtown)).
+- The former seat of the faith is a domed sept of black marble with great arched windows; gardens with seven shrines lie
+  over the river ([Starry Sept](https://awoiaf.westeros.org/index.php/Sept_of_Oldtown)).
+
+Our own answer: all distances and the street plan, the six steps of the tower, the stars on the dome, the form of the
+bridge of halls, the glass house and the sphere of the heavens. The mark on the map moved 1.3 km to the river's mouth.

@@ -4,7 +4,8 @@ import { between } from '../../../kings-landing/shared/near.js';
 import { createFleet } from '../../builder/boats.js';
 import { dice } from '../../builder/maths.js';
 import { createStage } from '../../builder/stage.js';
-import { crane, skeleton } from './parts.js';
+import { crane } from '../../builder/port.js';
+import { skeleton } from './parts.js';
 
 export function createModule(THREE, { layout, terrain, quality = 'medium', seed = 41 } = {}) {
   const { palette: P, shipyard } = layout;

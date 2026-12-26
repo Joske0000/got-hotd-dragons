@@ -107,6 +107,19 @@
       "half_size": [1400, 1400],
       "load_distance": 5000,
       "modules": ["castle.js", "gardens.js", "fields.js", "../../builder/town.js"]
+    },
+    {
+      "id": "oldtown",
+      "name": "Oldtown",
+      "place": "oldtown",
+      "ground": "shared",
+      "base": "regions/oldtown/",
+      "layout": "layout.json",
+      "terrain": "../../builder/ground.js",
+      "origin": [-38050, 31000],
+      "half_size": [1600, 1600],
+      "load_distance": 5500,
+      "modules": ["tower.js", "sept.js", "citadel.js", "harbour.js", "../../builder/town.js"]
     }
   ]
 }

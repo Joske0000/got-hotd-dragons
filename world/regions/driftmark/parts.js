@@ -1,6 +1,4 @@
-// Things only seafarers build: a horse of the sea in stone, a treadwheel crane, a hull that is still all ribs, a mole.
-import { walk } from '../../../kings-landing/shared/kit.js';
-import { between } from '../../../kings-landing/shared/near.js';
+// Things only seafarers build: a horse of the sea in stone and a hull that is still all ribs.
 import { pipe, sculpt } from '../../../kings-landing/shared/sculpt.js';
 import { dice } from '../../builder/maths.js';
 
@@ -24,34 +22,6 @@ export function seahorse(THREE, kit) {
   // Fin on the back.
   s.add(new THREE.CircleGeometry(0.36, 11, 0.5, 2.1), edge, { at: [0, 0.96, -0.12], turn: [0, Math.PI / 2, 0], scale: [1, 1, 1] });
   return kit.own(s.build());
-}
-
-/** Treadwheel crane on a quay; its jib reaches out towards `a`. */
-export function crane(stage, x, z, a, y, size = 1) {
-  const { kit, mat, add, beside } = stage;
-  const at = (u, h, v) => {
-    const [px, pz] = beside(x, z, a, u * size, v * size);
-    return [px, y + h * size, pz];
-  };
-  const beam = (from, to, thick) => kit.add(kit.box, mat.timber, between(at(...from), at(...to), thick * size));
-  add(kit.box, mat.wood, x, y - 0.2, z, 5 * size, 0.6 * size, 6 * size, { ry: a });
-  for (const u of [-1.7, 1.7]) {
-    for (const v of [-2.3, 2.3]) beam([u, 0.2, v], [u * 0.5, 8.4, 0], 0.38);
-    beam([u * 0.5, 8.2, -0.5], [u * 0.25, 14.5, 9], 0.34);
-    beam([u, 4.2, -1.2], [u, 4.2, 1.2], 0.26);
-    // The wheels in which men walk to lift the load.
-    for (let k = 0; k < 10; k++) {
-      const [b, c] = [(k / 10) * 6.283, ((k + 1) / 10) * 6.283];
-      beam([u * 1.35, 4.2 + Math.sin(b) * 2.2, Math.cos(b) * 2.2 - 0.4], [u * 1.35, 4.2 + Math.sin(c) * 2.2, Math.cos(c) * 2.2 - 0.4], 0.24);
-      if (k < 5) beam([u * 1.35, 4.2 + Math.sin(b) * 2.2, Math.cos(b) * 2.2 - 0.4], [u * 1.35, 4.2 - Math.sin(b) * 2.2, -Math.cos(b) * 2.2 - 0.4], 0.14);
-    }
-  }
-  beam([0, 0, 0], [0, 9.6, 0], 0.62);
-  beam([0, 9.4, -0.2], [0, 14.4, 8.8], 0.3);
-  beam([0, 14.4, 8.8], [0, 5.4, 8.8], 0.1);
-  beam([0, 9.4, -0.2], [0, 4.2, -2.6], 0.1);
-  const load = at(0, 4, 8.8);
-  add(kit.box, mat.wood, ...load, 1.7 * size, 1.4 * size, 1.7 * size, { ry: a + 0.4 });
 }
 
 /** A ship of 36 m on the stocks, x to the bow. `stage` 0..1: how many strakes are on. Its keel lies at y = 0. */
@@ -90,23 +60,4 @@ export function skeleton(THREE, kit, stage) {
     s.add(g, fresh[(j * 3 + (d > 0 ? 1 : 0)) % 4]);
   }
   return kit.own(s.build());
-}
-
-/** Wall of blocks out into the sea with boulders along its outer side; returns where it ends. */
-export function mole(stage, line, { top = 3.6, wide = 10, out = 1 } = {}) {
-  const { kit, mat, shapes, add, random } = stage;
-  let last = line.at(-1);
-  walk(line, 6, ({ x, z, dx, dz, length, ry }) => {
-    add(kit.box, mat.dark, x, -17, z, length + 0.4, 17 + top, wide, { ry });
-    add(kit.box, mat.paving, x, top - 0.05, z, length + 0.4, 0.25, wide - 0.6, { ry });
-    add(kit.box, mat.stone, x + dz * out * (wide / 2 - 0.9), top, z - dx * out * (wide / 2 - 0.9), length + 0.3, 1.6, 1.6, { ry });
-    for (let k = 0; k < 4; k++) {
-      const o = out * (wide / 2 + 0.6 + 6 * random());
-      const size = random.range(3, 5.4);
-      const slide = random.range(-3, 3);
-      add(shapes.rock(k), mat.dark, x + dz * o + dx * slide, 1.8 - Math.abs(o) * 0.34 + random(), z - dx * o + dz * slide, size, size * 0.8, size, { ry: random() * 6 });
-    }
-    last = [x + (dx * length) / 2, z + (dz * length) / 2];
-  });
-  return last;
 }

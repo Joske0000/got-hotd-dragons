@@ -2,10 +2,13 @@
 // that smokes, a yard with a fence. `rows` lines the streets of a plan (see plan.js) with them.
 import { between } from '../../kings-landing/shared/near.js';
 import { dice, edgeOf } from './maths.js';
+import { createTownhouse } from './townhouse.js';
 
-export function createHomes(THREE, stage, { colours = {}, stoneShare = 0.35, inset = 2.2 } = {}) {
+// With style 'city' they are the tall houses of townhouse.js; `widths` and `depths` are the least and the most in metres.
+export function createHomes(THREE, stage, { colours = {}, stoneShare = 0.35, inset = 2.2, style = 'yard', widths = null, depths = [5.4, 7.6], ...city } = {}) {
   const { kit, mat, add, beside, ground, near, random, shapes } = stage;
   const C = { logs: ['#6b5540', '#5c4a39', '#7a6249', '#66564a'], roofs: ['#5b5147', '#4c4f52', '#66594a', '#494540'], rubble: ['#8a8781', '#7b7872', '#97938b'], doors: ['#4a3a2c', '#5a3328', '#3c4644', '#4d4a35'], ...colours };
+  const townhouse = style === 'city' ? createTownhouse(THREE, stage, { colours, ...city }) : null;
   const logs = kit.planks({ color: 0xffffff }, { size: 4.2, weather: 1 });
   const rubble = kit.masonry({ color: 0xffffff }, { course: 0.42, weather: 1 });
   const shakes = kit.roofing({ color: 0xffffff, side: THREE.DoubleSide }, { size: 6 });
@@ -13,13 +16,29 @@ export function createHomes(THREE, stage, { colours = {}, stoneShare = 0.35, ins
 
   const taken = (x, z, r) => built.some((o) => Math.abs(o.x - x) < 30 && Math.abs(o.z - z) < 30 && Math.hypot(o.x - x, o.z - z) < (o.r + r) * 0.93);
 
+  // Houses in a row stand wall to wall, so there the plans themselves are compared (separating axes).
+  const clash = (x, z, a, w, d) => built.some((o) => {
+    const [dx, dz] = [o.x - x, o.z - z];
+    if (Math.abs(dx) > 30 || Math.abs(dz) > 30) return false;
+    return [a, a + Math.PI / 2, o.a, o.a + Math.PI / 2].every((t) => {
+      const [ux, uz] = [Math.cos(t), -Math.sin(t)];
+      const half = (b, bw, bd) => (Math.abs(Math.cos(t - b)) * bw + Math.abs(Math.sin(t - b)) * bd) / 2;
+      return Math.abs(dx * ux + dz * uz) < half(a, w, d) + half(o.a, o.w, o.d) - 0.35;
+    });
+  });
+
   /** A house of w x d metres whose front looks towards `a`. Returns false where it does not fit. */
   function home(x, z, a, w, d, { floors = 1, always = false, smoke = 0.3, sign = false } = {}) {
     const r = Math.hypot(w, d) / 2;
-    if (!always && taken(x, z, r)) return false;
+    if (!always && (townhouse ? clash(x, z, a, w, d) : taken(x, z, r))) return false;
     const corners = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([u, v]) => ground(...beside(x, z, a, (u * w) / 2, (v * d) / 2)));
     const [low, high] = [Math.min(...corners), Math.max(...corners)];
     if (!always && high - low > 3.4) return false;
+    if (townhouse) {
+      townhouse(x, z, a, w, d, { low, y: high + 0.3, floors, sign });
+      built.push({ x, z, r, a, w, d, y: high + 0.3 });
+      return true;
+    }
     const roll = dice(Math.round(x), Math.round(z));
     const stone = roll < stoneShare;
     const y = high + 0.35;
@@ -154,8 +173,8 @@ export function createHomes(THREE, stage, { colours = {}, stoneShare = 0.35, ins
 
   /** Houses along both sides of the streets. `fits(x, z, r)` can keep places free. */
   function rows({ streets, kept }, { fits = () => true, density = 1, tall = 0.2, gap = [1.2, 5] } = {}) {
-    const roads = streets.map((s) => ({ ...edgeOf({ line: s.line, width: s.width }), kind: s.kind }));
-    const onRoad = (x, z, r) => roads.some(({ edge, box }) => x > box[0] - r && z > box[1] - r && x < box[2] + r && z < box[3] + r && edge(x, z) > -r);
+    const roads = streets.map((s) => ({ ...edgeOf({ line: s.line, width: s.width }), kind: s.kind, street: s }));
+    const onRoad = (x, z, r, own = null) => roads.some(({ edge, box, street }) => street !== own && x > box[0] - r && z > box[1] - r && x < box[2] + r && z < box[3] + r && edge(x, z) > -r);
     for (const street of streets) {
       if (street.empty) continue;
       for (const side of [-1, 1]) {
@@ -167,8 +186,8 @@ export function createHomes(THREE, stage, { colours = {}, stoneShare = 0.35, ins
           const [dx, dz] = [(bx - ax) / l, (bz - az) / l];
           while (next < run + l) {
             const main = street.kind === 'main';
-            const w = random.range(6.2, main ? 12.5 : 10.5);
-            const d = random.range(5.4, 7.6);
+            const w = random.range(...(widths ?? [6.2, main ? 12.5 : 10.5]));
+            const d = random.range(...depths);
             const t = next - run;
             const off = street.width / 2 + inset + d / 2;
             const [x, z] = [ax + dx * t - dz * side * off, az + dz * t + dx * side * off];
@@ -176,7 +195,7 @@ export function createHomes(THREE, stage, { colours = {}, stoneShare = 0.35, ins
             const a = Math.atan2(dz * side, -dx * side) + random.range(-0.07, 0.07);
             next += w * 0.5;
             const r = Math.hypot(w, d) / 2;
-            if (random() < density && !kept(x, z, r * 0.8) && fits(x, z, r) && !onRoad(x, z, d / 2 - 0.4) && home(x, z, a, w, d, { floors: random() < (main ? tall * 2 : tall) ? 2 : 1 })) next += w * 0.5 + random.range(...gap);
+            if (random() < density && !kept(x, z, r * 0.8) && fits(x, z, r) && !onRoad(x, z, d / 2 - 0.4) && !(townhouse && onRoad(x, z, Math.max(w, d) / 2 + 0.5, street)) && home(x, z, a, w, d, { floors: (random() < (main ? tall * 2 : tall) ? 2 : 1) + (townhouse ? 1 : 0) + (townhouse && main && random() < 0.35 ? 1 : 0) })) next += w * 0.5 + random.range(...gap);
             else next += 3;
           }
           run += l;
