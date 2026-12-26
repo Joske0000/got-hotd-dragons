@@ -3,6 +3,7 @@
 // dragon hold, and push it aside. Works with every forest that signed in at plantlife.js.
 import { plantlifeOf } from '../kings-landing/shared/plantlife.js';
 import { pipe, sculpt } from '../kings-landing/shared/sculpt.js';
+import { bodyAt, PARTS } from './body.js';
 import { treeShape, VARIANTS } from '../kings-landing/shared/species.js';
 
 const MOST = 90; // trees in motion at once
@@ -144,7 +145,7 @@ export function createWoodland(THREE, scene, { effects }) {
     return 0.35 * dt;
   }
 
-  const bodies = Array.from({ length: 7 }, () => ({ push: { x: 0, z: 0 } }));
+  const bodies = Array.from({ length: PARTS }, () => ({ push: { x: 0, z: 0 } }));
   const origin = { x: 0, z: 0 };
   function collide(dt, state, { stand, wingspan }, floor) {
     const [sin, cos] = [Math.sin(state.yaw), Math.cos(state.yaw)];
@@ -153,12 +154,12 @@ export function createWoodland(THREE, scene, { effects }) {
     const middle = state.hip;
     if (middle - under > stand + 34) return;
     // Chest, neck, head, folded wings and tail; in the air also the arms of the wings.
-    const parts = state.landed ? [[0, 0, 0.72], [1.25, 0, 0.5], [2.2, 0, 0.42], [0.35, 0.95, 0.4], [0.35, -0.95, 0.4], [-1.5, 0, 0.42], [-2.7, 0, 0.22]] : [[0, 0, 0.6], [1.6, 0, 0.35], [0, wingspan * 0.17 / stand, 0.3], [0, -wingspan * 0.17 / stand, 0.3]];
-    parts.forEach(([front, side, r], k) => {
-      Object.assign(bodies[k], { x: state.x + (sin * front + cos * side) * stand, z: state.z + (cos * front - sin * side) * stand, y: state.landed ? under + stand * 0.75 : middle, r: r * stand, vx, vz, power: stand * (state.landed ? 0.13 : 0.16) });
+    const parts = bodyAt(state, stand, wingspan, bodies);
+    for (let k = 0; k < parts; k++) {
+      Object.assign(bodies[k], { y: state.landed ? under + stand * 0.75 : middle, vx, vz, power: stand * (state.landed ? 0.13 : 0.16) });
       bodies[k].push.x = bodies[k].push.z = 0;
-    });
-    for (let k = parts.length; k < bodies.length; k++) bodies[k].r = -1e4;
+    }
+    for (let k = parts; k < bodies.length; k++) bodies[k].r = -1e4;
     let taken = 0;
     const reach = Math.max(stand * 3.2, wingspan * 0.25) + 2;
     for (const forest of life.forests) {

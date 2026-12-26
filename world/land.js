@@ -595,6 +595,14 @@ export function createLand(map, seats = []) {
     return true;
   }
 
+  /** How much of the snow is left lying: people clear and tread it down where they live. */
+  function loose(x, z) {
+    findSeat(x, z);
+    if (seatAt.distance > 0) return 1;
+    const host = guest();
+    return host ? 0.4 * (1 - Math.min(1, 2 * (host.terrain.bare?.(x - host.origin[0], z - host.origin[1]) ?? 0))) : 0;
+  }
+
   /** Runs `work` on a land without rocks in the sea: breakers follow the coast, not every rock. */
   function withoutStacks(work) {
     standing = false;
@@ -604,5 +612,5 @@ export function createLand(map, seats = []) {
       standing = true;
     }
   }
-  return { getHeight, withoutStacks, describe, ashen, rocky: (x, z) => (findSeat(x, z), seatAt.distance === 0 && !guest() ? 0 : rocky(x, z) * wildness()), warmth, trees, growth, toRiver, sites, half: HALF, isWater: (x, z) => getHeight(x, z) < 0 };
+  return { getHeight, withoutStacks, describe, loose, ashen, rocky: (x, z) => (findSeat(x, z), seatAt.distance === 0 && !guest() ? 0 : rocky(x, z) * wildness()), warmth, trees, growth, toRiver, sites, half: HALF, isWater: (x, z) => getHeight(x, z) < 0 };
 }

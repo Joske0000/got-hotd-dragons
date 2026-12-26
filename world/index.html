@@ -49,6 +49,9 @@
     import { createEffects } from './effects.js';
     import { createFire } from './fire.js';
     import { createWoodland } from './woodland.js';
+    import { createRuins } from './ruins.js';
+    import { createTraces } from './traces.js';
+    import { SPAN } from './snow.js';
     import { createGround } from './ground.js';
     import { windOf } from '../kings-landing/shared/wind.js';
     import { createAtlas } from './atlas.js';
@@ -94,12 +97,15 @@
     // low, medium, high or extreme: how much detail there is. The resolution follows by itself, see adapt().
     const world = await createWorld(THREE, { scene, config, loadJson, loadModule, quality, onLoad: (region) => (region.surface = createSurface(THREE, renderer, region)) });
 
+    const ruins = createRuins(THREE, scene, { world, effects });
+
     const { land, map } = world;
-    const ground = createGround(THREE, { scene, map, land, regions: world.regions, quality });
+    const traces = createTraces(THREE, renderer);
+    const ground = createGround(THREE, { scene, map, land, regions: world.regions, traces, quality });
 
     // One sea for the whole world, with moving waves round the camera. It looks at the picture drawn so far.
     const view = createView(THREE, renderer);
-    const sea = createSea(THREE, renderer, { shore: ground.shore, view, sky: atmosphere.sky, level: config.sea.level });
+    const sea = createSea(THREE, renderer, { shore: ground.shore, view, traces, sky: atmosphere.sky, level: config.sea.level });
     scene.add(sea.group);
 
     // ---------- Menu ----------
@@ -128,6 +134,7 @@
     let flight = null;
     let wingspan = 100;
     let stand = 10; // hips above the feet, metres
+    let weight = 60; // tons
     let gait = null;
     let mouth = null;
     const slope = { pitch: 0, roll: 0 };
@@ -195,6 +202,7 @@
 
       dragon = module.createDragon(THREE, { initialPose: landed ? 'idle' : 'fly' });
       gait = createMotion(THREE);
+      weight = meta.dimensions.estimated_weight_tons;
       stand = 6.4 * dragon.group.children[0].scale.y;
       holder.position.set(0, stand, 0);
       holder.rotation.set(0, 0, 0);
@@ -259,6 +267,35 @@
 
     let time = params.get('time') ?? 'golden';
     atmosphere.setTime(time);
+
+    // The ground as the dragon meets it. Rivers and shallows have a bed to stand on (heights below 0, see flight.js) and
+    // are swum through where they are too deep for that; the open sea is not for walking. A house that would not carry
+    // the dragon is no roof to land on.
+    const WADE = 0.6; // lengths of the leg
+    const RIVER = 8; // metres
+    function footing(x, z, y) {
+      const h = world.floor(x, z, y);
+      if (h <= 0) {
+        const bed = world.bed(x, z);
+        return bed > -RIVER ? Math.min(Math.max(bed, -WADE * stand), -0.01) : 0;
+      }
+      if (y !== undefined && world.ceiling(x, z, y) < Infinity) return h;
+      const bed = world.ground(x, z);
+      return h - bed > 1 && ruins.yields(x, z, weight) ? bed : h;
+    }
+    /** The same for the whole body: across a roof it lies on the ridge and not in the gaps beside it. */
+    function perch(x, z, y) {
+      const h = footing(x, z, y);
+      if (h <= 0 || h - world.ground(x, z) < 1.5) return h;
+      const r = stand * 0.45;
+      const top = Math.max(footing(x + r, z, y), footing(x - r, z, y), footing(x, z + r, y), footing(x, z - r, y));
+      return top > h && top - h < stand * 0.9 ? h + (top - h) * 0.65 : h;
+    }
+    /** Up in the air houses are something to fly over, until the dragon is told to go down. */
+    const overRoofs = (x, z, y) => {
+      const h = world.floor(x, z, y);
+      return h > 0 ? h : footing(x, z, y);
+    };
 
     const orbit = { yaw: 0, pitch: 0, zoom: 1, range: 1, dragging: false };
     const canvas = renderer.domElement;
@@ -372,6 +409,35 @@
       breeze.windView.value.set(way.x, way.y, way.z, low && !indoors ? stand * 2.1 + 2 : 0);
     }
 
+    // Prints with toes, the furrows that feet and tail draw through deep snow, and foam where the water is stirred.
+    const paths = new Map();
+    function leaveTraces(dt, state) {
+      const [sin, cos] = [Math.sin(state.yaw), Math.cos(state.yaw)];
+      const draw = (name, x, z, r, tread, foam) => {
+        const was = paths.get(name);
+        if (was && Math.hypot(x - was[0], z - was[1]) < stand * 2 + state.speed * 0.1) traces.mark(was[0], was[1], x, z, r, tread, foam);
+        paths.set(name, [x, z]);
+      };
+      const wet = world.floor(state.x, state.z, state.y) <= 0;
+      if (state.landed) {
+        gait.limbs.forEach((limb, i) => {
+          const { x, z } = limb.foot;
+          const size = stand * (limb.front ? 0.15 : 0.22);
+          if (wet) return draw(i, x, z, size * 1.7, 0, limb.swinging ? 0.75 : 0.45);
+          if (limb.swinging) return draw(i, x, z, size * 0.85, 0.5, 0);
+          paths.set(i, [x, z]);
+          if (limb.printed === x) return;
+          limb.printed = x;
+          traces.mark(x - sin * size * 0.8, z - cos * size * 0.8, x + sin * size * 0.5, z + cos * size * 0.5, size, 1);
+          if (!limb.front) for (const a of [-0.55, 0, 0.55]) traces.mark(x, z, x + Math.sin(state.yaw + a) * size * 2.2, z + Math.cos(state.yaw + a) * size * 2.2, size * 0.36, 0.95);
+        });
+        draw('tail', state.x - sin * stand * 2.5, state.z - cos * stand * 2.5, stand * 0.15, 0.55, wet ? 0.5 : 0);
+        if (state.touchdown) traces.mark(state.x - sin * stand * 0.4, state.z - cos * stand * 0.4, state.x + sin * stand * 0.6, state.z + cos * stand * 0.6, stand * 0.6, 0.6, wet ? 1 : 0);
+      } else if (state.skim > 0.4 && wet) {
+        gait.soles().forEach((sole, i) => sole.y < stand * 0.4 && draw(i, sole.x, sole.z, stand * 0.26, 0, 1));
+      } else paths.clear();
+    }
+
     // On the ground the body lies along the slope its hands and feet stand on.
     function lean(dt, state) {
       let pitch = 0;
@@ -380,7 +446,7 @@
         const unit = stand / 6.4;
         const height = (side, front) => {
           const [s, f] = [side * unit, front * unit];
-          const y = world.floor(state.x + Math.sin(state.yaw) * f + Math.cos(state.yaw) * s, state.z + Math.cos(state.yaw) * f - Math.sin(state.yaw) * s, state.y);
+          const y = footing(state.x + Math.sin(state.yaw) * f + Math.cos(state.yaw) * s, state.z + Math.cos(state.yaw) * f - Math.sin(state.yaw) * s, state.y);
           if (y > state.y + stand * 0.6) return state.y;
           return THREE.MathUtils.clamp(y, state.y - stand * 0.45, state.y + stand * 0.45);
         };
@@ -479,12 +545,14 @@
       if (flying) {
         const input = readInput();
         const { state } = flight;
-        flight.update(dt, input, world.floor, world.ceiling);
+        const down = state.landed || input.climb < 0 || input.throttle < 0;
+        flight.update(dt, input, down ? perch : overRoofs, world.ceiling);
+        ruins.update(dt, state, { stand, wingspan, weight });
         woodland.update(dt, state, { stand, wingspan }, world.floor);
         lean(dt, state);
         holder.position.set(state.x, state.hip, state.z);
         holder.rotation.set(-state.pitch - slope.pitch, state.yaw, state.roll + slope.roll);
-        gait.step(dt, { state, floor: world.floor });
+        gait.step(dt, { state, floor: footing });
         // Poses made for standing would fold the wings in mid-air, so in flight fire is only breathed.
         const pose = !state.landed || state.crouch > 0.12 ? 'fly' : input.roar ? 'roar' : input.fire && Math.abs(state.speed) < 1 ? 'attack' : 'idle';
         dragon.update(dt, { pose, fire: input.fire, motion: gait.motion });
@@ -493,7 +561,14 @@
 
         const under = world.floor(state.x, state.z, state.y);
         if (state.touchdown) effects.burst({ x: state.x, y: under, z: state.z }, stand, state.touchdown, under <= 0);
-        for (const foot of gait.footfalls()) effects.footfall(foot, stand, state.speed > flight.walk * 1.3 ? 1 : 0);
+        const running = state.speed > flight.walk * 1.3 ? 1 : 0;
+        for (const foot of gait.footfalls()) {
+          if (world.floor(foot.x, foot.z, state.y) <= 0) effects.splash(foot, 0, stand, 0.7 + 0.5 * running, true);
+          else if (ground.snow.amount(foot.x, foot.z) > 0.25) effects.splash(foot, foot.y + stand * 0.1, stand, 0.5 + 0.5 * running, false);
+          else effects.footfall(foot, stand, running);
+        }
+        if (state.skim > 0.4) for (const sole of gait.soles()) if (sole.y < stand * 0.4) effects.plough(dt, sole, 0.1, state.yaw, state.speed, stand);
+        leaveTraces(dt, state);
         if (!state.landed) effects.downwash(dt, state, under, state.y - stand - under, wingspan, state.beat * state.power);
         chase(dt, state);
         atlas.track(state);
@@ -517,6 +592,11 @@
         const clear = state.landed ? 0 : state.y - stand - world.floor(state.x, state.z, state.y);
         const near = Math.max(0, 1 - clear / (wingspan * 0.7));
         breeze.windBody.value.set(state.x, state.z, wingspan * (state.landed ? 0.3 : 0.55), near * (state.landed ? 0.75 : 0.45 + 0.4 * Math.max(0, Math.sin(clock.elapsedTime * 7))));
+      }
+      if (flight) {
+        const { state } = flight;
+        traces.update(dt, state, stand * SPAN);
+        ground.snow.update(state, stand, state.landed || state.y - stand - world.floor(state.x, state.z, state.y) < stand * 9);
       }
       if (flight) ground.update(dt, { camera, time: clock.elapsedTime, bright: atmosphere.light?.() ?? 1 });
       world.update(dt, { camera, time: clock.elapsedTime });

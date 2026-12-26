@@ -3,9 +3,13 @@
 // volumes (see houses.js) close to where the camera looks, and is empty (no draw calls) from high up.
 import { createRandom } from '../shared/kit.js';
 import { createPools } from '../shared/pools.js';
+import { onRuin } from '../shared/ruin.js';
 import { LAYOUTS, SKINS } from './houses.js';
 
-const MAX_HEIGHT = 110; // camera height above ground where detail switches off
+// Camera height above ground where detail comes in, and where it goes. Far apart, or it would blink with every
+// wingbeat of a dragon whose camera happens to be that high.
+const COMES = 150;
+const GOES = 215;
 const CELL = 40;
 // Where the openings of every facade are, measured from its centre as fractions of its width; see houses.js.
 const FACADES = Object.fromEntries(Object.entries(LAYOUTS).map(([name, { columns, top, tall, door, ...rest }]) => [name, { ...rest, columns: columns.map(([u, w]) => [u + w / 2 - 0.5, w]), middle: top + tall / 2, tall, door: [door[0], door[1] + door[2] / 2 - 0.5, door[2]] }]));
@@ -331,17 +335,22 @@ export function createDetail(THREE, kit, terrain, volumes, { quality = 'medium',
     // Nearest first, so a full pool only ever drops the farthest houses.
     chosen.sort((p, q) => p[0] - q[0]);
     for (const [, volume] of chosen) {
-      dress(volume, x, z);
+      if (!volume.gone) dress(volume, x, z);
       yield;
     }
   }
+
+  onRuin(THREE, kit, (inside) => {
+    for (const volume of volumes) if (inside(volume.x, volume.z)) volume.gone = true;
+    work.raze(inside);
+  });
 
   const forward = new THREE.Vector3();
   const last = { x: Infinity, z: Infinity, fx: 0, fz: 0, on: false };
 
   function update(camera) {
     const { x, y, z } = camera.position;
-    const on = y - terrain.getHeight(x, z) < MAX_HEIGHT;
+    const on = y - terrain.getHeight(x, z) < (last.on ? GOES : COMES);
     if (!on) {
       if (last.on) work.clear();
       last.on = false;

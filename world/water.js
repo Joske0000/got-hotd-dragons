@@ -248,6 +248,8 @@ const FRAGMENT = (THREE) => `
   uniform vec2 seenSize, seenRange;
   uniform mat4 seenLens;
   uniform float seaHole;
+  uniform sampler2D traceMap;
+  uniform vec3 tracePlace;
   ${BACK(THREE)}
   vec3 seenLight(vec2 uv) {
     vec3 c = texture2D(seenColor, uv).rgb;
@@ -411,7 +413,10 @@ const FRAGMENT = (THREE) => `
     breaker = max(breaker * 0.8, smoothstep(0.55, 1.25, surge + (f1.b - 0.5) * 0.8));
     // The last thin sheet of a wave runs up the sand; it follows the real depth, so rocks and hulls get their ring too.
     float wash = (1.0 - smoothstep(0.02, 0.5 + 0.35 * sin(seaTime * 0.7 + f1.b * 9.0), deep)) * mix(0.35, 1.0, land.y);
-    float cover = clamp(max(caps * 0.85, max(breaker, wash)), 0.0, 1.0);
+    // Where something has been dragged through the water.
+    vec2 wakeAt = (vSea.xz - tracePlace.xy) / tracePlace.z;
+    float wake = wakeAt.x > 0.0 && wakeAt.y > 0.0 && wakeAt.x < 1.0 && wakeAt.y < 1.0 ? texture2D(traceMap, wakeAt).b : 0.0;
+    float cover = clamp(max(max(caps * 0.85, wake), max(breaker, wash)), 0.0, 1.0);
     float foam = smoothstep(1.0 - cover, 1.5 - cover * 0.8, web + 0.16) * smoothstep(0.02, 0.25, cover);
     foam = max(foam, cover * cover * 0.2);
     color = mix(color, vec3(0.78, 0.84, 0.85) * day * 1.05 * mix(0.35, 1.0, noon) * (0.72 + 0.4 * web), foam * 0.9);
@@ -425,7 +430,7 @@ const FRAGMENT = (THREE) => `
   }`;
 
 /** `shore`: see createGround(). `view`: see view.js. `sky`: material of the sky with varying vRay. */
-export function createSea(THREE, renderer, { shore, view, sky, level = 0 }) {
+export function createSea(THREE, renderer, { shore, view, sky, traces, level = 0 }) {
   const waves = createWaves(THREE, renderer);
   const mirror = createMirror(THREE, renderer, sky);
   const shift = { value: new THREE.Vector2() };
@@ -437,6 +442,7 @@ export function createSea(THREE, renderer, { shore, view, sky, level = 0 }) {
     const uniforms = {
       ...THREE.UniformsUtils.merge([THREE.UniformsLib.lights, THREE.UniformsLib.fog]),
       ...view.uniforms,
+      ...traces.uniforms,
       seaTime: clock, seaShift: shift, seaHole: moving ? { value: 0 } : hole,
       seaShore: shore.map, seaBounds: shore.bounds, seaReach: { value: shore.reach?.value ?? shore.reach }, seaWide: shore.wide, seaWideBounds: shore.wideBounds,
       seaFoam: { value: foam }, seaSky: { value: mirror.map },

@@ -67,5 +67,19 @@ bare warm ground round the springs, and gates a middle-sized dragon can walk thr
 Our own answer: towers of 104 to 172 m, walls of about 41 m, a gate and a hall a middle-sized dragon can walk into, and a
 fishing village below. Sizes, the plan, the gatehouse and the village are ours; the sources above do not settle them.
 
+## Studied for the Eyrie
+
+- A small castle of fine white stone high on a mountain: seven slim towers standing close together, room for some five
+  hundred people, a hall with a door that opens on a precipice, cells open to the sky, a garden with blue flowers inside
+  the ring of towers ([The Eyrie](https://awoiaf.westeros.org/index.php/The_Eyrie)).
+- One has to pass a fortified gate in the mountains first, then a castle at the foot and three small castles on the way up.
+  The search results confirm the gate; the castles on the way are from general knowledge of the books.
+- For the series the place was shown larger and grander in a new long shot
+  ([changed locations](https://slashfilm.com/1620456/house-of-the-dragon-returns-eyrie-twins-changed)).
+
+Our own answer: a pinnacle 600 m high in the middle of a basin, a stair along a ridge, a gorge as the only way in, a
+waterfall out of the castle's own rock, a court a middle-sized dragon can land in and a meadow for the largest. Sizes,
+the plan and the village are ours.
+
 Before a place is built in detail, study it separately: purpose, landscape, light, materials and how a dragon would
 use it. Then design our own version of that idea.

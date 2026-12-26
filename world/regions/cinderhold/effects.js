@@ -1,4 +1,5 @@
 // Fire, lava and smoke of Cinderhold. Everything moves in the shaders; nothing is worked out per frame here.
+import { onRuin } from '../../../kings-landing/shared/ruin.js';
 const NOISE = `
   float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
   float noise(vec2 p) {
@@ -70,6 +71,11 @@ export function createFlames(THREE, kit, fires) {
       gl_FragColor = vec4(gl_FragColor.rgb * cover, cover * 0.85);
     }`);
   const mesh = billboards(THREE, kit, fires.length, { fire: [fires.flat(), 4] }, material);
+  const { fire } = mesh.geometry.attributes;
+  onRuin(THREE, kit, (inside) => {
+    for (let i = 0; i < fire.count; i++) if (inside(fire.getX(i), fire.getZ(i))) fire.setW(i, 0);
+    fire.needsUpdate = true;
+  });
   mesh.renderOrder = 3;
   return { update: (time) => (material.uniforms.time.value = time) };
 }
@@ -285,6 +291,11 @@ export function createSmoke(THREE, kit, columns) {
       #endif
     }`);
   const mesh = billboards(THREE, kit, origin.length / 4, { origin: [origin, 4], path: [path, 4], look: [look, 3], tone: [tone, 3] }, material);
+  const { origin: from, tone: thick } = mesh.geometry.attributes;
+  onRuin(THREE, kit, (inside) => {
+    for (let i = 0; i < from.count; i++) if (inside(from.getX(i), from.getZ(i))) thick.setZ(i, 0);
+    thick.needsUpdate = true;
+  });
   mesh.renderOrder = 2;
   return { update: (time) => (material.uniforms.time.value = time) };
 }

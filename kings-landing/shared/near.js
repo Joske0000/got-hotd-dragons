@@ -1,5 +1,6 @@
 import { createRandom } from './kit.js';
 import { createPools } from './pools.js';
+import { onRuin } from './ruin.js';
 
 // A bar from point a to point b, for shapes whose origin is at the base (kit.box, kit.cylinder).
 export function between(a, b, thickness = 0.1) {
@@ -23,14 +24,18 @@ export function rope(a, b, sag, pieces = 8) {
 export function createNear(THREE, kit, { pools: definitions, radius: base = 130, seed = 1, quality = 'medium' }) {
   const reach = { low: 0.7, medium: 1, high: 1.2, extreme: 1.45 }[quality] ?? 1;
   const radius = base * reach;
-  const { pool, start, step, busy } = createPools(THREE, kit);
+  const { pool, start, step, busy, raze } = createPools(THREE, kit);
   const pools = {};
   for (const [name, { geometry, material, capacity, shadow = false }] of Object.entries(definitions)) {
     pools[name] = pool(geometry, material, Math.ceil(capacity * Math.max(1, reach * reach)), shadow);
     pools[name].mesh.userData.soft = false;
   }
 
-  const items = [];
+  let items = [];
+  onRuin(THREE, kit, (inside) => {
+    items = items.filter((item) => !inside(item.x, item.z));
+    raze(inside);
+  });
   const dummy = new THREE.Object3D();
   dummy.rotation.order = 'YXZ';
   const tint = new THREE.Color();

@@ -3,6 +3,7 @@ import { readFile } from 'node:fs/promises';
 import assert from 'node:assert/strict';
 import * as THREE from '../.smoketest/node_modules/three/build/three.module.js';
 import { createWorld } from './world.js';
+import { strength } from './ruins.js';
 import { createFlight } from './flight.js';
 import { createLand } from './land.js';
 
@@ -106,6 +107,19 @@ run(wall, 20, { throttle: 1 }, (x, z) => (z > 30 ? 60 : 10));
 assert.ok(wall.state.landed && wall.state.z <= 30, 'a wall stops the walk');
 const shore = createFlight({ y: 2, landed: true });
 assert.ok(run(shore, 20, { throttle: 1 }, (x, z) => (z > 30 ? 0 : 2)).z <= 30, 'does not walk into the sea');
+// A river (its bed lies below 0) is waded or swum through to the far bank.
+const ford = createFlight({ y: 2, landed: true });
+const river = (x, z) => Math.max(-3, Math.min(2, Math.abs(z - 50) / 3 - 5)) || -0.01;
+let deepest = 0;
+for (let i = 0; i < 1800; i++) {
+  ford.update(1 / 60, { throttle: 1 }, river);
+  deepest = Math.min(deepest, ford.state.y);
+}
+assert.ok(ford.state.landed && ford.state.z > 65 && deepest < -2 && Math.abs(ford.state.y - 2) < 0.5, `walks through a river (z ${ford.state.z.toFixed(0)}, down to ${deepest.toFixed(1)})`);
+// Low over the open sea the feet reach the water, and the dragon stays in the air.
+const reaper = createFlight({ y: 30 });
+run(reaper, 10, { climb: -1, throttle: 1 }, () => 0);
+assert.ok(!reaper.state.landed && reaper.state.skim > 0.9 && reaper.state.y > 0 && reaper.state.y < reaper.stand, 'feet touch the sea');
 const edge = createFlight({ y: 200, landed: true });
 assert.ok(!run(edge, 6, { throttle: 1 }, (x, z) => (z > 15 ? 10 : 200)).landed, 'glides off an edge');
 run(flight, 1.5, { climb: 1 });
@@ -237,6 +251,34 @@ assert.ok(keeper.state.landed && Math.hypot(keeper.state.x - vault[0], keeper.st
   assert.ok(runner.state.y === 50 && runner.state.z < 31, 'does not run up a wall');
 }
 
+// The Eyrie: anchors stand on the ground, the pinnacle rises over its basin, the stair and the road can be walked.
+{
+  const { origin: [ox, oz], layout } = world.regions.find((r) => r.id === 'eyrie');
+  await world.stream({ x: ox, z: oz });
+  assert.deepEqual(world.loaded(), ['eyrie']);
+  assert.deepEqual(errors, []);
+  const at = (x, z) => land.getHeight(ox + x, oz + z);
+  const { castle, way, mountain, tarn, keep_below: below } = layout;
+  for (const { id, pos, kind } of layout.dragon_anchors) {
+    const ground = at(pos[0], pos[2]);
+    assert.ok(kind === 'flight' ? pos[1] > ground + 60 : Math.abs(pos[1] - ground) < 1, `${id} is at the right height (${pos[1]}, ground ${ground.toFixed(1)})`);
+  }
+  for (const [x, z] of castle.towers.map((t) => t.at)) assert.ok(at(castle.center[0] + x * 0.9, castle.center[1] + z * 0.9) > castle.top - 6, 'towers stand on the rock');
+  assert.ok(castle.top - at(...tarn.at) > 480, 'the falls are high');
+  for (const { at: place, level } of Object.values(way)) assert.ok(Math.abs(at(...place) - level) < 0.5, 'waycastles stand level');
+  for (const { line } of mountain.ridges) for (let i = 1; i < line.length; i++) {
+    const [p, q] = [line[i - 1], line[i]];
+    const long = Math.hypot(q[0] - p[0], q[1] - p[1]);
+    for (let d = 0; d < long; d += 2) assert.ok(at(p[0] + ((q[0] - p[0]) * d) / long, p[1] + ((q[1] - p[1]) * d) / long) > p[2] + ((q[2] - p[2]) * d) / long - 7, 'the ridge carries the stair');
+  }
+  for (const [x, z] of below.moat) assert.ok(at(x, z) < below.water - 1, 'the moat is deeper than its water');
+  const road = layout.streets.filter((s) => s.kind === 'main').flatMap((s) => s.line);
+  for (let i = 1; i < road.length; i++) {
+    const long = Math.hypot(road[i][0] - road[i - 1][0], road[i][1] - road[i - 1][1]);
+    if (long > 1) assert.ok(Math.abs(at(...road[i]) - at(...road[i - 1])) / long < 0.3, 'the road is not too steep');
+  }
+}
+
 // Harrenhal: a dragon walks from the yard out of the gate and into the hall; the piers reach deep water. (Walls and towers
 // are solid only where the page draws them from above, so they are not checked here.)
 {
@@ -261,6 +303,15 @@ assert.ok(keeper.state.landed && Math.hypot(keeper.state.x - vault[0], keeper.st
   assert.ok(walk(castle.gate[0], 150, 0, 45).z > oz + castle.gate[1] + 24, 'walks out through the gate');
   const hall = walk(castle.hall.at[0] - 75 + 4 * 9.375, 60, Math.PI, 14);
   assert.ok(hall.z < oz + 22 && hall.z > oz - 20 && Math.abs(hall.y - castle.top) < 1.5, `walks into the hall (${(hall.z - oz).toFixed(1)}, ${hall.y.toFixed(1)})`);
+}
+
+// What gives way under whom: a common house of King's Landing, and its wall as measured in the world.
+{
+  const { dragons } = await loadJson('../data/dragons.json');
+  const tons = Object.fromEntries(dragons.map((d) => [d.id, d.dimensions.estimated_weight_tons]));
+  const [house, cityWall] = [strength(10, 11), strength(13.8, 20)];
+  assert.ok(tons.syrax < strength(3, 4) && tons.caraxes < house && house < tons.silverwing, `a house bears ${house.toFixed(0)} t`);
+  assert.ok(tons.vermithor < cityWall && cityWall < tons.vhagar, `the city wall bears ${cityWall.toFixed(0)} t`);
 }
 
 console.log('world and flight: ok');

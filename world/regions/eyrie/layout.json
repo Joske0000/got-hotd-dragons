@@ -1,0 +1,135 @@
+{
+  "id": "eyrie",
+  "note": "Our own version of the castle in the clouds: seven slim white towers on a pinnacle, a stair with three waycastles on the ridge that leads up to it, a stout castle with a moat in the basin below and a gate in the gorge that is the only way in. Metres, +x east, +z south, heights above the sea.",
+  "mountain": {
+    "peak": {"outline": [[-252, -290], [-220, -332], [-160, -346], [-98, -332], [-62, -286], [-66, -232], [-108, -190], [-174, -180], [-232, -202], [-260, -246]], "top": 1640, "fall": [[0, 1640], [4, 1637], [14, 1575], [34, 1470], [70, 1350], [130, 1235], [215, 1140], [330, 1075], [470, 1025]], "sheer": {"to_deg": -90, "much": 2.4}},
+    "ridges": [
+      {"line": [[150, 150, 1048], [114, 110, 1064], [70, 60, 1134], [60.8, -9.2, 1175], [58, -30, 1175], [67.2, -48.9, 1175], [102, -120, 1255], [96.4, -204.0, 1330], [95, -225, 1330], [87.7, -244.7, 1330], [60, -320, 1410], [6.4, -376.7, 1480], [-8, -392, 1480]], "width": 13, "steep": 2.4},
+      {"line": [[-8, -392, 1480], [-19.8, -374.6, 1480], [-42, -342, 1560], [-68, -286, 1640]], "width": 11, "steep": 3.2}
+    ],
+    "gorges": [
+      {"line": [[400, 520, 1072], [470, 620, 1090], [520, 740, 1106], [548, 850, 1120], [600, 950, 1134], [690, 1050, 1146], [800, 1180, 1156]], "width": 30, "steep": 2.0}
+    ]
+  },
+  "ground": {
+    "tones": {"grit": "#8a867d", "path": "#8d8578", "road": "#7d7260", "mud": "#6b5f4e", "pale": "#a9a7a0", "turf": "#56662f"},
+    "streets": {"main": "road", "lane": "mud", "path": "path", "yard": "mud"},
+    "forms": [
+      {"at": [80, 200], "radius": 560, "snow": 0.05, "fray": 150, "ragged": 120},
+      {"at": [-160, -262], "radius": 130, "tone": "pale", "amount": 0.0, "bare": 0.5},
+      {"outline": [[-252, -290], [-220, -332], [-160, -346], [-98, -332], [-62, -286], [-66, -232], [-108, -190], [-174, -180], [-232, -202], [-260, -246]], "tone": "pale", "amount": 0.85, "bare": 1, "farm": 0, "wood": 0, "snow": 0.12},
+      {"at": [-206, -240], "radius": 17, "tone": "turf", "amount": 0.9, "snow": 0.05},
+      {"at": [58, -30], "radius": 23, "top": 1175, "slope": 9, "tone": "grit", "bare": 1, "ragged": 4},
+      {"at": [95, -225], "radius": 21, "top": 1330, "slope": 8, "tone": "grit", "bare": 1, "ragged": 4},
+      {"at": [-8, -392], "radius": 22, "top": 1480, "slope": 7, "tone": "grit", "bare": 1, "ragged": 4},
+    {"outline": [[210, 372], [312, 366], [414, 446], [404, 524], [326, 532], [226, 470]], "top": 1052, "slope": 75, "lumpy": 4},
+      {"outline": [[67, 185], [133, 135], [231, 140], [289, 203], [281, 310], [213, 365], [110, 357], [56, 283]], "top": 1048, "slope": 30},
+      {"line": [[95, 202], [143, 165], [215, 168], [259, 215], [253, 294], [202, 335], [126, 329], [87, 274], [95, 202]], "width": 13, "top": 1037, "slope": 4, "only": "dig", "bare": 1},
+      {"at": [172, 340], "size": [13, 30], "top": 1048, "slope": 2, "bare": 1},
+      {"at": [178, 162], "size": [11, 30], "top": 1048, "slope": 2, "bare": 1},
+      {"outline": [[112, 212], [150, 184], [206, 186], [240, 222], [236, 284], [196, 316], [136, 312], [106, 268]], "tone": "mud", "amount": 0.75, "bare": 0.9, "ragged": 12},
+      {"at": [352, 268], "radius": 58, "top": 1046, "slope": 60, "tone": "turf", "amount": 0.4, "wood": 0, "ragged": 14},
+      {"line": [[150, 150], [150, 150], [70, 60], [58, -30], [102, -120], [95, -225], [60, -320], [-8, -392]], "width": 5, "tone": "path", "amount": 0.9, "bare": 1, "wood": 0, "ragged": 1.5},
+      {"at": [-352, -240], "radius": 27, "top": 1098, "slope": 26, "wood": 0},
+      {"at": [-352, -240], "radius": 15, "top": 1092, "slope": 10},
+      {"outline": [[-420, 60], [-240, 120], [-60, 240], [40, 330], [-40, 420], [-240, 380], [-430, 250]], "wood": 0.95, "fray": 60},
+      {"outline": [[230, -20], [420, -60], [560, 60], [560, 260], [450, 200], [300, 170]], "wood": 0.9, "fray": 50},
+      {"outline": [[-420, -520], [-160, -600], [160, -560], [200, -470], [-140, -480], [-380, -420]], "wood": 0.8, "fray": 50},
+      {"outline": [[430, 330], [640, 330], [640, 520], [500, 520]], "wood": 0.85, "fray": 45},
+      {"line": [[430, 560], [470, 620], [520, 740], [548, 850], [600, 950], [690, 1050], [800, 1180]], "width": 38, "tone": "grit", "amount": 0.55, "bare": 0.42, "wood": 0, "ragged": 9}
+    ]
+  },
+  "streets": [
+    {"line": [[172, 318], [176, 372], [216, 410], [290, 440], [360, 484], [400, 520]], "width": 7, "kind": "main", "level": true},
+    {"line": [[290, 440], [330, 390], [350, 330]], "width": 5, "kind": "path", "level": true},
+    {"line": [[178, 182], [176, 152], [150, 150]], "width": 5, "kind": "path"},
+    {"line": [[400, 520], [470, 620], [520, 740], [548, 850], [600, 950], [690, 1050], [800, 1180]], "width": 7, "kind": "main", "level": true, "empty": true}
+  ],
+  "districts": [
+    {"outline": [[226, 372], [312, 372], [404, 448], [396, 512], [330, 520], [236, 460]], "angle_deg": 28, "spacing": 38, "cross": 70, "width": 4, "wave": 6, "worn": 0.4}
+  ],
+  "keep": [
+    {"outline": [[83, 195], [139, 152], [222, 156], [272, 210], [266, 301], [207, 348], [119, 341], [73, 278]]},
+    {"at": [352, 268], "radius": 62},
+    {"at": [290, 440], "radius": 15}
+  ],
+  "palette": {
+    "marble": "#f0f1ee",
+    "marble_shade": "#ccd1d5",
+    "slate": "#95a5b2",
+    "grey": "#b3b0a8",
+    "grey_dark": "#85847f",
+    "roof": "#7a828a",
+    "timber": "#55463a",
+    "banner": "#3f78b5"
+  },
+  "castle": {
+    "top": 1640,
+    "center": [-160, -262],
+    "wall": [[-92, -28], [-60, -70], [0, -84], [62, -70], [98, -24], [94, 30], [52, 72], [-14, 82], [-72, 60], [-100, 16]],
+    "gate": [92, -24],
+    "court": {"at": [20, 18], "radius": 32},
+    "garden": {"at": [-46, 22], "radius": 17},
+    "towers": [
+      {"id": "falcon", "at": [-60, -62], "radius": 7.0, "height": 93},
+      {"id": "north", "at": [-24, -75], "radius": 5.7, "height": 71},
+      {"id": "moonrise", "at": [25, -74], "radius": 6.6, "height": 110},
+      {"id": "maiden", "at": [92, 26], "radius": 6.2, "height": 81},
+      {"id": "moon", "at": [50, 66], "radius": 7.5, "height": 90},
+      {"id": "snow", "at": [-16, 78], "radius": 5.7, "height": 68},
+      {"id": "giant", "at": [-93, 8], "radius": 8.4, "height": 127}
+    ],
+    "bridges": [["falcon", "north", 46], ["giant", "falcon", 60], ["snow", "moon", 43], ["maiden", "moon", 55]],
+    "hall": {"at": [0, -44], "size": [56, 18], "height": 19},
+    "spring": [-103, 20]
+  },
+  "way": {
+    "stone": {"at": [58, -30], "level": 1175},
+    "snow": {"at": [95, -225], "level": 1330},
+    "sky": {"at": [-8, -392], "level": 1480}
+  },
+  "keep_below": {
+    "at": [170, 250],
+    "top": 1048,
+    "water": 1042.5,
+    "wall": [[112, 212], [150, 184], [206, 186], [240, 222], [236, 284], [196, 316], [136, 312], [106, 268]],
+    "gates": [
+      {"id": "south", "at": [172, 316], "facing_deg": 0},
+      {"id": "north", "at": [178, 185], "facing_deg": 180}
+    ],
+    "moat": [[95, 202], [143, 165], [215, 168], [259, 215], [253, 294], [202, 335], [126, 329], [87, 274]]
+  },
+  "pass": {
+    "at": [529, 775],
+    "facing_deg": 14
+  },
+  "tarn": {
+    "at": [-352, -240],
+    "radius": 26
+  },
+  "town": {
+    "snow": 0.25,
+    "moss": 0,
+    "colours": {"stone": "#a9a69f", "dark": "#7f7e79", "trim": "#a7a49c", "roof": "#7c7f80", "banner": "#3f78b5"},
+    "homes": {
+      "stoneShare": 0.7,
+      "colours": {"logs": ["#7d6c56", "#6b5a47", "#8c7a62"], "roofs": ["#a39d8e", "#b0a690", "#938c7f", "#b8aa8f"], "rubble": ["#83817c", "#94918a", "#747370"], "doors": ["#3d5674", "#4a3a2c", "#5c3b30", "#43504a"]}
+    },
+    "density": 0.9,
+    "tall": 0.25,
+    "squares": [
+      {"at": [290, 440], "radius": 15, "stalls": 4, "well": true}
+    ],
+    "houses": [
+      {"at": [312, 424], "facing_deg": -150, "size": [15, 9], "floors": 2, "sign": true}
+    ],
+    "trees": ["fir", "pine", "birch"],
+    "tree_count": 70,
+    "flock": {"at": [470, 250], "count": 26, "radius": 46}
+  },
+  "dragon_anchors": [
+    {"id": "basin_approach", "pos": [640, 1560, 420], "yaw_deg": 230, "kind": "flight", "max_wingspan_m": 205},
+    {"id": "high_court", "pos": [-140, 1640.3, -244], "yaw_deg": 112, "kind": "landing", "max_wingspan_m": 62},
+    {"id": "meadow", "pos": [352, 1046, 268], "yaw_deg": 250, "kind": "landing", "max_wingspan_m": 205}
+  ]
+}

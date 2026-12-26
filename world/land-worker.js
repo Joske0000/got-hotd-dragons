@@ -79,6 +79,34 @@ const jobs = {
     return [{ soil, tone }, [soil, tone]];
   },
 
+  /** Height, how much loose snow lies there, and the slope (as the x and z of an upright vector), for snow.js. */
+  snow({ x, z, count, step }) {
+    const snow = new Float32Array(count * count * 4);
+    const spot = {};
+    let most = 0;
+    const smooth = (a, b, v) => {
+      const t = Math.min(1, Math.max(0, (v - a) / (b - a)));
+      return t * t * (3 - 2 * t);
+    };
+    const h = new Float32Array(count * count);
+    for (let j = 0, n = 0; j < count; j++) for (let i = 0; i < count; i++, n++) h[n] = land.getHeight(x + i * step, z + j * step);
+    for (let j = 0, n = 0; j < count; j++) {
+      for (let i = 0; i < count; i++, n++) {
+        const gx = (h[n + (i < count - 1 ? 1 : 0)] - h[n - (i ? 1 : 0)]) / (step * (i && i < count - 1 ? 2 : 1));
+        const gz = (h[n + (j < count - 1 ? count : 0)] - h[n - (j ? count : 0)]) / (step * (j && j < count - 1 ? 2 : 1));
+        const [px, pz] = [x + i * step, z + j * step];
+        let lies = 0;
+        if (h[n] > 0.5) {
+          land.describe(px, pz, h[n], spot);
+          lies = smooth(0.4, 0.8, spot.snow) * (1 - smooth(0.4, 0.75, Math.hypot(gx, gz))) * (1 - 0.3 * spot.wood) * land.loose(px, pz);
+        }
+        most = Math.max(most, lies);
+        snow.set([h[n], lies, -gx, -gz], n * 4);
+      }
+    }
+    return [{ snow, most }, [snow]];
+  },
+
   /** Metres to the nearest shore, positive on water, for `count` × `count` points; `open` adds how wide the water is. */
   shore({ x, z, size, count, reach, open }) {
     const step = size / count;

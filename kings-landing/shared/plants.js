@@ -143,7 +143,7 @@ export function createMeadow(THREE, kit, { terrain, trees, sample, fetch, qualit
       grass.update(camera);
       field?.update(camera);
       const { x, y, z } = camera.position;
-      const on = y - Math.max(0, terrain.getHeight(x, z)) < 90;
+      const on = y - Math.max(0, terrain.getHeight(x, z)) < (last.on ? 125 : 90); // apart, or it would blink
       if (!on) {
         if (last.on) pools.clear();
         last.on = false;

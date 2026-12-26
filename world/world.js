@@ -85,6 +85,18 @@ export async function createWorld(THREE, { scene, config, loadJson, loadModule, 
       }
       return covered || !land ? height : Math.max(0, land.getHeight(x, z));
     },
+    // The bare ground, whatever has been built on it.
+    ground(x, z) {
+      const region = regions.find((r) => distanceToRegion(r, x, z) === 0);
+      return region ? region.terrain.getHeight(x - region.origin[0], z - region.origin[1]) : land ? land.getHeight(x, z) : 0;
+    },
+    // The ground below the water, which floor() leaves out.
+    bed(x, z) {
+      const region = regions.find((r) => distanceToRegion(r, x, z) === 0);
+      if (!region) return land ? land.getHeight(x, z) : 0;
+      const [lx, lz] = [x - region.origin[0], z - region.origin[1]];
+      return Math.max(region.terrain.getHeight(lx, lz), region.surface?.(lx, lz) ?? -1000);
+    },
     anchor(regionId, anchorId) {
       const region = regions.find((r) => r.id === regionId);
       const anchor = region.layout.dragon_anchors.find((a) => a.id === anchorId);

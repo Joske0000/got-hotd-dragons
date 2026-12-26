@@ -61,11 +61,22 @@ export function createSurface(THREE, renderer, region) {
   const at = (column, row) => top[Math.min(SIZE - 1, Math.max(0, row)) * SIZE + Math.min(SIZE - 1, Math.max(0, column))];
 
   /** Height at a point in the region's own coordinates. */
-  return (x, z) => {
+  const surface = (x, z) => {
     const u = ((x + hx) / (2 * hx)) * SIZE - 0.5;
     const v = ((hz - z) / (2 * hz)) * SIZE - 0.5;
     const [i, j] = [Math.floor(u), Math.floor(v)];
     const [a, b] = [u - i, v - j];
     return (at(i, j) * (1 - a) + at(i + 1, j) * a) * (1 - b) + (at(i, j + 1) * (1 - a) + at(i + 1, j + 1) * a) * b;
   };
+  /** Something is gone: `height(x, z)` gives the new top within `r` metres, or null where nothing changed. */
+  surface.lower = (x, z, r, height) => {
+    const [du, dv] = [(2 * hx) / SIZE, (2 * hz) / SIZE];
+    for (let row = Math.max(0, Math.floor((hz - z - r) / dv)); row <= Math.min(SIZE - 1, (hz - z + r) / dv); row++) {
+      for (let column = Math.max(0, Math.floor((x + hx - r) / du)); column <= Math.min(SIZE - 1, (x + hx + r) / du); column++) {
+        const y = height((column + 0.5) * du - hx, hz - (row + 0.5) * dv);
+        if (y !== null) top[row * SIZE + column] = Math.min(top[row * SIZE + column], y);
+      }
+    }
+  };
+  return surface;
 }

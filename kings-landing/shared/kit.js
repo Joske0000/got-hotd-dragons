@@ -342,6 +342,7 @@ export function createKit(THREE, id, { snow = 0 } = {}) {
       });
       mesh.castShadow = shadow;
       mesh.receiveShadow = true;
+      mesh.userData.parts = true; // single pieces of buildings, which world/ruins.js can tear down
       mesh.computeBoundingSphere();
       parent.add(mesh);
       meshes.push(mesh);

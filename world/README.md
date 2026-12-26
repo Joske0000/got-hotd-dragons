@@ -32,7 +32,11 @@ The wings beat faster when speeding up or climbing, and slower or not at all whe
 | `gait.js` | walking: feet planted in the world, bending knees, wings on their knuckles |
 | `rig.js` | loads a dragon model and adds the hooks `gait.js` needs; the files in `dragons/` stay as they are |
 | `surface.js` | height map of a loaded region seen from above, so buildings are solid |
-| `effects.js` | dust, spray and camera shake |
+| `ruins.js` | houses, walls and towers that give way under a heavy dragon, and hold a light one |
+| `body.js` | where the parts of the body are, for whatever they run into |
+| `traces.js` | prints in snow and foam on water round the dragon, as one picture that shaders read |
+| `snow.js` | deep snow round the dragon, with drifts and thin places; feet and tail press it down |
+| `effects.js` | dust, spray, powder snow and camera shake |
 | `index.html` | dragon and starting point menu, controls, camera |
 | `map.json` | the shared continent: coasts, lakes, mountains, rivers, forests, names and places to be built |
 | `land.js` | turns `map.json` into heights, dunes, colours, climate, trees and what grows where (`growth`); pure maths, also used by the tests |
@@ -130,6 +134,11 @@ These live in `kings-landing/shared/`, so cities and the open land use the same 
   char. What grows where comes from `../kings-landing/shared/plantlife.js`, where every meadow and forest signs in; the
   burnt ground is a map in `wind.js` that the shaders of ground, grass and leaves read. Burnt land is forgotten once the
   dragon is about 770 m away or the page is loaded again.
+- `ruins.js`: a building bears `strength(wide, high)` tons; the weight of a dragon is `estimated_weight_tons` in
+  `../data/dragons.json`. What falls signs out through `../kings-landing/shared/ruin.js`, so its windows, people and
+  flames go too. A building stands again once its region has been left and loaded anew.
+- Heights for `flight.js`: exactly 0 is the open sea, where a dragon cannot stand; below 0 is the bed of a river or of
+  shallows, which it wades or swims through.
 - `woodland.js`: trees bend, break and fall when a dragon walks or flies into them.
 - `fields.js`: farmland, its crops and hedges, once in JavaScript and once in GLSL. Change both together.
 - `outworks` in `world.json` (`[x0, z0, x1, z1]` in metres from the origin of the region): a part of a region with

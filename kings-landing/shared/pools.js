@@ -56,6 +56,19 @@ export function createPools(THREE, kit) {
       job = { steps, done };
       if (now) step(Infinity);
     },
+    /** Takes away what stands where `inside(x, z)` holds, from the picture and from the running job. */
+    raze(inside) {
+      for (const { mesh, count, matrix } of pools) {
+        const shown = mesh.instanceMatrix;
+        for (const [list, n] of [[shown.array, mesh.count], [matrix, count]]) {
+          for (let o = 0; o < n * 16; o += 16) {
+            if (!list[o + 15] || !inside(list[o + 12], list[o + 14])) continue;
+            list.fill(0, o, o + 12);
+            if (list === shown.array) shown.needsUpdate = true;
+          }
+        }
+      }
+    },
     clear() {
       job = null;
       for (const { mesh } of pools) {

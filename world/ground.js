@@ -4,6 +4,7 @@
 import { createKit, createRandom } from '../kings-landing/shared/kit.js';
 import { createTrees, createMeadow } from '../kings-landing/shared/plants.js';
 import { WIND, windOf } from '../kings-landing/shared/wind.js';
+import { createSnow } from './snow.js';
 import { createWilds } from './wilds.js';
 import { detailData, FIELDS, SIZE } from './fields.js';
 import { STONE } from './stone.js';
@@ -469,7 +470,7 @@ function groundMaterial(THREE, kit, { eye, holes, stone, shingle }) {
  * @param options.map parsed map.json, options.land from createLand(map, regions)
  * @param options.regions the regions of the world; those with modules_ loaded cover the ground with their own
  */
-export function createGround(THREE, { scene, map, land, regions, quality = 'medium' }) {
+export function createGround(THREE, { scene, map, land, regions, traces = null, quality = 'medium' }) {
   const kit = createKit(THREE, 'land');
   scene.add(kit.group);
   const workers = createWorkers(new URL('./land-worker.js', import.meta.url), {
@@ -505,6 +506,50 @@ export function createGround(THREE, { scene, map, land, regions, quality = 'medi
     }
     return materials.get(size);
   };
+  // The same ground for the sheet of deep snow, which finds its own shape: `head` and `body` go into its vertex shader.
+  const snowMaterial = (uniforms, head, body) => {
+    const material = kit.own(template.clone());
+    material.onBeforeCompile = (shader, renderer) => {
+      template.onBeforeCompile(shader, renderer);
+      Object.assign(shader.uniforms, uniforms, { landSize: { value: 1 } });
+      const cut = (text, from, to, into) => {
+        const [a, b] = [text.indexOf(from), text.indexOf(to)];
+        return text.slice(0, a) + into + text.slice(b + to.length);
+      };
+      shader.vertexShader = cut(shader.vertexShader, '// Far squares take over', 'vCrag = crag;', body)
+        .replace('attribute float low;', '').replace('attribute vec4 grow;', '').replace('attribute vec2 crag;', '')
+        .replace('void main() {', `${head}\nvoid main() {`)
+        .replace('#include <color_vertex>', 'vColor = vec3(1.0);')
+        .replace('#include <beginnormal_vertex>', 'vec3 objectNormal = vec3(0.0, 1.0, 0.0);');
+      shader.fragmentShader = shader.fragmentShader
+        .replace('void main() {', `uniform sampler2D traceMap;
+          uniform vec3 tracePlace;
+          varying vec4 vSnow;
+          float snowTread(vec2 p) { vec4 t = texture2D(traceMap, (p - tracePlace.xy) / tracePlace.z); return t.g * 0.3 * (1.0 - t.r) - 0.9 * t.r; }
+          void main() {`)
+        .replace('float ice = smooth', 'float ice = 0.0 * smooth') // it lies too deep for that
+        .replace('// Loose sand and powder', `{
+            if (vSnow.w < 0.03) discard;
+            // Trodden snow is denser and bluer, and its walls lie in their own shade.
+            float down = clamp(-snowTread(p), 0.0, 1.0);
+            diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.27, 0.38, 0.56) * (0.8 + 0.4 * d0.b), down * 0.8);
+            landSpark *= 1.0 - down;
+            landGloss *= 1.0 - down;
+          }
+          // Loose sand and powder`)
+        .replace('#include <lights_physical_fragment>', `{
+            vec2 p = vLand.xz;
+            float e = tracePlace.z / 1024.0;
+            vec2 tread = vec2(snowTread(p + vec2(e, 0.0)) - snowTread(p - vec2(e, 0.0)), snowTread(p + vec2(0.0, e)) - snowTread(p - vec2(0.0, e))) / (2.0 * e) * vSnow.z;
+            vec3 upward = (vec4(normal, 0.0) * viewMatrix).xyz;
+            normal = normalize((viewMatrix * vec4(normalize(upward / max(0.3, upward.y) - vec3(vSnow.x + tread.x, 0.0, vSnow.y + tread.y)), 0.0)).xyz);
+          }
+          #include <lights_physical_fragment>`);
+    };
+    material.customProgramCacheKey = () => 'shared-land-snow';
+    return material;
+  };
+  const snow = traces && createSnow(THREE, { scene: kit.group, workers, material: snowMaterial, traces });
   const side = RES + 1;
   const faces = [];
   for (let j = 0; j < RES; j++) {
@@ -733,6 +778,7 @@ export function createGround(THREE, { scene, map, land, regions, quality = 'medi
   return {
     shore,
     workers,
+    snow,
     /** Call every frame. */
     update(dt, { camera, time, bright = 1 }) {
       eye.value.copy(camera.position);

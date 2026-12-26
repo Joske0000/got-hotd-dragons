@@ -367,7 +367,7 @@ export function createGrass(THREE, kit, { terrain, sample, fetch, quality = 'med
     update(camera) {
       if (!camera) return;
       const { x, y, z } = camera.position;
-      const high = y - Math.max(0, terrain.getHeight(x, z)) > RADIUS * 0.8;
+      const high = y - Math.max(0, terrain.getHeight(x, z)) > RADIUS * (on ? 1.05 : 0.8); // apart, or it would blink
       if (high) {
         if (on) for (const l of [...layers, bloom]) l.mesh.visible = false;
         on = false;

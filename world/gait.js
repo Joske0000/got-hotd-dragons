@@ -155,7 +155,7 @@ export function createMotion(THREE) {
     gathering = state.landed && state.crouch > 0.12;
     flow.power = state.power;
     flow.glide = state.glide;
-    flare = state.landed ? flare * Math.exp(-5 * dt) : state.flare;
+    flare = state.landed ? flare * Math.exp(-5 * dt) : Math.max(state.flare, 1.25 * (state.skim ?? 0));
     const was = ground;
     ground += ((state.landed ? 1 : 0) - ground) * (1 - Math.exp(-(state.landed ? 9 : 5) * dt));
     if (!rig) return;
@@ -363,6 +363,8 @@ export function createMotion(THREE) {
       return hits.map((s) => s.foot);
     },
     limbs: steps,
+    /** Where the soles of the hind feet are while it flies, in the world. */
+    soles: () => (legs ?? []).map(({ bones }) => bones[3].getWorldPosition(V())),
     get ground() {
       return ground;
     },

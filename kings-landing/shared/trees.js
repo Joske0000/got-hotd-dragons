@@ -529,7 +529,8 @@ export function createTrees(THREE, kit, trees, { terrain, quality = 'medium', st
       if (!camera) return;
       const { x, y, z } = camera.position;
       const above = y - Math.max(0, terrain.getHeight(x, z));
-      const level = above < 110 ? 2 : above < 420 ? 1 : 0;
+      // It goes higher up than it comes, or it would blink with every wingbeat of a dragon at that height.
+      const level = above < (last.level === 2 ? 150 : 110) ? 2 : above < (last.level > 0 ? 520 : 420) ? 1 : 0;
       camera.getWorldDirection(forward).setY(0).normalize();
       const ahead = level === 2 ? NEAR * 0.72 : MID * 0.5;
       const cx = x + forward.x * ahead;
