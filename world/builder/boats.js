@@ -88,8 +88,8 @@ function barge(THREE, near) {
   return s.build();
 }
 
-/** `ground(x, z)`: sea bed. `swell`: how much the sea moves here. */
-export function createFleet(THREE, kit, { ground, random, swell = 1 }) {
+/** `ground(x, z)`: sea bed. `livery`: colours of the ships, see ships.js. `swell`: how much the sea moves here. */
+export function createFleet(THREE, kit, { ground, random, swell = 1, livery = {} }) {
   const lists = {};
   const taken = [];
   const clear = (x, z, r) => taken.every((o) => Math.hypot(o.x - x, o.z - z) > o.r + r);
@@ -116,7 +116,7 @@ export function createFleet(THREE, kit, { ground, random, swell = 1 }) {
       poleboat: () => [poleboat(THREE, false, '#7a5636'), poleboat(THREE, true, '#7a5636')],
       barge: () => [barge(THREE, false), barge(THREE, true)],
     };
-    const common = Object.keys(lists).some((name) => !own[name]) ? createShips(THREE, kit) : {};
+    const common = Object.keys(lists).some((name) => !own[name]) ? createShips(THREE, kit, livery) : {};
     const dummy = new THREE.Object3D();
     dummy.rotation.order = 'YXZ';
     const tint = new THREE.Color();

@@ -3,7 +3,7 @@ import { readFile } from 'node:fs/promises';
 import assert from 'node:assert/strict';
 import * as THREE from '../.smoketest/node_modules/three/build/three.module.js';
 import { createWorld } from './world.js';
-import { strength } from './ruins.js';
+import { createRuins, strength } from './ruins.js';
 import { createFlight } from './flight.js';
 import { createLand } from './land.js';
 
@@ -279,6 +279,46 @@ assert.ok(keeper.state.landed && Math.hypot(keeper.state.x - vault[0], keeper.st
   }
 }
 
+// Driftmark: the tide cuts the castle's rock off, a causeway and a ramp lead up to it, ships find deep water.
+{
+  const { origin: [ox, oz], layout } = world.regions.find((r) => r.id === 'driftmark');
+  await world.stream({ x: ox, z: oz });
+  assert.deepEqual(world.loaded(), ['driftmark']);
+  assert.deepEqual(errors, []);
+  const at = (x, z) => land.getHeight(ox + x, oz + z);
+  const { castle, causeway, mountain, harbour, shipyard } = layout;
+  for (const { id, pos, kind } of layout.dragon_anchors) {
+    const ground = at(pos[0], pos[2]);
+    assert.ok(kind === 'flight' ? pos[1] > ground + 60 : Math.abs(pos[1] - ground) < 1, `${id} is at the right height (${pos[1]}, ground ${ground.toFixed(1)})`);
+  }
+  for (const [x, z] of [...castle.wall, ...castle.towers.map((t) => t.at)]) assert.ok(at(castle.center[0] + x * 0.95, castle.center[1] + z * 0.95) > castle.top - 3, 'walls stand on the rock');
+  const steps = (line, by, look) => {
+    for (let i = 1; i < line.length; i++) {
+      const [p, q] = [line[i - 1], line[i]];
+      const long = Math.hypot(q[0] - p[0], q[1] - p[1]);
+      const [ux, uz] = [(q[0] - p[0]) / long, (q[1] - p[1]) / long];
+      for (let d = 0; d < long; d += by) look(p[0] + ux * d, p[1] + uz * d, ux, uz);
+    }
+  };
+  let wet = 0;
+  steps(causeway, 5, (x, z, ux, uz) => {
+    assert.ok(at(x, z) > 1.8, `the causeway is dry at ${x.toFixed(0)}, ${z.toFixed(0)}`);
+    if (at(x - uz * 24, z + ux * 24) < -0.5 && at(x + uz * 24, z - ux * 24) < -0.5) wet++;
+  });
+  assert.ok(wet > 15, `the sea lies on both sides of it (${wet * 5} m)`);
+  let last = null;
+  steps(mountain.ridges[0].line, 4, (x, z) => {
+    const h = at(x, z);
+    assert.ok(last === null || Math.abs(h - last) < 1.5, 'the ramp is even');
+    last = h;
+  });
+  steps(harbour.quay, 10, (x, z, ux, uz) => {
+    assert.ok(Math.abs(at(x, z) - harbour.deck) < 0.6, 'the quay is level');
+  });
+  steps(harbour.quay.slice(1, -1), 10, (x, z, ux, uz) => assert.ok(at(x + uz * 34, z - ux * 34) < -4, 'ships can lie at the quay'));
+  assert.ok(at(...shipyard.dock.at) < -4, 'the dock is flooded');
+}
+
 // Harrenhal: a dragon walks from the yard out of the gate and into the hall; the piers reach deep water. (Walls and towers
 // are solid only where the page draws them from above, so they are not checked here.)
 {
@@ -312,6 +352,29 @@ assert.ok(keeper.state.landed && Math.hypot(keeper.state.x - vault[0], keeper.st
   const [house, cityWall] = [strength(10, 11), strength(13.8, 20)];
   assert.ok(tons.syrax < strength(3, 4) && tons.caraxes < house && house < tons.silverwing, `a house bears ${house.toFixed(0)} t`);
   assert.ok(tons.vermithor < cityWall && cityWall < tons.vhagar, `the city wall bears ${cityWall.toFixed(0)} t`);
+}
+
+// A light dragon walks through a gate, head first and tail last, although the arch above it is one solid block; beside
+// the way through it stays outside.
+{
+  const arch = new THREE.InstancedMesh(new THREE.BoxGeometry(15, 21, 9).translate(0, 10.5, 0), new THREE.MeshBasicMaterial(), 1);
+  arch.setMatrixAt(0, new THREE.Matrix4());
+  arch.userData.parts = true;
+  const root = new THREE.Group().add(arch);
+  const region = { id: 'gate', origin: [0, 0], half_size: [200, 200], root, terrain: { getHeight: () => 0 }, surface: () => 0, modules_: [{}] };
+  const way = (x, z) => Math.abs(x) < 4.7 && Math.abs(z) < 5.9;
+  const ruins = createRuins(THREE, new THREE.Scene(), { effects: {}, world: { regions: [region], ground: () => 0, floor: () => 0, ceiling: (x, z) => (way(x, z) ? 12.6 : Infinity) } });
+  const through = (x) => {
+    const state = { x, y: 0, z: -30, yaw: 0, speed: 8, landed: true, hip: 5 };
+    for (let i = 0; i < 60 * 12; i++) {
+      state.speed = Math.min(8, state.speed + 4 / 60);
+      state.z += state.speed / 60;
+      ruins.update(1 / 60, state, { stand: 5.7, wingspan: 40, weight: 20 });
+    }
+    return state.z;
+  };
+  assert.ok(through(0) > 40, 'a light dragon walks through the gate');
+  assert.ok(through(-7) < 0, 'and not through the wall beside it');
 }
 
 console.log('world and flight: ok');

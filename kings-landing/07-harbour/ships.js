@@ -1,6 +1,7 @@
 // Ship geometry. Every type comes in a far version and a detailed near version with the same outline.
 // x points to the bow, y = 0 is the waterline, z is the beam. Colours are vertex colours.
-export function createShips(THREE, kit) {
+// `livery`: stripes and wood of the warships, stripes and wood of the merchantmen.
+export function createShips(THREE, kit, { war = '#8c2a22', oak = '#6a4630', trade = '#3f5d6e', plank = '#7a5638' } = {}) {
   const unitBox = new THREE.BoxGeometry(1, 1, 1).toNonIndexed();
   const TAR = '#241a13';
   const ROPE = '#a08a62';
@@ -166,7 +167,7 @@ export function createShips(THREE, kit) {
       if (near) s.bar([x, topY - height * 0.09 + 0.9, 0], [x, topY - height * 0.09 + 1.05, 0], 0.9, '#3b2a1c', 10);
     }
     // Pennant.
-    const colour = stripe ?? '#8c2a22';
+    const colour = stripe ?? war;
     const flag = (t) => [x - t * 3.2, topY + 0.5 - t * 0.15, Math.sin(t * 5) * 0.3];
     s.bar([x, topY, 0], [x, topY + 1, 0], 0.05, SPAR, 3);
     const steps = near ? 6 : 2;
@@ -208,8 +209,8 @@ export function createShips(THREE, kit) {
   // Oared warship, 38 m.
   function galley(near, set) {
     const s = builder();
-    const wood = '#6a4630';
-    const shape = hull(s, near, { length: 38, beam: 6.4, freeboard: 2.3, draft: 1.3, bow: 1.7, stern: 2.3, rake: 1.6, transom: 0.42, deck: 1.6, wood, deckWood: '#a07c50', band: '#8c2a22' });
+    const wood = oak;
+    const shape = hull(s, near, { length: 38, beam: 6.4, freeboard: 2.3, draft: 1.3, bow: 1.7, stern: 2.3, rake: 1.6, transom: 0.42, deck: 1.6, wood, deckWood: '#a07c50', band: war });
     // Oars: out when under way, stacked on deck in port.
     for (let i = 0; i < 14; i++) {
       const x = -11 + i * 1.75;
@@ -231,7 +232,7 @@ export function createShips(THREE, kit) {
     const folds = near ? 8 : 4;
     for (let i = 0; i < folds; i++) {
       const [x0, x1] = [-17.7 + (i * 4.4) / folds, -17.7 + ((i + 1) * 4.4) / folds];
-      for (const side of [-1, 1]) s.quad([x0, 7.9, 0], [x1, 7.9, 0], [x1, 7.05, side * 2.3], [x0, 7.05, side * 2.3], i % 2 ? '#8c2a22' : '#d9ccac');
+      for (const side of [-1, 1]) s.quad([x0, 7.9, 0], [x1, 7.9, 0], [x1, 7.05, side * 2.3], [x0, 7.05, side * 2.3], i % 2 ? war : '#d9ccac');
     }
     s.part(14.6, 2.6, 0, 4, 0.2, 2.6, '#8a6842');
     s.bar([17.6, 0, 0], [21.6, 0.3, 0], 0.42, '#6d5a3c', near ? 8 : 5, 0.12);
@@ -241,8 +242,8 @@ export function createShips(THREE, kit) {
       const r = 1.15 * (1 - (0.68 * i) / (curl - 1));
       return [20.5 + Math.sin(a) * r, 5.3 - Math.cos(a) * r, 0];
     }), 0.17, '#b08a3e', near ? 6 : 4);
-    mast(s, near, shape, { x: 4, height: 15.5, yard: 12.5, set, stripe: '#8c2a22', nest: true });
-    mast(s, near, shape, { x: -7, height: 12, yard: 9.5, set, stripe: '#8c2a22' });
+    mast(s, near, shape, { x: 4, height: 15.5, yard: 12.5, set, stripe: war, nest: true });
+    mast(s, near, shape, { x: -7, height: 12, yard: 9.5, set, stripe: war });
     s.bar([4, 16.2, 0], [20, 4.3, 0], near ? 0.04 : 0.07, ROPE, 3);
     s.bar([-7, 13, 0], [-18, 5.9, 0], near ? 0.04 : 0.07, ROPE, 3);
     if (near) {
@@ -270,7 +271,7 @@ export function createShips(THREE, kit) {
   // Round-bellied merchant ship, 22 m.
   function cog(near, set) {
     const s = builder();
-    const wood = '#7a5638';
+    const wood = plank;
     const shape = hull(s, near, { length: 22, beam: 7.5, freeboard: 3.1, draft: 1.6, bow: 1.5, stern: 1.2, rake: 1.3, transom: 0.6, deck: 2.2, wood, deckWood: '#a5845a', band: null });
     for (const [x, base, w, l] of [[-8.6, 4.4, 5.4, 5], [8.4, 4.5, 3.6, 3.8]]) {
       s.part(x, base, 0, l, 0.25, w, '#8a6842');
@@ -287,7 +288,7 @@ export function createShips(THREE, kit) {
     }
     s.part(-8.8, 3.3, 0, 4.2, 2.1, 4.4, '#5e402a');
     s.bar([9.5, 4.8, 0], [15, 7, 0], 0.2, SPAR, near ? 7 : 4, 0.1);
-    mast(s, near, shape, { x: 0.4, height: 16.5, yard: 11, set, stripe: '#3f5d6e', nest: true, drop: 0.66 });
+    mast(s, near, shape, { x: 0.4, height: 16.5, yard: 11, set, stripe: trade, nest: true, drop: 0.66 });
     s.bar([0.4, 17, 0], [14.6, 6.9, 0], near ? 0.045 : 0.07, ROPE, 3);
     s.bar([0.4, 17, 0], [-10.8, 5.6, 0], near ? 0.045 : 0.07, ROPE, 3);
     s.part(4.6, 2.75, 1.3, 1.8, 1.1, 1.8, '#9a7b50');

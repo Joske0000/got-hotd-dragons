@@ -282,7 +282,9 @@ export function createRuins(THREE, scene, { world, effects }) {
     const power = weight * (1 + Math.min(60, Math.abs(state.speed)) / 120);
     const [dx, dz] = [Math.sin(state.yaw) * Math.sign(state.speed || 1), Math.cos(state.yaw) * Math.sign(state.speed || 1)];
     const roof = state.landed && state.y - world.ground(state.x, state.z) > 2;
-    const indoors = world.ceiling(state.x, state.z, state.y) < Infinity;
+    // The way through a gate stays open from the moment the head is in it until the tail has left it.
+    let indoors = world.ceiling(state.x, state.z, state.y) < Infinity;
+    if (state.landed) for (const k of [1, 2, 5, 6]) indoors ||= world.ceiling(balls[k].x, balls[k].z, state.y) < Infinity;
     let [px, pz] = [0, 0];
     let held = 0;
     let broke = 0;

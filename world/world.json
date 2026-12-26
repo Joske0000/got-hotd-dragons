@@ -76,11 +76,24 @@
       "ground": "shared",
       "base": "regions/eyrie/",
       "layout": "layout.json",
-      "terrain": "terrain.js",
+      "terrain": "../../builder/mount.js",
       "origin": [3900, -33500],
       "half_size": [900, 1250],
       "load_distance": 5000,
       "modules": ["castle.js", "below.js", "../../builder/town.js"]
+    },
+    {
+      "id": "driftmark",
+      "name": "Driftmark",
+      "place": "driftmark",
+      "ground": "shared",
+      "base": "regions/driftmark/",
+      "layout": "layout.json",
+      "terrain": "../../builder/mount.js",
+      "origin": [19400, -4000],
+      "half_size": [1550, 1550],
+      "load_distance": 5000,
+      "modules": ["castle.js", "harbour.js", "shipyard.js", "../../builder/town.js"]
     }
   ]
 }

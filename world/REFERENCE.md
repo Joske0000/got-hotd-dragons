@@ -81,5 +81,22 @@ Our own answer: a pinnacle 600 m high in the middle of a basin, a stair along a 
 waterfall out of the castle's own rock, a court a middle-sized dragon can land in and a meadow for the largest. Sizes,
 the plan and the village are ours.
 
+## Studied for Driftmark
+
+- The lord who sailed furthest moved out of a cramped, damp old castle and built a new one on the other side of the
+  island: the same pale stone as the Eyrie, slim towers, roofs of beaten silver. At high tide the sea closes round it and
+  only a causeway is left (search results from [House Velaryon](https://awoiaf.westeros.org/index.php/House_Velaryon) and a
+  [builders' forum](https://forum.westeroscraft.com/threads/appeal-approved-driftmark-by-dragons.1846); the wiki pages
+  themselves could not be opened).
+- A village beside it grew into a rich port full of spices, and fishing villages elsewhere into a shipyard town
+  ([Castle Driftmark](https://awoiaf.westeros.org/index.php/Driftmark_(castle))).
+- The series used a tidal island in Cornwall with a causeway for the outside
+  ([filming](https://thirdeyetraveller.com/st-michaels-mount-house-of-the-dragon/)) and built a flooded dock with a great
+  ship under repair as a set.
+
+Our own answer: the rock lies in a shallow bay the island already had. A ramp winds round it to a court a middle-sized
+dragon can land in; the keep's silver dome is shaped like a shell and sea horses guard the ways in. Port, moles, fleet and
+shipyard lie closer together than in the books. The old castle is not built.
+
 Before a place is built in detail, study it separately: purpose, landscape, light, materials and how a dragon would
 use it. Then design our own version of that idea.

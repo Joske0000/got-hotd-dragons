@@ -1,13 +1,14 @@
-// The ground of the Eyrie: the natural mountain basin with a pinnacle raised in it, the ridge that carries the stair,
-// and a gorge cut through the rim. Pure maths, used by the page, its workers and the tests. Everything flat (yards,
-// roads, the moat) comes from layout.ground.forms, see builder/ground.js.
+// Ground with a rock raised in it that carries a castle: a pinnacle in the mountains, a mount in the sea. Ridges carry
+// roads up to it, gorges are cut down. Pure maths, used by the page, its workers and the tests. Everything flat (yards,
+// roads, moats) comes from layout.ground.forms, see ground.js, and is applied afterwards.
 //
-// layout.mountain.peak     { outline, top, fall: [[metres from the edge, height], ...], sheer: { to_deg, much } }
+// layout.mountain.peak     { outline, top, fall: [[metres from the edge, height], ...], sheer: { to_deg, much }, rough }
+//                          `rough`: how high its crests stand out, 1 for a mountain of some hundred metres
 // layout.mountain.ridges   [{ line: [[x, z, height], ...], width, steep }] ground is raised to at least this
 // layout.mountain.gorges   the same, ground is cut down to at most this
-import { createTerrainMath as createGround } from '../../builder/ground.js';
-import { edgeOf, mix, smooth, toLine } from '../../builder/maths.js';
-import { createNoise } from '../../land.js';
+import { createTerrainMath as createGround } from './ground.js';
+import { edgeOf, mix, smooth, toLine } from './maths.js';
+import { createNoise } from '../land.js';
 
 export function createTerrainMath(layout) {
   const { peak, ridges, gorges } = layout.mountain;
@@ -48,7 +49,7 @@ export function createTerrainMath(layout) {
       const side = Math.cos(Math.atan2(dx, dz) - sheer);
       const steeper = 1 + peak.sheer.much * smooth(0.6, 0.97, side);
       const ribs = 1 - rough * (0.55 * crest(x / 165 + 4, z / 165) + fine * (0.26 * crest(x / 58, z / 58 + 9) + 0.12 * crest(x / 21 + 2, z / 21)));
-      const top = fall(q * ribs * steeper) + rough * (22 * crest(x / 110, z / 110 + 2) + 5 * crest(x / 37 + 6, z / 37));
+      const top = fall(q * ribs * steeper) + rough * (peak.rough ?? 1) * (22 * crest(x / 110, z / 110 + 2) + 5 * crest(x / 37 + 6, z / 37));
       // The mountain stands free: round its foot the basin is hollowed out.
       const hollow = Math.min(h, last[1] + 60 + 0.18 * (h - last[1]));
       const apart = 1 - smooth(last[0] * 0.72, reach, q);

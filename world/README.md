@@ -51,6 +51,7 @@ The wings beat faster when speeding up or climbing, and slower or not at all whe
 | `regions/` | new regions, one folder each |
 | `regions/cinderhold/` | volcanic island fortress: `terrain.js` ground, `cliffs.js` basalt columns, `fortress.js` castle, `harbour.js` village and boats, `volcano.js` lava and smoke, `effects.js` shaders, `life.js` people, stalls, sheep and stone dragons, `shapes.js` hexagons |
 | `regions/winterfell/` | the northern castle: `castle.js` walls, keeps, glass gardens and the old wood; its town comes from `builder/town.js` |
+| `regions/driftmark/` | the sea castle on its tidal rock: `castle.js`, `harbour.js` quay, moles and fleet, `shipyard.js`, `parts.js` cranes, sea horses and hulls in frames |
 | `builder/` | parts for new towns, see below |
 | `REFERENCE.md` | short research notes, to help choose what to build next |
 | `PLAN.md` | build order |
@@ -81,6 +82,7 @@ Most of a town can be written down in its `layout.json`; `regions/winterfell/` i
 | File | Purpose |
 |---|---|
 | `builder/ground.js` | use it as `terrain` with shared ground: `layout.ground.forms` level, dig, raise and colour the land, `snow` lays or clears snow |
+| `builder/mount.js` | `ground.js` with a mountain on top: `layout.mountain` has peaks, ridges and gorges that lead a way up (Eyrie, Driftmark) |
 | `builder/plan.js` | streets drawn by hand (`streets`) and quarters filled with lanes (`districts`); `keep` stays free |
 | `builder/town.js` | a whole module: houses along the streets, squares with stalls, lamps, trees, people, sheep, landing stages with boats (`layout.town`, `piers`) |
 | `builder/homes.js` | houses of logs and rubble with steep roofs |

@@ -15,6 +15,7 @@ One piece at a time; each is usable as soon as it is added to `world.json`. The 
 | 9 | Winterfell, and the shared builder (`builder/`) for all towns to come | done |
 | 10 | Harrenhal: melted towers and walls, a hall to walk into, a village with piers on the lake | done |
 | 11 | The Eyrie: seven white towers on a pinnacle, a stair with three waycastles, a moated castle and a village below, a gate in the gorge | done |
+| 12 | Driftmark: a silver-roofed castle on a tidal rock, a spice port with moles, a fleet at anchor, a shipyard with a flooded dock | done |
 
 ## Places still to be built
 
@@ -27,7 +28,6 @@ One piece at a time; each is usable as soon as it is added to `world.json`. The 
 | Gulltown | the Vale | a walled port on a bay under the mountains |
 | Casterly Rock | the Westerlands | a castle inside and on top of a huge rock by the sea |
 | Lannisport | the Westerlands | a rich walled port with golden roofs |
-| Driftmark | Blackwater Bay | a castle of pale stone on a tidal islet, a great fleet |
 | Storm's End | the Stormlands | one colossal drum tower behind a smooth curved wall on a cliff |
 | Highgarden | the Reach | three rings of white walls, terraces, a briar maze, a river |
 | Oldtown | the Reach | a stepped tower of light on an island, stone bridges, a citadel |
