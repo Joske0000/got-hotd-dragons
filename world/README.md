@@ -66,6 +66,7 @@ The wings beat faster when speeding up or climbing, and slower or not at all whe
 | `regions/castleblack/` | the castle at the foot of the Wall: `castle.js` yard, towers (one leans, one crumbles), timber halls, covered ways, graves and the white trees beyond, `ascent.js` tunnel, stair, winch with a moving cage, cells, huts and engines on top, `parts.js` timber houses, galleries, trebuchet |
 | `regions/stormsend/` | the castle in the storm: `castle.js` oval wall, gate, drum tower and yard, `shore.js` cavern with its landing, ships, wrecks, spray and old stones, `parts.js` the wall, the horns of the tower, the stag |
 | `regions/riverrun/` | the castle between two rivers: `castle.js` three walls in the water, gate with drawbridge, water gate, wheel tower, three-sided keep, sept and godswood, `banks.js` sluices, mills, ferry, orchard and the army camp, `parts.js` the trout, the wave cloth, the water wheel |
+| `regions/gulltown/` | the port of the Vale: `castle.js` the white castle and its burning tower, `city.js` walls, gates, arches of rock, great sept, rich house, red temple, `harbour.js` quay, light, tower of the gulls, septry, sisters' island, pillars of chalk, whalers and ships, `fields.js` quarry, mills, farms, tents, `parts.js` chalk, arches, burning tower, stone gulls |
 | `wall.js`, `ice.js` | the Wall from sea to sea: `wall.js` its line, height, gates, cleared forest and snow drifts from `wall` in `map.json` (pure maths), `ice.js` draws it in pieces that get finer near the camera |
 | `builder/` | parts for new towns, see below |
 | `REFERENCE.md` | short research notes, to help choose what to build next |
@@ -105,7 +106,7 @@ Most of a town can be written down in its `layout.json`; `regions/winterfell/` i
 | `builder/homes.js` | houses of logs and rubble with steep roofs; with `style: 'city'` it lines the streets with `builder/townhouse.js`, with `style: 'mud'` with `builder/mudhouse.js` |
 | `builder/townhouse.js` | tall houses of stone, some timbered above, with stepped gables, dormers, turrets and shops; `washed` walls, `pitch` and `steps` of the roofs can be set |
 | `builder/mudhouse.js` | flat-roofed houses of mud and straw with rooms and awnings on the roof, small domes, wind towers and shops |
-| `builder/port.js` | quay, warehouses, landing stages with ships, cranes and moles with lights (Driftmark, Oldtown, Sunspear, Pyke, White Harbor, Lannisport); `shed` builds other warehouses |
+| `builder/port.js` | quay, warehouses, landing stages with ships, cranes and moles with lights (Driftmark, Oldtown, Sunspear, Pyke, White Harbor, Lannisport, Gulltown); `shed` builds other warehouses |
 | `builder/stage.js` | parts for castles: `tower`, `curtain`, `gatehouse` (dragons that fit can walk through), `hall`, `bridge`, `statue`, `well`, `banner`, `torch`, `brazier`, smoke, barrels and crates; `finish` adds people and trees |
 | `builder/weirwood.js` | a white tree with red leaves and a face, `sad` or `angry` |
 | `builder/shapes.js`, `builder/boats.js`, `builder/maths.js` | domes, arches, stone figures, rocks; boats; plane geometry |
@@ -164,6 +165,12 @@ These live in `kings-landing/shared/`, so cities and the open land use the same 
   `../kings-landing/shared/afloat.js` (`signShips`), which also says how a wreck lies at any moment (`wreck`).
 - Heights for `flight.js`: exactly 0 is the open sea, where a dragon lands and swims; below 0 is the bed of a river or of
   shallows, which it wades or swims through. `rock(x, z)` says whether a steep place is natural and may be climbed.
+  `cliffs` in a layout (`[{line, width}]` or any other area) marks bands where the rock is a model that stands out from
+  the ground, such as the cliff of the Red Keep. Onto a quay up to about 5 m high a dragon heaves itself out of the
+  water, and off it it drops back in.
+- `water.js`: the waves are three moving tiles under one wind. Every tile is laid another way (`laid`) and its waves are
+  turned back, and the smallest are laid anew from patch to patch, so that nothing repeats. Copies of a tile must point
+  the same way as the tile: at an angle to it they cross and look like a net.
 - `silt` in `map.json`: lines of rivers that carry red mud, up to six pieces. The water takes its colour from them and
   mixes where a clear river joins (the Red Fork at Riverrun).
 - `flight.js`: a dragon in the air rises before a wall, but flies into an opening its wings fit in (`interior` with a wide

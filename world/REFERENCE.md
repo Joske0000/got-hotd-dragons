@@ -273,3 +273,20 @@ the reefs with wrecks, the standing stones and the hamlet. The hall inside the t
 
 Our own answer: the outer gate on the bank, the basin behind the water gate, the kitchen gardens, the mills, the ferry,
 the orchard, the village and the camp with its rings of striped tents.
+
+## Studied for Gulltown
+
+- The chief port of the Vale, a walled city on a sheltered harbour at the north of the Bay of Crabs, south of Runestone
+  ([Harbor of Gulltown](https://awoiaf.westeros.org/index.php/Harbor_of_Gulltown),
+  [The Vale](https://awoiaf.westeros.org/index.php/The_Vale_of_Arryn)).
+- White cliffs in terraces, roads through natural arches, pale stone; the seat of the Graftons with tall white walls, a
+  rich branch of the Arryns with its own manor, the Shetts in their Gull Tower, sisters on an island, a septry on a
+  cliff, traders from Tyrosh, a small red temple, a light, a whaler
+  ([WesterosCraft](https://westeroscraft.com/projects/gulltown)). The arms of its lords show a burning tower
+  ([Lords of Gulltown](https://awoiaf.westeros.org/index.php/Category:Lords_of_Gulltown)).
+- A sea battle was fought before it when the dragons came
+  ([Battle of Gulltown](https://iceandfire.fandom.com/wiki/Battle_of_Gulltown_(Aegon%27s_Invasion))).
+
+Our own answer: the plan with its three terraces and three arches, the castle on a chalk crag with a tower that really
+burns, the bay between two arms with the island in its mouth, pillars of chalk in the sea, the quarry the white stone
+comes from, the horseshoe house with its beds of flowers and a gate made of a whale's jaw.

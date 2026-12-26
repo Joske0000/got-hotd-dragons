@@ -119,6 +119,18 @@ for (let i = 0, y = -3; i < 3600; i++) {
 assert.ok(swimmer.state.landed && swimmer.state.z > 60 && swimmer.state.y > 39 && leapt < 1, `climbs out of the sea onto an island (z ${swimmer.state.z.toFixed(0)}, y ${swimmer.state.y.toFixed(0)}, at most ${leapt.toFixed(2)} m at once)`);
 const stuck = createFlight({ y: -3, landed: true });
 assert.ok(run(stuck, 20, { throttle: 1 }, cliff).z <= 31, 'but not up a wall');
+// A quay is a wall, but a low one: small and big dragons heave themselves out of the water onto it, and drop back in.
+for (const wingspan of [28, 180]) {
+  const quay = (x, z) => (z < 30 || z > 110 ? -6 : 3.2);
+  const climber = createFlight({ y: -3, landed: true, wingspan });
+  let dry = false;
+  for (let i = 0; i < 60 * 60 && climber.state.z < 135; i++) {
+    climber.update(1 / 60, { throttle: 1 }, quay);
+    dry ||= climber.state.landed && climber.state.y > 3;
+  }
+  assert.ok(dry, `a dragon of ${wingspan} m gets onto a quay`);
+  assert.ok(climber.state.landed && climber.state.z > 110 && climber.state.y < 0, `and off it into the water (z ${climber.state.z.toFixed(0)})`);
+}
 // Coming down slowly over the sea it lands in it and swims, and it can take off again.
 const diver = createFlight({ y: 30 });
 assert.ok(run(diver, 14, { climb: -1, throttle: -1 }, () => -3).landed && diver.state.y < -2, 'comes down in the sea');
@@ -808,6 +820,75 @@ assert.ok(keeper.state.landed && Math.hypot(keeper.state.x - vault[0], keeper.st
     const found = space.inside(...space.place(0, v));
     assert.ok(found && found.ceiling - found.floor > 20, `room for a dragon ${v} m in`);
   }
+}
+
+// King's Landing: the beaches go down into the sea bit by bit, the quay still stands in deep water, and the cliff of the
+// Red Keep may be climbed.
+{
+  const { createTerrainMath } = await import('../kings-landing/shared/terrain-math.js');
+  const { edgeOf } = await import('./builder/maths.js');
+  const layout = await loadJson('../kings-landing/layout.json');
+  const terrain = createTerrainMath(layout);
+  const { north_shore: north, south_shore: south } = layout.water;
+  const [quay0, quay1] = layout.landmarks.harbour.quay_x;
+  for (const [shore, away] of [[north, 1], [south, -1]]) for (const [x, z] of shore) {
+    if (Math.abs(x) > 2400 || (shore === north && x > quay0 - 150 && x < quay1 + 150)) continue;
+    let last = terrain.getHeight(x, z - away * 30);
+    for (let d = -28; d <= 60; d += 2) {
+      const h = terrain.getHeight(x, z + away * d);
+      assert.ok(Math.abs(h - last) < (d < 0 ? 5 : 2), `no step in the shore at ${x} (${d} m, ${last.toFixed(1)} to ${h.toFixed(1)})`);
+      last = h;
+    }
+  }
+  const [band] = layout.cliffs.map(edgeOf);
+  assert.ok(band.edge(1300, 1230) > 0 && band.edge(0, 0) < 0, 'the cliff is known as rock');
+}
+
+// Gulltown: three terraces behind closed walls, streets that climb through the arches, a sheltered bay with deep water
+// and two mouths beside the island of the sisters.
+{
+  const { createTerrainMath } = await import('./builder/ground.js');
+  const map = await loadJson('./map.json');
+  const layout = await loadJson('./regions/gulltown/layout.json');
+  const { regions } = await loadJson('./world.json');
+  const entry = regions.find((r) => r.id === 'gulltown');
+  const land = createLand(map, [{ ...entry, terrain: createTerrainMath(layout) }]);
+  const [ox, oz] = entry.origin;
+  const height = (x, z) => land.getHeight(ox + x, oz + z);
+  const { frame, castle, walls, harbour, arches, sept, manor, temple, quarry, gull_tower: gulls, light, motherhouse: isle, septry, squares } = layout;
+  const turn = (frame.turn_deg * Math.PI) / 180;
+  const place = (u, n) => [frame.at[0] + u * Math.cos(turn) - n * Math.sin(turn), frame.at[1] - u * Math.sin(turn) - n * Math.cos(turn)];
+
+  for (const [n, low, high] of [[120, 5, 10], [340, 24, 28], [600, 44, 47]]) for (let u = -360; u <= 180; u += 30) {
+    const h = height(...place(u, n));
+    assert.ok(h > low && h < high, `terrace ${n} is even at ${u} (${h.toFixed(1)})`);
+  }
+  for (const [name, { at: [x, z], top, r }] of Object.entries({
+    castle: { ...castle, r: castle.radius }, sept: { ...sept, r: 24 }, manor: { ...manor, r: 46 }, temple: { ...temple, r: 14 }, gulls: { ...gulls, r: 14 },
+    light: { ...light, r: 8 }, septry: { ...septry, r: 14 }, isle: { ...isle, r: 30 }, quarry: { at: quarry.at, top: quarry.floor, r: 40 }, ...Object.fromEntries(Object.entries(squares).map(([k, s]) => [k, { ...s, r: 22 }])),
+  })) for (let d = 0; d < 360; d += 20) {
+    const [s, c] = [Math.sin((d * Math.PI) / 180), Math.cos((d * Math.PI) / 180)];
+    assert.ok(Math.abs(height(x + s * r, z + c * r) - top) < 2.6, `${name} stands level (${d} deg, ${height(x + s * r, z + c * r).toFixed(1)} for ${top})`);
+  }
+  // The walls meet, or end at the rock of the castle.
+  const ends = walls.lines.flatMap(({ line }) => [line[0], line.at(-1)]);
+  for (const end of ends) assert.ok(Math.hypot(end[0] - castle.at[0], end[1] - castle.at[1]) < 160 || ends.filter((e) => e !== end).some((e) => Math.hypot(e[0] - end[0], e[1] - end[1]) < 8), 'no gap between the walls');
+  // Streets climb evenly through the arches, and the way to the castle has no step.
+  for (const { at: [x, z], facing_deg } of arches) {
+    const a = (facing_deg * Math.PI) / 180;
+    for (let v = -30; v < 30; v += 2) assert.ok(Math.abs(height(x + Math.sin(a) * v, z + Math.cos(a) * v) - height(x + Math.sin(a) * (v + 2), z + Math.cos(a) * (v + 2))) < 1.3, 'an even street under the arch');
+  }
+  castle.winding.slice(1).forEach((q, k) => {
+    const p = castle.winding[k];
+    for (let t = 0; t < 1; t += 0.1) {
+      const at = (s) => height(p[0] + (q[0] - p[0]) * s, p[1] + (q[1] - p[1]) * s);
+      assert.ok(Math.abs(at(t) - at(t + 0.1)) < 3, 'an even road to the castle');
+    }
+  });
+  // The bay is deep; ships sail in on both sides of the island.
+  for (const [u, n] of [[-200, -150], [0, -200], [200, -150], [-200, -330], [-230, -480], [150, -330], [180, -480], [0, -700]]) assert.ok(height(...place(u, n)) < -8, `deep water at ${u}, ${n}`);
+  for (const p of harbour.quay) assert.ok(Math.abs(height(...p) - harbour.deck) < 0.4, 'the quay is level');
+  for (const { pos: [x, y, z], kind } of layout.dragon_anchors) if (kind === 'landing') assert.ok(Math.abs(height(x, z) - y) < 0.7, 'landing places stand on the ground');
 }
 
 // A square tower stops a dragon at its walls and not at corners it does not have.

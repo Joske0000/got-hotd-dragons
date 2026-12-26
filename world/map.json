@@ -169,6 +169,7 @@
     {"name": "The Bite", "at": [0, -48]},
     {"name": "Sea of Dorne", "at": [4, 33]},
     {"name": "Blackwater Bay", "at": [7, 1], "reach": 12},
+    {"name": "Bay of Crabs", "at": [17, -30], "reach": 9},
     {"name": "Gods Eye", "at": [-6, -14.8], "reach": 4.5}
   ],
   "wall": {
@@ -192,7 +193,7 @@
     {"id": "riverrun", "name": "Riverrun", "kind": "castle between two rivers", "at": [-18.85, -24.8], "radius": 380},
     {"id": "harrenhal", "name": "Harrenhal", "kind": "burnt giant of a castle on a lake", "at": [-6.3, -18.45], "radius": 650},
     {"id": "eyrie", "name": "The Eyrie", "kind": "white towers on a mountain", "at": [3.8, -33.8], "radius": 420},
-    {"id": "gulltown", "name": "Gulltown", "kind": "port of the Vale", "at": [16.7, -33.4], "radius": 650},
+    {"id": "gulltown", "name": "Gulltown", "kind": "port of the Vale", "at": [17.8, -33.45], "radius": 650},
     {"id": "casterly-rock", "name": "Casterly Rock", "kind": "castle inside a rock above the sea", "at": [-37.25, -5.9], "radius": 700},
     {"id": "lannisport", "name": "Lannisport", "kind": "gold city on the western sea", "at": [-37.05, -3.8], "radius": 900},
     {"id": "driftmark", "name": "Driftmark", "kind": "sea castle, spice port and a great fleet", "at": [19.7, -3.95], "radius": 900},

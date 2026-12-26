@@ -2,6 +2,7 @@
 // the world only moves its root group and hands modules a camera in local space.
 // Between the regions lies the shared land from land.js.
 import { createLand } from './land.js';
+import { edgeOf } from './builder/maths.js';
 
 export function distanceToRegion(region, x, z) {
   const dx = Math.max(0, Math.abs(x - region.origin[0]) - region.half_size[0]);
@@ -18,7 +19,7 @@ export async function createWorld(THREE, { scene, config, loadJson, loadModule, 
       root.name = definition.id;
       root.position.set(definition.origin[0], 0, definition.origin[1]);
       scene.add(root);
-      return { ...definition, layout, terrain: createTerrainMath(layout), terrain_path: definition.terrain, root, modules_: [], covers: false, surface: null, wanted: false, busy: null };
+      return { ...definition, layout, terrain: createTerrainMath(layout), terrain_path: definition.terrain, cliffs: (layout.cliffs ?? []).map(edgeOf), root, modules_: [], covers: false, surface: null, wanted: false, busy: null };
     })
   );
 
@@ -92,6 +93,12 @@ export async function createWorld(THREE, { scene, config, loadJson, loadModule, 
     ground(x, z) {
       const region = regions.find((r) => distanceToRegion(r, x, z) === 0);
       return region ? region.terrain.getHeight(x - region.origin[0], z - region.origin[1]) : land ? land.getHeight(x, z) : 0;
+    },
+    // Bare rock or earth, which claws can climb, and nothing that was built. `cliffs` in a layout: bands where the
+    // rock is a model of its own and stands out from the ground.
+    rock(x, z) {
+      if (this.floor(x, z) - Math.max(0, this.ground(x, z)) < 1) return true;
+      return regions.some((r) => distanceToRegion(r, x, z) === 0 && r.cliffs.some(({ edge }) => edge(x - r.origin[0], z - r.origin[1]) > 0));
     },
     // The ground below the water, which floor() leaves out.
     bed(x, z, y) {

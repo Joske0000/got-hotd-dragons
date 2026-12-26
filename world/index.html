@@ -299,8 +299,6 @@
       const bed = world.ground(x, z);
       return h - bed > 1 && ruins.yields(x, z, weight) ? bed : h;
     }
-    /** Bare rock or earth, which claws can climb, and nothing that was built. */
-    const rock = (x, z) => world.floor(x, z) - Math.max(0, world.ground(x, z)) < 1;
     /** The same for the whole body: across a roof it lies on the ridge and not in the gaps beside it. */
     function perch(x, z, y) {
       const h = footing(x, z, y);
@@ -578,7 +576,7 @@
         const input = readInput();
         const { state } = flight;
         const down = state.landed || input.climb < 0 || input.throttle < 0;
-        flight.update(dt, input, down ? perch : overRoofs, world.ceiling, rock);
+        flight.update(dt, input, down ? perch : overRoofs, world.ceiling, (x, z) => world.rock(x, z));
         ruins.update(dt, state, { stand, wingspan, weight });
         woodland.update(dt, state, { stand, wingspan }, world.floor);
         lean(dt, state);

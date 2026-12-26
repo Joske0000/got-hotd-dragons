@@ -34,6 +34,7 @@ export function createFlight({ wingspan = 100, stand = clamp(wingspan * 0.09, 0.
     skim: 0, // 0..1, the feet drag through the water
   };
   let dipSpeed = 0;
+  let drop = 0; // metres per second at which it drops off a quay into the water
   let leap = 0; // extra climb speed after the jump, fades out
   // Heavy dragons take their time: crouch and open the wings, then rise on the first strong beats.
   const gather = clamp(0.2 * Math.sqrt(stand), 0.12, 0.7);
@@ -78,8 +79,10 @@ export function createFlight({ wingspan = 100, stand = clamp(wingspan * 0.09, 0.
     const ahead = floor(nx + Math.sin(state.yaw) * probe, nz + Math.cos(state.yaw) * probe, state.y);
     const low = ceiling(state.x, state.z, state.y) === Infinity && ceiling(nx, nz, state.y) - next < stand * 1.25;
     const steep = Math.max(next, ahead) - here > stand * 0.45;
+    // Out of the water it heaves itself onto a quay or a pier, if that is not much higher than its back.
+    const quay = here < 0 && Math.max(next, ahead) < Math.max(stand * 1.25, 5.5);
     // Up a cliff or a steep shore it climbs with hands and feet; masonry is nothing to hold on to.
-    const climbs = steep && !low && !nose && rock(nx, nz) && rock(nx + Math.sin(state.yaw) * probe, nz + Math.cos(state.yaw) * probe);
+    const climbs = steep && !low && !nose && (quay || rock(nx, nz) && rock(nx + Math.sin(state.yaw) * probe, nz + Math.cos(state.yaw) * probe));
     if (climbs) {
       const reach = Math.max(0.5, stand * 0.08) * Math.sign(state.speed);
       const grade = Math.max(0.6, (floor(state.x + Math.sin(state.yaw) * reach, state.z + Math.cos(state.yaw) * reach, state.y) - here) / Math.abs(reach));
@@ -89,7 +92,7 @@ export function createFlight({ wingspan = 100, stand = clamp(wingspan * 0.09, 0.
     state.climbing = ease(state.climbing, climbs ? 1 : 0, 3, dt);
     state.blocked = ((steep && !climbs) || low) && state.speed !== 0;
     if (state.blocked) state.speed = 0;
-    else if (here - next > stand * 1.1) {
+    else if (here - next > stand * 1.1 && !(next < 0 && here < Math.max(stand * 2, 6))) {
       // Walked over an edge: open the wings and glide away.
       Object.assign(state, { x: nx, z: nz, y: state.y + stand, landed: false, speed: Math.max(state.speed, 14), pitch: -0.1 });
       leap = 0;
@@ -98,7 +101,10 @@ export function createFlight({ wingspan = 100, stand = clamp(wingspan * 0.09, 0.
       state.x = nx;
       state.z = nz;
       const under = floor(nx, nz, state.y);
-      state.y = Math.abs(under - state.y) < 1e-4 ? under : ease(state.y, under, 7, dt);
+      // Off a quay into the water it falls, down a slope it follows the ground.
+      drop = under < 0 && state.y > 0.3 ? drop + G * dt : 0;
+      if (drop) state.y = Math.max(under, state.y - drop * dt);
+      else state.y = Math.abs(under - state.y) < 1e-4 ? under : ease(state.y, under, 7, dt);
     }
 
     // Legs as a damped spring: they give way under the landing and before a jump.

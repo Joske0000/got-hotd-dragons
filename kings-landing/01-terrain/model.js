@@ -48,11 +48,12 @@ export function createModule(THREE, { layout, terrain, quality = 'medium', seed 
   const forestFloor = new THREE.Color('#34431f');
   const orchardGrass = new THREE.Color('#6d8440');
   const cityGrass = new THREE.Color('#66763a');
+  const [mud, sand] = ['#7c6d50', '#c9b58a'].map((c) => new THREE.Color(c));
   const slums = layout.districts[0];
 
   function colorAt(x, z, h, slope, out) {
-    if (slope > 0.42 || h < 0) out.copy(palette.rock);
-    else if (h < 3.2) out.set('#8d7c5c');
+    if (slope > 0.42) out.copy(palette.rock);
+    else if (h < 1.7) out.copy(mud).lerp(sand, terrain.bay(x));
     else if (insidePolygon(ring, x, z)) {
       // Yards and gardens are green, trodden ground shows through; hardly any grass in Flea Bottom.
       const poor = Math.max(0, 1 - Math.hypot(x - slums.center[0], z - slums.center[1]) / (slums.radius * 1.25));
@@ -65,9 +66,12 @@ export function createModule(THREE, { layout, terrain, quality = 'medium', seed 
       out.lerp(forestFloor, 0.85 * wilds.wood(x, z));
     }
     if (slope > 0.22 && slope <= 0.42 && h > 3.2) out.lerp(palette.rock, (slope - 0.22) * 4);
+    // Mud on the banks of the river, sand on the bay; grass comes in between by and by.
+    if (h >= 1.7 && h < 4.4 && slope <= 0.42) out.lerp(shoreTone.copy(mud).lerp(sand, terrain.bay(x)), Math.min(1, Math.max(0, (4.4 - h - 1.4 * wilds.noise(x * 0.06, z * 0.06)) / 2)));
     return out.offsetHSL(0, 0, (hash(Math.round(x / 9), Math.round(z / 9)) - 0.5) * 0.035);
   }
 
+  const shoreTone = new THREE.Color();
   const color = new THREE.Color();
   const normal = new THREE.Vector3();
   function patch(px, pz, width, depth, size) {
@@ -121,7 +125,7 @@ export function createModule(THREE, { layout, terrain, quality = 'medium', seed 
 
   const sea = shared ? null : createSea(THREE, kit, layout, terrain, far);
 
-  createCliff(THREE, kit, { layout, terrain, quality, seed });
+  const { scrub } = createCliff(THREE, kit, { layout, terrain, quality, seed });
 
   // Loose rocks along the north shore, most of them at the foot of the cliff.
   const rock = kit.own(new THREE.DodecahedronGeometry(1, 0));
@@ -139,7 +143,7 @@ export function createModule(THREE, { layout, terrain, quality = 'medium', seed 
       const size = cliff ? random.range(1, 5) : random.range(1.5, 4);
       const px = x + random.range(-6, 6);
       const pz = shore - inland;
-      kit.add(rock, rockMaterial, { x: px, y: terrain.getHeight(px, pz - 3) * (inland > 0 ? 0.8 : 0) + (cliff ? -0.4 : 1), z: pz, sx: size, sy: size * random.range(0.7, 1.7), sz: size, ry: random() * 6, rx: random(), tile: 1600 });
+      kit.add(rock, rockMaterial, { x: px, y: cliff ? terrain.getHeight(px, pz - 3) * 0.8 - 0.4 : terrain.getHeight(px, pz) + 0.2, z: pz, sx: size, sy: size * random.range(0.7, 1.7), sz: size, ry: random() * 6, rx: random(), tile: 1600 });
     }
   }
 
@@ -167,10 +171,15 @@ export function createModule(THREE, { layout, terrain, quality = 'medium', seed 
     kit.mesh(mountains, kit.material({ color: '#6d6f5c', side: THREE.DoubleSide })).castShadow = false;
   }
 
-  return kit.finish({
+  const module = kit.finish({
     update(dt, { camera, time = 0 } = {}) {
       sea?.update(time, camera);
       vegetation.update(camera, time);
     },
   });
+  // Dragons climb through the scrub of the cliff.
+  module.group.traverse((o) => {
+    if (o.isMesh && o.material === scrub) o.userData.soft = true;
+  });
+  return module;
 }

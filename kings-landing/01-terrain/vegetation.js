@@ -130,7 +130,7 @@ export function createVegetation(THREE, kit, { layout, terrain, quality, seed, c
       const bank = h < 5.5;
       if (bank) out.color.set('#8a8f4c');
       const tall = bank ? 0 : smooth(0.55, 0.8, wilds.noise(x * 0.004 + 60, z * 0.004)) * (1 - thick);
-      out.height = bank ? 2.3 : thick > 0.4 ? 0.55 : 0.7 + patch * 0.55 + tall * 0.7;
+      out.height = bank ? 2.3 - 1.5 * terrain.bay(x) : thick > 0.4 ? 0.55 : 0.7 + patch * 0.55 + tall * 0.7;
       out.dense = thick > 0.4 ? 0.5 : 1;
       out.plume = bank ? 0.3 : tall * 0.4;
       out.flowers = bank ? 0 : thick > 0.4 ? 0.03 : smooth(0.42, 0.75, patch) * 0.55;

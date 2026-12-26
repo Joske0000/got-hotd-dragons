@@ -66,6 +66,7 @@ Targets for the whole city on a laptop (a yardstick, not a guarantee): 60 fps, u
 
 ## 4. Connecting with dragons
 
+- `layout.json` → `cliffs` are bands where the rock is a model of its own; dragons may climb there.
 - `layout.json` → `dragon_anchors` are spots for landing, perching and flight, with the largest wingspan that fits.
 - A module that owns such a spot returns it in `anchors[id]` as a `THREE.Object3D`.
 - A dragon is never scaled. If it does not fit, another spot is chosen.

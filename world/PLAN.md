@@ -27,12 +27,13 @@ One piece at a time; each is usable as soon as it is added to `world.json`. The 
 | 21 | Riverrun: three red walls that rise straight out of two rivers and a moat, a three-sided keep with a hall like a ship's bow, a tower with a turning water wheel, a water gate, a godswood; mills, a ferry, a village and an army camp on the banks; a muddy red river that mixes with a clear one | done |
 | 22 | Dragonstone built anew: an island half as wide with the volcano close behind, a crag with a castle of horned towers round one tall keep, a hall like a sleeping dragon to walk into through its jaws, a walled stair down to a gate on the beach, a fishing village in the bay | done |
 | 23 | Ships that burn and sink; dragons that land in the sea, swim and climb out over cliffs | done |
+| 24 | A sea without a visible pattern: tiles of waves that each lie another way under one wind, small waves laid anew from patch to patch, softer mirrored clouds; shores of King's Landing that go down slowly into the bay; dragons that climb from the water onto quays | done |
+| 25 | Gulltown: houses of pale stone on three terraces of white cliff, streets that climb through arches of living rock, a white castle whose tower burns with a beacon, a bay between two chalk arms with a light, a tower of gulls and an island of sisters, a red temple, a great house with gardens, a quarry, windmills and farms | done |
 
 ## Places still to be built
 
 | Place | Part of the continent | What makes it recognisable |
 |---|---|---|
-| Gulltown | the Vale | a walled port on a bay under the mountains |
 | The Stepstones | the Narrow Sea | bare islands, caves, wrecks and a war camp |
 
 `regions/test-island` is a temporary template and is not part of the world any more; `test-world.mjs` uses it as a second region.

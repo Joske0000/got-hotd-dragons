@@ -82,7 +82,7 @@ export function createCliff(THREE, kit, { layout, terrain, quality, seed }) {
       let x = sx + nx * d;
       let z = sz + nz * d;
       const inland = d - push * clamp((d + 72) / 34);
-      let y = inland < -1 ? terrain.getHeight(sx + nx * inland, sz + nz * inland) : 2 - (inland + 1) * 1.1;
+      let y = inland < -1 ? terrain.getHeight(sx + nx * inland, sz + nz * inland) : -(inland + 1) * 1.1;
       const face = clamp((d + 62) / 25) * clamp((crest + 4 - y) / 10 + 0.15) * strength;
       // Ledges: heights gather on uneven steps, then get broken up.
       const ledge = 9 + 4 * noise(along * 0.03, 2);
@@ -101,6 +101,9 @@ export function createCliff(THREE, kit, { layout, terrain, quality, seed }) {
         x += nx * jut;
         z += nz * jut;
       }
+      // Out at sea and at both ends the rock sinks into the sand of the bed.
+      const sunk = ease(Math.max(clamp((d - 45) / 65), d > -4 ? 1 - ends : 0));
+      if (sunk > 0) y += (terrain.getHeight(x, z) - 3.5 - y) * sunk;
       return [x, y + 0.15 * strength, z, along, d];
     });
   });
@@ -210,4 +213,5 @@ export function createCliff(THREE, kit, { layout, terrain, quality, seed }) {
     const size = random.range(2.2, 6.5);
     kit.add(bush, green, { x, y: y - 0.4, z, sx: size, sy: size * random.range(0.7, 1.1), sz: size, ry: random() * 6, color: random.pick(['#8a9a4c', '#75893f', '#9aa050', '#667a3c']), shadow: false });
   }
+  return { scrub: green };
 }

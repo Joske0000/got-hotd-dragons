@@ -224,6 +224,19 @@
       "half_size": [900, 900],
       "load_distance": 5500,
       "modules": ["castle.js", "banks.js", "../../builder/town.js"]
+    },
+    {
+      "id": "gulltown",
+      "name": "Gulltown",
+      "place": "gulltown",
+      "ground": "shared",
+      "base": "regions/gulltown/",
+      "layout": "layout.json",
+      "terrain": "../../builder/ground.js",
+      "origin": [17800, -33450],
+      "half_size": [900, 950],
+      "load_distance": 5500,
+      "modules": ["castle.js", "city.js", "harbour.js", "fields.js", "../../builder/town.js"]
     }
   ]
 }
