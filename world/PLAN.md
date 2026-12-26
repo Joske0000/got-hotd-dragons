@@ -33,6 +33,7 @@ One piece at a time; each is usable as soon as it is added to `world.json`. The 
 | 27 | Fire and ruin: houses that catch fire, light each other downwind and burn down, great halls that lose their roof, stone that turns black, paving and snowy roofs that show where a fire was; nothing hangs in the air once its walls are gone; ruins, wrecks, trees and burnt land stay as they are when one comes back, and burnt land is seen from afar | done |
 | 28 | The Wall can be broken: fire melts a hollow into it, cracks run up from where it is too thin, a stretch of 150 m comes down in blocks and snow and leaves a breach that one can walk or fly through; stairs, winch and huts fall with it, the tunnel is buried, and light falls through the gap | done |
 | 29 | Mole's Town: a poor village on the kingsroad with inn, smithy, mill and fields, houses of turf and sheds over stairs, steam that rises from the hill, and below it the town itself, a street from one mouth to the other that one can walk through; the kingsroad runs unbroken from there to Castle Black | done |
+| 30 | King's Landing again, the oldest place: ground, woods, fields and grass of the shared land up to its walls, great roads from every gate with avenues, camps, mills, orchards, vines and six villages; a cliff with ribs and gullies below the Red Keep; a paved quay with granaries, market halls and a customs house; the Great Sept in marble and gold with statues of the Seven; loading without a long stop | done |
 
 ## Places still to be built
 

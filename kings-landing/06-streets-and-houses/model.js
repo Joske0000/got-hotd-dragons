@@ -1,14 +1,24 @@
 import { createKit, createRandom } from '../shared/kit.js';
+import { setts } from '../shared/setts.js';
 import { soften } from '../shared/surface.js';
 import { createMeadow, createTrees, hedgeMaterial, TREE } from '../shared/plants.js';
 import { createDetail } from './detail.js';
-import { createHouses } from './houses.js';
+import { createHouses, paintHouses } from './houses.js';
 import { createPlan } from './layout.js';
 
 // The city between the landmarks: districts with a character of their own (tall narrow houses in the old core,
 // manors and courts below the castle, farms and orchards by the walls, the crowded huts of Flea Bottom), halls,
 // chapels, bell towers, windmills, squares with wells, parks, and everything green that grows there.
-export function createModule(THREE, { layout, terrain, quality = 'medium', seed = 129 } = {}) {
+// Thousands of houses take a while: build() yields now and then, so that the world can go on flying in between.
+export function createModule(THREE, options) {
+  const steps = build(THREE, options);
+  let step = steps.next();
+  while (!step.done) step = steps.next();
+  return step.value;
+}
+
+export function* build(THREE, { layout, terrain, quality = 'medium', seed = 129 } = {}) {
+  yield* paintHouses(THREE);
   const kit = createKit(THREE, 'streets-and-houses');
   const random = createRandom(seed);
   const TILE = 750;
@@ -16,7 +26,7 @@ export function createModule(THREE, { layout, terrain, quality = 'medium', seed 
   const { bounds, inside, reserved, take, isTaken, inSlums, slums } = plan;
   const { house, records, turned, palette, materials, fine, FINE } = createHouses(THREE, kit, terrain, random, { tile: TILE });
   let houseCount = 0;
-  const build = (...spec) => {
+  const raise = (...spec) => {
     const done = house(...spec);
     if (done) houseCount++;
     return done;
@@ -42,7 +52,7 @@ export function createModule(THREE, { layout, terrain, quality = 'medium', seed 
     }
   }
 
-  plan.lineStreets(build, (x, z) => plant(x, z, random() < 0.6 ? TREE.oak : TREE.cypress, random.range(0.62, 0.9)));
+  yield* plan.lineStreets(raise, (x, z) => plant(x, z, random() < 0.6 ? TREE.oak : TREE.cypress, random.range(0.62, 0.9)));
 
   // ---------- Lanes, houses and yards ----------
   const CELL = 24;
@@ -85,7 +95,7 @@ export function createModule(THREE, { layout, terrain, quality = 'medium', seed 
   }
 
   const lanes = [];
-  plan.fillDistricts(
+  yield* plan.fillDistricts(
     ({ x, z, angle, w, d, gap, yard, kind, name, style }) => {
       const poor = name === 'slum';
       const place = turned(x, z, angle);
@@ -118,7 +128,7 @@ export function createModule(THREE, { layout, terrain, quality = 'medium', seed 
         }
         return true;
       }
-      if (!build(kind, x, z, angle, w, d, style)) {
+      if (!raise(kind, x, z, angle, w, d, style)) {
         if (w > 9) return false; // something smaller may still fit
         // Too steep to build on: trees take the plot.
         for (let i = 0; i < 3; i++) plant(x + random.range(-6, 6), z + random.range(-6, 6), random.pick([TREE.pine, TREE.oak, TREE.cypress]), random.range(0.6, 1));
@@ -165,6 +175,7 @@ export function createModule(THREE, { layout, terrain, quality = 'medium', seed 
   const { pane } = kit.lancet();
   const pond = kit.material({ color: '#39606a', roughness: 0.12 });
   for (const { kind, x, z, ry } of plots) {
+    yield;
     const c = Math.cos(ry);
     const s = Math.sin(ry);
     const y = terrain.getHeight(x, z) - 1.5;
@@ -226,6 +237,7 @@ export function createModule(THREE, { layout, terrain, quality = 'medium', seed 
   const mills = [];
   const boardsOf = (at, y, sx, sy, sz, color, extra = {}) => kit.add(kit.box, materials.plain, { ...at, y, sx, sy, sz, color, ...extra });
   for (const { kind, x, z, ry } of plots) {
+    yield;
     const place = turned(x, z, ry);
     const y = terrain.getHeight(x, z);
     if (kind === 'chapel') {
@@ -324,6 +336,7 @@ export function createModule(THREE, { layout, terrain, quality = 'medium', seed 
 
   // ---------- Parks and gardens ----------
   const basin = kit.own(new THREE.CylinderGeometry(0.5, 0.5, 1, 20, 1, true).translate(0, 0.5, 0));
+  yield;
   for (const { kind, x, z, r, ry } of plots) {
     if (kind !== 'park' && kind !== 'garden') continue;
     const place = turned(x, z, ry);
@@ -360,50 +373,14 @@ export function createModule(THREE, { layout, terrain, quality = 'medium', seed 
       if (inside(x, z) || terrain.isWater(x, z) || plan.walls.some(([a, b]) => plan.segmentDistance(x, z, a, b) < 18)) continue;
       if (Math.abs(x - gate.pos[0]) < 12 || Math.abs(z - gate.pos[1]) < 8 || isTaken(x, z, 5.5)) continue;
       take(x, z, 5.5);
-      build(random() < 0.75 ? 'hut' : 'cottage', x, z, random() * 6.28, random.range(4.5, 7.5), random.range(4.5, 6.2));
+      raise(random() < 0.75 ? 'hut' : 'cottage', x, z, random() * 6.28, random.range(4.5, 7.5), random.range(4.5, 6.2));
       if (random() < 0.5) plant(x + random.range(7, 10), z + random.range(-5, 5), random.pick([TREE.oak, TREE.orchard, TREE.birch]), random.range(0.7, 1.1));
     }
   }
 
   // ---------- Streets and lanes ----------
-  // Uneven setts with worn, domed tops and dirt in the joints.
-  const cobbles = kit.texture(1024, 1024, (ctx, w, h) => {
-    const r = createRandom(11);
-    ctx.fillStyle = '#857a69';
-    ctx.fillRect(0, 0, w, h);
-    const rows = 30;
-    const size = h / rows;
-    for (let row = 0; row < rows; row++) {
-      const from = r() * w;
-      for (let x = 0; x < w - 1; ) {
-        let wide = r.range(0.75, 1.5) * size;
-        if (w - x - wide < size * 0.7) wide = w - x;
-        const v = Math.floor(r.range(168, 240));
-        const warm = r.range(4, 22);
-        const corner = () => r.range(0.6, 2.8);
-        const inset = [corner(), corner(), corner(), corner()];
-        const [turn, radius] = [r.range(-0.05, 0.05), r.range(6, 13)];
-        for (const left of [from + x, from + x - w]) {
-          ctx.save();
-          ctx.translate(left + wide / 2, (row + 0.5) * size);
-          ctx.rotate(turn);
-          for (const [shrink, dark] of [[0, 46], [2, 24], [4.5, 9], [8, 0]]) {
-            ctx.fillStyle = `rgb(${v - dark},${v - dark - warm * 0.5},${v - dark - warm})`;
-            ctx.beginPath();
-            ctx.roundRect(-wide / 2 + inset[0] + shrink, -size / 2 + inset[1] + shrink, wide - inset[0] - inset[2] - shrink * 2, size - inset[1] - inset[3] - shrink * 2, Math.max(2, radius - shrink * 0.5));
-            ctx.fill();
-          }
-          ctx.restore();
-        }
-        x += wide;
-      }
-    }
-    for (let i = 0; i < 9000; i++) {
-      ctx.fillStyle = r() < 0.6 ? `rgba(60,48,36,${r.range(0.04, 0.24)})` : `rgba(255,248,232,${r.range(0.03, 0.16)})`;
-      ctx.fillRect(r() * w, r() * h, r.range(1, 5), r.range(1, 4));
-    }
-  });
-  const paving = kit.shade(kit.material({ color: '#e0cba6', roughness: 0.86, map: cobbles, normalMap: kit.normalMap(cobbles, 2.6) }), { weather: 0.7, scorch: true });
+  yield;
+  const paving = kit.shade(kit.material({ color: '#e0cba6', roughness: 0.86, ...setts(kit) }), { weather: 0.7, scorch: true });
   const ribbon = { p: [], u: [] };
   const quad = (a, b, c, d) => {
     ribbon.p.push(...a, ...b, ...c, ...a, ...c, ...d);
@@ -431,6 +408,7 @@ export function createModule(THREE, { layout, terrain, quality = 'medium', seed 
   }
   kit.mesh(surface(ribbon.p, ribbon.u), paving).castShadow = false;
 
+  yield;
   // Lanes: trodden earth and gravel that fades into the grass at its edges.
   const gravel = kit.texture(256, 256, (ctx, w, h) => {
     const r = createRandom(23);
@@ -466,6 +444,7 @@ export function createModule(THREE, { layout, terrain, quality = 'medium', seed 
   ways.renderOrder = -1;
 
   // ---------- Plants ----------
+  yield;
   const near = [];
   for (const mesh of kit.flush()) {
     if (mesh.material === hedge) mesh.userData.soft = true;
@@ -473,6 +452,7 @@ export function createModule(THREE, { layout, terrain, quality = 'medium', seed 
   }
   const FINE_RANGE = { low: 500, medium: 900, high: 1000, extreme: 1000 }[quality] ?? 900;
   for (const r of records) mark(r.x, r.z, Math.max(r.width, r.depth) / 2 + 1, { built: true, x: r.x, z: r.z, c: Math.cos(r.angle), s: Math.sin(r.angle), hw: r.width / 2 + 0.25, hd: r.depth / 2 + 0.25 });
+  yield;
   const forest = createTrees(THREE, kit, trees, { terrain, quality });
   const crops = ['#7da044', '#5d8a3c', '#a3a24a', '#6f9a58', '#8a6f8f'];
   const meadow = createMeadow(THREE, kit, {
@@ -505,11 +485,13 @@ export function createModule(THREE, { layout, terrain, quality = 'medium', seed 
       return true;
     },
   });
+  yield;
   const detail = createDetail(THREE, kit, terrain, records, { quality, seed, sprig: forest.sprig, leaves: forest.leaves });
 
   // Walls and roofs a little out of true. Everything that stands on or leans against a house bends with it.
   // The ground itself stays where it is.
   for (const material of [pond, paving, earth]) material.userData.straight = true;
+  yield;
   kit.flush();
   kit.group.traverse((o) => o.isMesh && !Array.isArray(o.material) && soften(o.material));
 

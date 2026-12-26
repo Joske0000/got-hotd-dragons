@@ -35,7 +35,10 @@ export function createModule(THREE, options = {}) { ... }
 - No network calls, `.png/.jpg/.glb` files or CDN imports. Textures only through `CanvasTexture`, with a fallback colour if `document` does not exist.
 - No `Math.random()`: use a seeded generator (`seed`) so the city is assembled the same way every time.
 - A module does not import other modules.
-- `dispose()` frees all geometries, materials and textures.
+- `dispose()` frees all geometries, materials and textures, except what `kit.painted(name, make)` made: that is painted once, shared by all modules and kept.
+- A module that builds for longer than a few hundredths of a second also exports `function* build(THREE, options)`. It
+  yields now and then and returns the module; the world runs it in short pieces while the dragon flies, and
+  `createModule` runs it in one go (see `06-streets-and-houses`).
 
 ### Hollow buildings and soft things
 

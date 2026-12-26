@@ -309,8 +309,14 @@ export function createLand(map, seats = []) {
   }
 
   const wildness = () => (seatAt.seat?.terrain.join ? 1 : smooth(0, SEAT * 2.5, seatAt.distance));
-  /** The region that is built on natural ground here, if any. */
-  const guest = () => (seatAt.distance < SEAT && seatAt.seat.terrain.join ? seatAt.seat : null);
+  /**
+   * The region whose ground is drawn here with that of the land, if any. Regions with `join` change the natural ground,
+   * those with `paint` alone (King's Landing) bring heights of their own.
+   */
+  const guest = () => {
+    const { seat, distance } = seatAt;
+    return seat && ((seat.terrain.join && distance < SEAT) || (seat.terrain.paint && distance === 0)) ? seat : null;
+  };
   for (const seat of seats) seat.terrain.join?.((x, z) => shape(x + seat.origin[0], z + seat.origin[1], 1));
   // Building sites for places still to come: level ground with a gentle rim.
   const sites = map.places.filter((place) => !seats.some((seat) => seat.place === place.id)).map((place) => {
@@ -460,7 +466,7 @@ export function createLand(map, seats = []) {
         const z = (j + treeDice(i, j, 2)) * step;
         findSeat(x, z);
         const host = guest();
-        if (seatAt.distance < 60 && !host) continue;
+        if (seatAt.distance < 60 && !seatAt.seat.terrain.paint) continue;
         if (host?.terrain.bare?.(x - host.origin[0], z - host.origin[1]) > 0.2) continue;
         // Woods are thick; the open land has single trees and copses, the sand next to none.
         const copse = smooth(0.3, 0.52, noise(x / 210 + 50, z / 210)) * 0.32;
@@ -631,5 +637,10 @@ export function createLand(map, seats = []) {
       standing = true;
     }
   }
-  return { getHeight, wall, withoutStacks, describe, loose, trodden, ashen, rocky: (x, z) => (findSeat(x, z), seatAt.distance === 0 && !guest() ? 0 : rocky(x, z) * wildness()), warmth, trees, growth, toRiver, sites, half: HALF, isWater: (x, z) => getHeight(x, z) < 0 };
+  return { getHeight, wall, withoutStacks, describe, loose, trodden, ashen, rocky: (x, z) => {
+    findSeat(x, z);
+    const host = guest();
+    if (seatAt.distance === 0 && !host) return 0;
+    return host?.terrain.rocky?.(x - host.origin[0], z - host.origin[1]) ?? rocky(x, z) * wildness();
+  }, warmth, trees, growth, toRiver, sites, half: HALF, isWater: (x, z) => getHeight(x, z) < 0 };
 }

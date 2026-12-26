@@ -170,14 +170,15 @@ export function createPlan({ layout, terrain, random, density = 1 }) {
   const angleAt = (x, z) => districtAt(x, z).angle;
 
   // ---------- Houses along the main streets ----------
-  /** build(kind, x, z, angle, w, d, style) returns false where the ground does not allow a house. */
-  function lineStreets(build, onTree) {
+  /** build(kind, x, z, angle, w, d, style) returns false where the ground does not allow a house. Yields as it goes. */
+  function* lineStreets(build, onTree) {
     for (const street of layout.streets) {
       for (const [a, b] of lines(street.points)) {
         const length = Math.hypot(b[0] - a[0], b[1] - a[1]);
         const [dx, dz] = [(b[0] - a[0]) / length, (b[1] - a[1]) / length];
         for (const side of [-1, 1]) {
           const angle = Math.atan2(dz * side, -dx * side);
+          yield;
           for (let t = random.range(4, 12); t < length - 6; ) {
             const { name, style } = districtAt(a[0] + dx * t, a[1] + dz * t);
             const kind = choose(STREET_MIX[name]);
@@ -208,10 +209,10 @@ export function createPlan({ layout, terrain, random, density = 1 }) {
   /**
    * onPlot({ x, z, angle, w, d, gap, yard, kind, name, style }): the house stands at (x, z) looking along
    * `angle`, its yard lies behind it; returns false if nothing could be built. A plot without `kind` is a garden.
-   * onLane({ x, z, ry, length, width }) is a piece of lane.
+   * onLane({ x, z, ry, length, width }) is a piece of lane. Yields after every row of houses.
    */
-  function fillDistricts(onPlot, onLane) {
-    districts.forEach((district, index) => {
+  function* fillDistricts(onPlot, onLane) {
+    for (const [index, district] of districts.entries()) {
       const [c, s] = [Math.cos(district.angle), Math.sin(district.angle)];
       const world = (u, v) => [district.x + c * u + s * v, district.z - s * u + c * v];
       const others = districts.filter((o, i) => i !== index && Math.hypot(o.x - district.x, o.z - district.z) < 900);
@@ -237,6 +238,7 @@ export function createPlan({ layout, terrain, random, density = 1 }) {
           if (inside(x, z) && owns(x, z, -4) && !reserved(x, z, 0, -2)) onLane({ x, z, ry: district.angle - tilt(u), length: 9.4, width: lane });
         }
         for (const side of [-1, 1]) {
+          yield;
           for (let u = -310; u < 310; ) {
             const empty = random() < character.empty || random() > density;
             const kind = empty ? 'cottage' : choose(character.mix);
@@ -269,7 +271,7 @@ export function createPlan({ layout, terrain, random, density = 1 }) {
           }
         }
       }
-    });
+    }
   }
 
   return { ring, bounds, inside, reserved, take, isTaken, inSlums, slums, angleAt, districtAt, lineStreets, fillDistricts, walls, segmentDistance, walk };

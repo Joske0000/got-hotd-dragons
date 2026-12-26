@@ -57,6 +57,7 @@ The wings beat faster when speeding up or climbing, and slower or not at all whe
 | `regions/cinderhold/` | Dragonstone, the volcanic island: `terrain.js` ground, crater and lava beds (`stream.js`), `castle.js` horned bastions, keep, dragon hall, stair and beach gate, `shore.js` tilted rock, ruin on the stack and ships, `volcano.js` lava and smoke, `parts.js` horned towers, vault, jaws and scales, `effects.js` shaders, `life.js` people, stalls, sheep and stone dragons |
 | `regions/winterfell/` | the northern castle: `castle.js` walls, keeps, glass gardens and the old wood; its town comes from `builder/town.js` |
 | `regions/driftmark/` | the sea castle on its tidal rock: `castle.js`, `harbour.js` quay, moles and fleet, `shipyard.js`, `parts.js` cranes, sea horses and hulls in frames |
+| `regions/kings-landing/` | the country round King's Landing, whose city is built in `../kings-landing/`: `terrain.js` the city's heights with the cliff of the Red Keep on top, `plan.js` great roads, lanes, six villages, orchards, vines and woods, `country.js` avenues, mills, camps before the gates and a wayside sept, `villages.js` the villages |
 | `regions/highgarden/` | the garden castle: `castle.js` three rings and the heart, `gardens.js` maze, pools, arbour, weirwoods and sept, `fields.js` roses, mills, tourney ground and bridge, `parts.js` hedges, blossoms, tents, sails, places on the rings |
 | `regions/oldtown/` | the oldest city: `tower.js` the great light on its island, `citadel.js` both banks, bridge of halls, ravens' keep and inn, `sept.js` the starry sept, shrines and old bridge, `harbour.js` port and city walls, `parts.js` sphinx, star, armillary sphere, ravens, arms |
 | `regions/sunspear/` | the desert city: `palace.js` tower of the sun, spear tower, ship-shaped keep and court, `walls.js` three winding walls, gates, cloths over the lanes and port, `gardens.js` water gardens, riding ground and groves, `parts.js` sun and spear, domes, hull, arcades, pools |
@@ -117,14 +118,19 @@ Most of a town can be written down in its `layout.json`; `regions/winterfell/` i
 
 There are two kinds of ground:
 
-- **Own ground** (King's Landing): the first module draws it, and the shared land leaves a hole there.
-- **Shared ground** (all other places): set `"ground": "shared"` in `world.json`. `terrain.js` then also returns
+- **Own ground** (only the test island): the first module draws it, and the shared land leaves a hole there.
+- **Shared ground** (every place of the world): set `"ground": "shared"` in `world.json`. `terrain.js` then also returns
   `join(shape)`, which is called once with the natural height of the land, `shape(x, z)`; `getHeight` adds to that, so
   there is no seam. Optional are `paint(x, z, h, out)` for colours and forest, and `bare(x, z)` from 0 to 1 for places
-  without trees (above 0.2) and grass (above 0.35). The shared land draws the ground, with finer squares there.
+  without trees (above 0.2) and grass (above 0.35), and `rocky(x, z)` for boulders on a shore. The shared land draws
+  the ground, with finer squares there. A terrain without `join` keeps its own heights, and the land blends into them
+  as it does for own ground (King's Landing).
 
 A region is built in its own coordinates around `(0, 0)`; the world moves it to `origin`.
 Regions must not overlap.
+
+A region is loaded while the dragon flies, one module per picture. A module that takes longer than a few hundredths of a
+second should also export `build`, see the module contract.
 
 ## Plants and wind
 

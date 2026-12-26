@@ -1,6 +1,7 @@
 // Streams regions in and out. Every region lives in its own local coordinates;
 // the world only moves its root group and hands modules a camera in local space.
 // Between the regions lies the shared land from land.js.
+import { paintSurfaces } from '../kings-landing/shared/kit.js';
 import { createLand } from './land.js';
 import { edgeOf } from './builder/maths.js';
 
@@ -34,15 +35,37 @@ export async function createWorld(THREE, { scene, config, loadJson, loadModule, 
     region.covers = false;
   }
 
+  const breath = () => new Promise((resolve) => setTimeout(resolve, 0));
+  // Runs a builder that yields, a few thousandths of a second at a time.
+  async function inPieces(steps) {
+    for (let from = performance.now(), step = steps.next(); ; step = steps.next()) {
+      if (step.done) return step.value;
+      if (performance.now() - from < 7) continue;
+      await breath();
+      from = performance.now();
+    }
+  }
+  // A hidden page draws no pictures, so do not wait for one for ever.
+  const picture = () => new Promise((resolve) => {
+    setTimeout(resolve, 60);
+    globalThis.requestAnimationFrame?.(() => setTimeout(resolve, 0));
+  });
+  let surfaces = null; // the pictures of stone, tiles and boards that every place needs
+
   async function load(region) {
+    surfaces ??= (async () => {
+      for (const _ of paintSurfaces(THREE)) await breath();
+    })();
+    await surfaces;
     for (const path of region.modules) {
       try {
-        const { createModule } = await loadModule(region.base + path);
-        // Let a frame through between modules, so flying does not freeze.
-        await new Promise((resolve) => setTimeout(resolve, 0));
+        const { createModule, build } = await loadModule(region.base + path);
+        // Let a picture through between modules, so flying does not freeze.
+        await picture();
         // Half a region would count as loaded when the dragon comes back.
         if (!region.wanted) return unload(region);
-        const module = createModule(THREE, { layout: region.layout, terrain: region.terrain, quality, scene, shared: !!land });
+        const options = { layout: region.layout, terrain: region.terrain, quality, scene, shared: !!land };
+        const module = build ? await inPieces(build(THREE, options)) : createModule(THREE, options);
         region.root.add(module.group);
         region.modules_.push(module);
         region.covers = region.ground !== 'shared'; // the first module of a region is its ground

@@ -42,13 +42,45 @@ export function walk(points, step, visit) {
   }
 }
 
+// Painted surfaces look the same in every module of every place. They are painted once and then stay for good, since
+// painting takes longer than anything else a module does.
+const shelves = new WeakMap();
+
+/** Paints the surfaces all kits share, one per step, so that no single frame has to wait for all of them. */
+export function* paintSurfaces(THREE) {
+  const kit = createKit(THREE, 'paint');
+  for (const paint of [kit.masonry, kit.roofing, kit.planks, kit.clay]) {
+    paint({});
+    yield;
+  }
+  kit.finish().dispose();
+}
+
 /** `snow` 0..1 lays snow on everything this kit makes a surface for. */
 export function createKit(THREE, id, { snow = 0 } = {}) {
   const shade = (material, effects = {}) => surface(material, { snow: effects.local ? 0 : snow, melt: snow ? windOf(THREE).burnMap : null, ...effects, scorch: effects.scorch ? windOf(THREE).burnMap : null });
   const group = new THREE.Group();
   group.name = id;
   const owned = new Set();
-  const own = (resource) => (owned.add(resource), resource);
+  let lasting = false;
+  const own = (resource) => {
+    if (!lasting) owned.add(resource);
+    return resource;
+  };
+  if (!shelves.has(THREE)) shelves.set(THREE, new Map());
+  const shelf = shelves.get(THREE);
+  /** What `make` paints under this name is made once and shared by all kits; it is never thrown away. */
+  function painted(name, make) {
+    if (shelf.has(name)) return shelf.get(name);
+    const before = lasting;
+    lasting = true;
+    try {
+      shelf.set(name, make());
+    } finally {
+      lasting = before;
+    }
+    return shelf.get(name);
+  }
   const batches = new Map();
   const dummy = new THREE.Object3D();
   const tint = new THREE.Color();
@@ -73,12 +105,18 @@ export function createKit(THREE, id, { snow = 0 } = {}) {
     map.repeat.set(...repeat);
     map.colorSpace = THREE.SRGBColorSpace;
     map.anisotropy = 8;
+    map.userData.painted = lasting;
     return map;
   }
 
   // Relief from a painted texture: its brightness is read as height.
   function normalMap(map, strength = 2) {
     if (!map) return null;
+    const name = `relief ${map.uuid} ${strength}`;
+    if (map.userData.painted) return painted(name, () => relief(map, strength));
+    return relief(map, strength);
+  }
+  function relief(map, strength) {
     const { width: w, height: h } = map.image;
     const source = map.image.getContext('2d').getImageData(0, 0, w, h).data;
     const canvas = document.createElement('canvas');
@@ -195,16 +233,15 @@ export function createKit(THREE, id, { snow = 0 } = {}) {
       ctx.fillRect(random() * w, random() * h, random.range(1, 5), random.range(1, 4));
     }
   }
-  const painted = {};
-  const once = (key, make) => (key in painted ? painted[key] : (painted[key] = make()));
+  const made = {};
+  const once = (key, make) => (key in made ? made[key] : (made[key] = make()));
   function surfaced(params, map, strength, effects) {
-    const relief = map && once(map.uuid, () => normalMap(map, strength));
-    return shade(material({ ...params, map, normalMap: relief }), effects);
+    return shade(material({ ...params, map, normalMap: normalMap(map, strength) }), effects);
   }
 
   // Dressed stone laid in courses; `course` is the height of one course in metres.
   function masonry(params, { course = 0.6, weather = 0.8, moss = null, scorch = false } = {}) {
-    const map = once('ashlar', () =>
+    const map = painted('ashlar', () =>
       texture(1024, 1024, (ctx, w, h) => {
         const random = createRandom(97);
         ctx.fillStyle = '#6f695f';
@@ -250,7 +287,7 @@ export function createKit(THREE, id, { snow = 0 } = {}) {
 
   // Overlapping roof slates or clay tiles, 16 rows over `size` metres.
   function roofing(params, { size = 5, weather = 0.8 } = {}) {
-    const map = once('slates', () =>
+    const map = painted('slates', () =>
       texture(512, 512, (ctx, w, h) => {
         const random = createRandom(53);
         const rows = 16;
@@ -278,7 +315,7 @@ export function createKit(THREE, id, { snow = 0 } = {}) {
 
   // Sawn boards running along the texture's u axis, 12 over `size` metres.
   function planks(params, { size = 3, weather = 0.6, local = false } = {}) {
-    const map = once('planks', () =>
+    const map = painted('planks', () =>
       texture(512, 512, (ctx, w, h) => {
         const random = createRandom(29);
         const boards = 12;
@@ -310,7 +347,7 @@ export function createKit(THREE, id, { snow = 0 } = {}) {
 
   // Walls of mud and straw: smooth, hand rubbed, with cracks where the sun dried them.
   function clay(params, { size = 7, weather = 0.7 } = {}) {
-    const map = once('clay', () =>
+    const map = painted('clay', () =>
       texture(512, 512, (ctx, w, h) => {
         const random = createRandom(71);
         ctx.fillStyle = '#e9e2d6';
@@ -445,5 +482,5 @@ export function createKit(THREE, id, { snow = 0 } = {}) {
     return object;
   }
 
-  return { group, own, texture, normalMap, material, shade, masonry, roofing, planks, clay, glow, round, spire, prism, merge, lancet, blocks, add, gable, flush, mesh, finish, anchor, box, cylinder, cone, pyramid };
+  return { group, own, painted, texture, normalMap, material, shade, masonry, roofing, planks, clay, glow, round, spire, prism, merge, lancet, blocks, add, gable, flush, mesh, finish, anchor, box, cylinder, cone, pyramid };
 }

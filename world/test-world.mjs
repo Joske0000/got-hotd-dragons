@@ -913,6 +913,43 @@ assert.ok(keeper.state.landed && Math.hypot(keeper.state.x - vault[0], keeper.st
   }
   const [band] = layout.cliffs.map(edgeOf);
   assert.ok(band.edge(1300, 1230) > 0 && band.edge(0, 0) < 0, 'the cliff is known as rock');
+
+  // In the world the shared land draws this ground: the same heights wherever something was built on it, evened roads
+  // out of the gates, a cliff with ribs and gullies, and no step where the region ends.
+  const { createTerrainMath: createGround } = await import('./regions/kings-landing/terrain.js');
+  const { surroundings } = await import('./regions/kings-landing/plan.js');
+  const ground = createGround(layout);
+  const city = edgeOf({ outline: layout.walls.segments[0] });
+  const same = (x, z) => Math.abs(ground.getHeight(x, z) - terrain.getHeight(x, z)) < 0.02;
+  for (let x = -1700; x < 1700; x += 37) for (let z = -1300; z < 1300; z += 41) if (city.edge(x, z) > 25) assert.ok(same(x, z), `the city stands as it stood at ${x}, ${z}`);
+  for (const { center, footprint: [w, d] } of [layout.landmarks.red_keep, layout.landmarks.dragonpit]) {
+    for (const u of [-0.5, 0, 0.5]) for (const v of [-0.5, 0, 0.5]) assert.ok(same(center[0] + u * w, center[1] + v * d), 'the castle and the pit keep their hills');
+  }
+  const { streets, town } = surroundings(layout);
+  for (const { id, line, width, kind } of streets) for (let i = 1; i < line.length; i++) {
+    const [[ax, az], [bx, bz]] = [line[i - 1], line[i]];
+    for (let d = 0, long = Math.hypot(bx - ax, bz - az); d < long; d += 8) {
+      const [x, z] = [ax + ((bx - ax) * d) / long, az + ((bz - az) * d) / long];
+      assert.ok(ground.getHeight(x, z) > 0.4, `${id} stays dry at ${x | 0}, ${z | 0}`);
+      if (kind === 'main' && width > 8 && city.edge(x, z) < -20) assert.ok(ground.bare(x, z) > 0.35, `no grass on ${id} at ${x | 0}, ${z | 0}`);
+    }
+  }
+  for (const { at: [x, z] } of town.houses) assert.ok(ground.getHeight(x, z) > 1.5 && city.edge(x, z) < -30, `a village house on dry land outside the walls at ${x}, ${z}`);
+  const face = [];
+  for (let x = 1350; x < 1650; x += 10) face.push(ground.getHeight(x, 1150));
+  assert.ok(Math.max(...face) - Math.min(...face) > 12, 'the cliff has ribs and gullies');
+  const out = {};
+  for (let k = 0; k < 400; k++) {
+    const [x, z] = [((k * 733) % 6800) - 3400, ((k * 419) % 5800) - 2900];
+    ground.paint(x, z, ground.getHeight(x, z), Object.assign(out, { r: 0.1, g: 0.1, b: 0.1, wood: 0, farm: 0, sand: 0, snow: 0, crag: 0 }));
+    assert.ok(Object.entries(out).every(([name, v]) => v >= 0 && v <= (name === 'crag' ? 2 : 1.001)), `what covers the ground at ${x}, ${z}`);
+  }
+  const region = config.regions.find((r) => r.id === 'kings-landing');
+  const [hx, hz] = region.half_size;
+  for (let t = -1; t <= 1; t += 0.02) for (const [x, z, u, v] of [[hx, t * hz, 1, 0], [-hx, t * hz, 1, 0], [t * hx, hz, 0, 1], [t * hx, -hz, 0, 1]]) {
+    const step = land.getHeight(x + u * 2, z + v * 2) - land.getHeight(x - u * 2, z - v * 2);
+    assert.ok(Math.abs(step) < 2.5, `no step where King's Landing ends at ${x | 0}, ${z | 0} (${step.toFixed(1)})`);
+  }
 }
 
 // Gulltown: three terraces behind closed walls, streets that climb through the arches, a sheltered bay with deep water

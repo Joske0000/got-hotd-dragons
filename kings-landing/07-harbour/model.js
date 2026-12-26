@@ -1,11 +1,13 @@
 import { createKit, createRandom, walk } from '../shared/kit.js';
 import { between } from '../shared/near.js';
 import { createHarbourDetail } from './detail.js';
+import { createQuayside } from './quayside.js';
 import { signShips, wreck } from '../shared/afloat.js';
 import { createShips } from './ships.js';
 
 // River harbour on the north bank of the Blackwater, between the city wall and the water.
-// Few materials and no tiling on purpose, to keep draw calls low. Ships are in ships.js, close-up parts in detail.js.
+// Few materials and no tiling on purpose, to keep draw calls low. Ships are in ships.js,
+// the paving and the bigger houses in quayside.js, close-up parts in detail.js.
 export function createModule(THREE, { layout, terrain, quality = 'medium', seed = 129 } = {}) {
   const kit = createKit(THREE, 'harbour');
   const random = createRandom(seed);
@@ -100,6 +102,7 @@ export function createModule(THREE, { layout, terrain, quality = 'medium', seed 
   // ---------- Warehouses, between the wall and the quay ----------
   const taken = [];
   const free = (x, z, r) => !inCorridor(x, r) && !terrain.isWater(x, z) && wallDistance(x, z) > r + 12 && z > gate.pos[1] - 140 && taken.every((o) => Math.hypot(o.x - x, o.z - z) > o.r + r);
+  const quayside = createQuayside(THREE, kit, { terrain, random: createRandom(seed + 7), shore, fromX, toX, inCorridor, free, taken, outside, gate, quality, DECK, stone, wood, tiles, solid });
   let warehouses = 0;
   for (let i = 0; i < 4000 && warehouses < 40; i++) {
     const x = random.range(fromX + 20, toX - 20);
@@ -311,9 +314,10 @@ export function createModule(THREE, { layout, terrain, quality = 'medium', seed 
     update(dt, { camera, time = 0 } = {}) {
       bob(time, camera);
       detail.update(camera);
+      quayside.update(camera, time);
     },
     shipCounts: Object.fromEntries(Object.entries(fleet).map(([type, list]) => [type, list.length])),
     pierCount: piers.length,
-    warehouseCount: warehouses,
+    warehouseCount: warehouses + quayside.granaries + quayside.halls,
   });
 }

@@ -1,7 +1,7 @@
 // The houses themselves. A house is put together from volumes (a stone ground floor, a jettied timber upper
 // floor, wings, gables, dormers, porches, chimney stacks), each an instanced box with a roof. Every volume is
 // also recorded for detail.js, which lays windows, beams and clutter over the ones near the camera.
-import { createRandom } from '../shared/kit.js';
+import { createKit, createRandom } from '../shared/kit.js';
 
 export const VARIANTS = 4;
 // How windows sit in a facade. Columns are [left, width] as fractions of its width, `top` and `tall` fractions
@@ -22,8 +22,31 @@ export const SKINS = {
   barn: ['small', 'small'],
 };
 
-/** `colours` replaces any of the lists under "Colours" below, for towns built of other stone, wood and clay. */
-export function createHouses(THREE, kit, terrain, random, { tile, colours = {} }) {
+// The walls the town needs, as [storeys, look]. Painted one by one before the houses are built, see paintHouses().
+const LOOKS = [
+  [1, { skin: 'stone' }], [1, {}], [1, { door: true, skin: 'stone' }], [1, { door: true, skin: 'stone', layout: 'two' }], [1, { layout: 'two' }],
+  [1, { skin: 'noble', layout: 'arch' }], [1, { skin: 'barn', layout: 'small' }], [1, { door: true, skin: 'barn', layout: 'small' }], [2, {}],
+];
+
+/** Paints what the houses need, one picture per step, so that flying goes on while a town is being loaded. */
+export function* paintHouses(THREE) {
+  const kit = createKit(THREE, 'paint');
+  const { facade, panes, tiles, straw } = createPaintings(kit);
+  for (const [storeys, look] of LOOKS) {
+    const map = facade(storeys, look);
+    yield;
+    kit.normalMap(map, 2.6);
+    panes(storeys, look.layout ?? 'three', look.door);
+    yield;
+  }
+  for (const paint of [tiles, straw]) {
+    kit.normalMap(paint(), 3);
+    yield;
+  }
+  kit.finish().dispose();
+}
+
+function createPaintings(kit) {
   const W = 384; // canvas pixels per facade
   const FLOOR = 192; // canvas pixels per storey
 
@@ -66,7 +89,7 @@ export function createHouses(THREE, kit, terrain, random, { tile, colours = {} }
     }
     ctx.restore();
   };
-  const facade = (storeys, { door = false, skin = 'timber', layout = 'three' }) =>
+  const facade = (storeys, { door = false, skin = 'timber', layout = 'three' }) => kit.painted(`front ${storeys} ${door} ${skin} ${layout}`, () =>
     kit.texture(W * VARIANTS, FLOOR * storeys, (ctx, w, h) => {
       const stone = skin === 'stone';
       const { arched, shutters } = LAYOUTS[layout];
@@ -256,9 +279,9 @@ export function createHouses(THREE, kit, terrain, random, { tile, colours = {} }
         ctx.fillStyle = damp;
         ctx.fillRect(0, h - 40, w, 40);
       }
-    });
+    }));
   // Window panes only; lit at night, a different handful in every house.
-  const panes = (storeys, layout, door) =>
+  const panes = (storeys, layout, door) => kit.painted(`panes ${storeys} ${layout} ${!!door}`, () =>
     kit.texture(W * VARIANTS, FLOOR * storeys, (ctx, w, h) => {
       ctx.fillStyle = '#000000';
       ctx.fillRect(0, 0, w, h);
@@ -269,34 +292,10 @@ export function createHouses(THREE, kit, terrain, random, { tile, colours = {} }
           for (const [a, b] of [[0, 0.44], [0.54, 0.46]]) for (const [c, d] of [[0, 0.38], [0.46, 0.54]]) ctx.fillRect(v * W + u + a * width, y + c * height, b * width, d * height);
         });
       }
-    });
-
-  const surfaced = (map, strength, extra, effects) => kit.shade(kit.material({ color: 0xffffff, map, normalMap: kit.normalMap(map, strength), ...extra }), { weather: 0.7, ...effects });
-  const lived = (storeys, options) => {
-    const { layout = 'three' } = options;
-    const emissiveMap = panes(storeys, layout, options.door);
-    return surfaced(facade(storeys, options), 2.6, emissiveMap && { emissive: '#ffb060', emissiveIntensity: 5, emissiveMap }, { variants: VARIANTS, ...(emissiveMap && { night: true, windows: [LAYOUTS[layout].columns.length * VARIANTS, storeys] }) });
-  };
-  const stoneSides = lived(1, { skin: 'stone' });
-  const framed = lived(1, {});
-  const walls = {
-    stone: { front: lived(1, { door: true, skin: 'stone' }), ends: stoneSides, sides: stoneSides },
-    shop: { front: lived(1, { door: true, skin: 'stone', layout: 'two' }), ends: stoneSides, sides: stoneSides },
-    timber: { ends: framed, sides: framed },
-    narrow: { ends: lived(1, { layout: 'two' }), sides: framed },
-    noble: (() => {
-      const mat = lived(1, { skin: 'noble', layout: 'arch' });
-      return { ends: mat, sides: mat };
-    })(),
-    barn: (() => {
-      const mat = lived(1, { skin: 'barn', layout: 'small' });
-      return { front: lived(1, { door: true, skin: 'barn', layout: 'small' }), ends: mat, sides: mat };
-    })(),
-  };
-  const twoFloors = lived(2, {});
+    }));
 
   // Rounded clay tiles and combed thatch, both in real metres (surf 3: a gable with its ridge along x).
-  const tiles = kit.texture(512, 512, (ctx, w, h) => {
+  const tiles = () => kit.painted('round tiles', () => kit.texture(512, 512, (ctx, w, h) => {
     const r = createRandom(3);
     const [rows, columns] = [16, 20];
     const [tw, th] = [w / columns, h / rows];
@@ -326,8 +325,8 @@ export function createHouses(THREE, kit, terrain, random, { tile, colours = {} }
       ctx.ellipse(r() * w, r() * h, r.range(2, 13), r.range(2, 8), r() * 3, 0, Math.PI * 2);
       ctx.fill();
     }
-  });
-  const straw = kit.texture(256, 256, (ctx, w, h) => {
+  }));
+  const straw = () => kit.painted('thatch', () => kit.texture(256, 256, (ctx, w, h) => {
     const r = createRandom(8);
     ctx.fillStyle = '#a89c84';
     ctx.fillRect(0, 0, w, h);
@@ -345,14 +344,44 @@ export function createHouses(THREE, kit, terrain, random, { tile, colours = {} }
       ctx.fillStyle = 'rgba(60,46,26,0.3)';
       ctx.fillRect(0, y, w, 5);
     }
-  });
-  const clay = surfaced(tiles, 3, { side: THREE.DoubleSide, roughness: 0.84 }, { metric: [4.4, 4.8] });
-  const thatch = surfaced(straw, 3, { side: THREE.DoubleSide, roughness: 1 }, { metric: [3.2, 3.2] });
+  }));
+  return { stain, facade, panes, tiles, straw };
+}
+
+/** `colours` replaces any of the lists under "Colours" below, for towns built of other stone, wood and clay. */
+export function createHouses(THREE, kit, terrain, random, { tile, colours = {} }) {
+  const { stain, facade, panes, tiles, straw } = createPaintings(kit);
+  const surfaced = (map, strength, extra, effects) => kit.shade(kit.material({ color: 0xffffff, map, normalMap: kit.normalMap(map, strength), ...extra }), { weather: 0.7, ...effects });
+  const lived = (storeys, options) => {
+    const { layout = 'three' } = options;
+    const emissiveMap = panes(storeys, layout, options.door);
+    return surfaced(facade(storeys, options), 2.6, emissiveMap && { emissive: '#ffb060', emissiveIntensity: 5, emissiveMap }, { variants: VARIANTS, ...(emissiveMap && { night: true, windows: [LAYOUTS[layout].columns.length * VARIANTS, storeys] }) });
+  };
+  const stoneSides = lived(1, { skin: 'stone' });
+  const framed = lived(1, {});
+  const walls = {
+    stone: { front: lived(1, { door: true, skin: 'stone' }), ends: stoneSides, sides: stoneSides },
+    shop: { front: lived(1, { door: true, skin: 'stone', layout: 'two' }), ends: stoneSides, sides: stoneSides },
+    timber: { ends: framed, sides: framed },
+    narrow: { ends: lived(1, { layout: 'two' }), sides: framed },
+    noble: (() => {
+      const mat = lived(1, { skin: 'noble', layout: 'arch' });
+      return { ends: mat, sides: mat };
+    })(),
+    barn: (() => {
+      const mat = lived(1, { skin: 'barn', layout: 'small' });
+      return { front: lived(1, { door: true, skin: 'barn', layout: 'small' }), ends: mat, sides: mat };
+    })(),
+  };
+  const twoFloors = lived(2, {});
+
+  const clay = surfaced(tiles(), 3, { side: THREE.DoubleSide, roughness: 0.84 }, { metric: [4.4, 4.8] });
+  const thatch = surfaced(straw(), 3, { side: THREE.DoubleSide, roughness: 1 }, { metric: [3.2, 3.2] });
   const slate = kit.roofing({ color: 0xffffff, side: THREE.DoubleSide }, { size: 4 });
   const plain = kit.material({ color: 0xffffff });
   const rubble = kit.masonry({ color: 0xffffff }, { course: 0.4 });
   const attics = surfaced(
-    kit.texture(256, 128, (ctx, w, h) => {
+    kit.painted('attics', () => kit.texture(256, 128, (ctx, w, h) => {
       const r = createRandom(41);
       ctx.fillStyle = '#e6dece';
       ctx.fillRect(0, 0, w, h);
@@ -370,7 +399,7 @@ export function createHouses(THREE, kit, terrain, random, { tile, colours = {} }
       ctx.fillRect(108, h * 0.56, 40, 44);
       ctx.fillStyle = '#1d1611';
       ctx.fillRect(113, h * 0.6, 30, 34);
-    }),
+    })),
     2
   );
 
