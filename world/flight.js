@@ -74,6 +74,13 @@ export function createFlight({ wingspan = 100, stand = clamp(wingspan * 0.09, 0.
     const nose = ceiling(state.x, state.z, state.y) < Infinity ? Math.sign(state.speed) * stand * 1.4 : 0;
     const next = Math.max(floor(nx, nz, state.y), nose ? floor(nx + Math.sin(state.yaw) * nose, nz + Math.cos(state.yaw) * nose, state.y) - stand * 0.3 : -Infinity);
     const here = floor(state.x, state.z, state.y);
+    if (state.y - here > Math.max(stand * 2, 15)) {
+      // What it stood on has fallen from under it, such as a tower or the Wall: it drops, opens its wings and is off.
+      Object.assign(state, { y: state.y + stand - state.dip, landed: false, speed: Math.max(state.speed, 14), pitch: -0.25, launch: 0.6, crouch: 0, dip: 0 });
+      leap = -4;
+      dipSpeed = aloft = 0;
+      return;
+    }
     // A wall is as steep at a run as it is at a walk, so look a fixed way ahead and not one step. Low doors stop big dragons.
     const probe = stand * 0.27 * Math.sign(state.speed);
     const ahead = floor(nx + Math.sin(state.yaw) * probe, nz + Math.cos(state.yaw) * probe, state.y);
@@ -82,7 +89,7 @@ export function createFlight({ wingspan = 100, stand = clamp(wingspan * 0.09, 0.
     // Out of the water it heaves itself onto a quay or a pier, if that is not much higher than its back.
     const quay = here < 0 && Math.max(next, ahead) < Math.max(stand * 1.25, 5.5);
     // Up a cliff or a steep shore it climbs with hands and feet; masonry is nothing to hold on to.
-    const climbs = steep && !low && !nose && (quay || rock(nx, nz) && rock(nx + Math.sin(state.yaw) * probe, nz + Math.cos(state.yaw) * probe));
+    const climbs = state.speed !== 0 && steep && !low && !nose && (quay || rock(nx, nz) && rock(nx + Math.sin(state.yaw) * probe, nz + Math.cos(state.yaw) * probe));
     if (climbs) {
       const reach = Math.max(0.5, stand * 0.08) * Math.sign(state.speed);
       const grade = Math.max(0.6, (floor(state.x + Math.sin(state.yaw) * reach, state.z + Math.cos(state.yaw) * reach, state.y) - here) / Math.abs(reach));

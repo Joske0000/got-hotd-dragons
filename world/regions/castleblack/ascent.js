@@ -3,6 +3,7 @@
 import { createStage } from '../../builder/stage.js';
 import { dice } from '../../builder/maths.js';
 import { HALF } from '../../wall.js';
+import { onRuin } from '../../../kings-landing/shared/ruin.js';
 import { CLOTHS, LIVERY, beam, lodge, stageOf, trebuchet } from './parts.js';
 
 const LEAN = 14 / 213;
@@ -49,7 +50,9 @@ export function createModule(THREE, { layout, terrain, quality = 'medium', seed 
     const flat = geometry.toNonIndexed();
     flat.computeVertexNormals();
     const ice = kit.shade(kit.material({ color: '#54788c', roughness: 0.3, emissive: '#071520', side: THREE.DoubleSide }), { weather: 0.6 });
-    kit.mesh(flat, ice).castShadow = false;
+    const tube = kit.mesh(flat, ice);
+    tube.castShadow = false;
+    onRuin(THREE, kit, (inside) => inside(0, Z + DEEP + 2) && (tube.visible = false));
   }
   passages.push({ x: 0, z: Z, a: 0, w: 4.8, d: DEEP + 6.5, floor: Y, ceiling: Y + 12 });
   for (const s of [-1, 1]) {
@@ -205,6 +208,7 @@ export function createModule(THREE, { layout, terrain, quality = 'medium', seed 
     rope.rotation.x = -Math.atan2(dz, dy);
   }
   ride(0);
+  onRuin(THREE, kit, (inside) => inside(X, Z + 24) && (cage.visible = rope.visible = false));
 
   // ---------- Cells and stores in the ice ----------
   for (let k = 0; k < 6; k++) {

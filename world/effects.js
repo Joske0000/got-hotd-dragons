@@ -64,6 +64,7 @@ export function createEffects(THREE, scene) {
   const random = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
   let shake = 0;
   let clock = 0;
+  const eye = new THREE.Vector3();
   let washed = 0;
   let ploughed = 0;
 
@@ -80,6 +81,14 @@ export function createEffects(THREE, scene) {
   const powder = new THREE.Color('#e9f1f8');
   const dust = new THREE.Color();
   return {
+    /** The ground trembles, less the further away it is. */
+    quake(strength, { x, y, z }) {
+      shake = Math.max(shake, strength * Math.min(1, 160 / (60 + Math.hypot(x - eye.x, y - eye.y, z - eye.z))));
+    },
+    /** Something small falls into snow. */
+    powder({ x, y, z }, strength) {
+      for (let i = 0; i < 2; i++) puff(x, y, z, { size: 1.6, speed: 3, up: 0.7, life: 1.4, strength, tone: powder });
+    },
     /** A building has come down: `body` as in ruins.js. Dust rolls out along the ground and towers over the heap; ash if it was `burnt`. */
     collapse(body, ground, color, burnt = false) {
       const size = Math.sqrt(body.hw * body.hd) * 2;
@@ -159,6 +168,7 @@ export function createEffects(THREE, scene) {
     /** `light` dims the dust at night. */
     update(dt, camera, light = 1) {
       clock += dt;
+      eye.copy(camera.position);
       material.color.setScalar(light);
       puffs.forEach((p, i) => {
         if (p.age >= 1) {

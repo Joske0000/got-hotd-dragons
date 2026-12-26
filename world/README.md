@@ -70,6 +70,7 @@ The wings beat faster when speeding up or climbing, and slower or not at all whe
 | `regions/gulltown/` | the port of the Vale: `castle.js` the white castle and its burning tower, `city.js` walls, gates, arches of rock, great sept, rich house, red temple, `harbour.js` quay, light, tower of the gulls, septry, sisters' island, pillars of chalk, whalers and ships, `fields.js` quarry, mills, farms, tents, `parts.js` chalk, arches, burning tower, stone gulls |
 | `regions/stepstones/` | war on the bare islands: `lair.js` the pirates' caves between two hills with jaws of a whale before them, stairs of driftwood, huts under upturned boats, old tower, catapult, look-out with its rope bridge, `beach.js` burnt ships, stakes for the tide, crabs that scuttle, pools, black columns, gallows, arch and blowhole, `camp.js` the sea-lord's tents, palisade, landing stage, fleet and the field for dragons, `parts.js` crab, stake, cage, columns, hedgehog, boat hut, whale bones |
 | `wall.js`, `ice.js` | the Wall from sea to sea: `wall.js` its line, height, gates, cleared forest and snow drifts from `wall` in `map.json` (pure maths), `ice.js` draws it in pieces that get finer near the camera |
+| `wounds.js`, `breach.js` | the Wall under fire: what has melted, when it gives way and what is left (pure maths, tested in node), and the blocks, cracks and snow of the fall |
 | `builder/` | parts for new towns, see below |
 | `REFERENCE.md` | short research notes, to help choose what to build next |
 | `PLAN.md` | build order |
@@ -169,6 +170,12 @@ These live in `kings-landing/shared/`, so cities and the open land use the same 
 - The world remembers until the page is loaded again: ruins and soot (`ledger` in `ruins.js`), sunken ships, burnt and
   felled trees (`scars` in `plantlife.js`) and burnt ground are all there when a region is left and loaded anew. Buildings
   and trees are known by their order and place, so a module must build the same thing from the same seed every time.
+- The Wall is not in `ruins.js`, because it belongs to the land. `wounds.js` keeps how deep fire has melted into each face
+  (columns of 2.5 m), finds where less than two fifths of the ice is left over 14 m, and says what comes down and how high
+  the heap lies. It is pure maths and hangs on the wall as `wall.wounds`, so floors, shadows and flight know of the
+  breach. `breach.js` moves it all: the jet that runs along the ice, chunks, cracks, falling blocks, the cloud of snow and
+  the heap that rises. `ruins.undermine(zone)` then takes along what stood on the ice and crushes what is under it. A
+  gate under a heap is shut.
 - Ships burn too: they char, take in water, heel over and sink in about half a minute. Every fleet signs in through
   `../kings-landing/shared/afloat.js` (`signShips`), which also says how a wreck lies at any moment (`wreck`).
 - Heights for `flight.js`: exactly 0 is the open sea, where a dragon lands and swims; below 0 is the bed of a river or of

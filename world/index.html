@@ -51,6 +51,8 @@
     import { createFire } from './fire.js';
     import { createWoodland } from './woodland.js';
     import { createRuins } from './ruins.js';
+    import { createWounds } from './wounds.js';
+    import { createBreach } from './breach.js';
     import { createTraces } from './traces.js';
     import { SPAN } from './snow.js';
     import { createGround } from './ground.js';
@@ -99,6 +101,7 @@
     const fire = createFire(THREE, scene, {
       woodland,
       buildings: () => ruins,
+      ice: () => breach,
       onSunk(x, z, length) {
         for (const { origin: [ox, oz], surface, terrain } of world.regions) surface?.lower(x - ox, z - oz, length * 0.6, (u, v) => (terrain.getHeight(u, v) < 0.5 ? -1000 : null));
       },
@@ -111,7 +114,7 @@
     /** A region has been loaded: what one can stand on there, and what was broken or burnt when it was left. */
     function settle(region) {
       region.surface = createSurface(THREE, renderer, region);
-      region.open = (x, z) => ruins.open(region, x, z);
+      region.open = (x, z) => ruins.open(region, x, z) || (land.wall?.wounds?.shut(x, z) ?? false);
       ruins.welcome(region);
       fire.welcome(region);
     }
@@ -120,6 +123,14 @@
     const traces = createTraces(THREE, renderer);
     const weather = createWeather(THREE, scene, { storms: map.storms, calm: matchMedia('(prefers-reduced-motion: reduce)').matches });
     const ground = createGround(THREE, { scene, map, land, regions: world.regions, traces, quality, weather: weather.uniforms });
+    let breach = null;
+    if (land.wall) {
+      const { wall } = land;
+      const dry = (x, z) => Math.max(-6, world.ground(x, z));
+      wall.wounds = createWounds(wall, dry);
+      breach = createBreach(THREE, { scene, wall, wounds: wall.wounds, ice: ground.ice, ground: dry, effects, ruins, steam: fire.steam });
+      breach.onFall = ground.breached;
+    }
 
     // One sea for the whole world, with moving waves round the camera. It looks at the picture drawn so far.
     const view = createView(THREE, renderer);
@@ -562,7 +573,9 @@
       const down = -Math.asin(aim.y);
       const spot = range * 0.62;
       const drop = jaws.y - world.floor(jaws.x + Math.sin(state.yaw) * spot, jaws.z + Math.cos(state.yaw) * spot, jaws.y);
-      const wanted = drop < range * 0.8 ? THREE.MathUtils.clamp(Math.atan2(drop, spot), -0.4, 0.9) : Math.max(-0.2, -state.pitch + 0.12);
+      // What rises higher ahead, such as a tower, is breathed on straight; the Wall as soon as the fire reaches it.
+      const icy = land.wall?.top(jaws.x + Math.sin(state.yaw) * range, jaws.z + Math.cos(state.yaw) * range) > jaws.y + 4;
+      const wanted = (drop < -4 || icy) && !state.landed ? Math.max(-0.2, -state.pitch + 0.05) : drop < -4 ? 0.02 : drop < range * 0.8 ? THREE.MathUtils.clamp(Math.atan2(drop, spot), -0.4, 0.9) : Math.max(-0.2, -state.pitch + 0.12);
       motion.nod = THREE.MathUtils.clamp(motion.nod + (wanted - down) * Math.min(1, dt * 5), -0.6, 0.8);
       // What the neck cannot do the jet does by itself.
       const pitch = down + THREE.MathUtils.clamp(wanted - down, -0.45, 0.45);
@@ -586,6 +599,7 @@
         const down = state.landed || input.climb < 0 || input.throttle < 0;
         flight.update(dt, input, down ? perch : overRoofs, world.ceiling, (x, z) => world.rock(x, z));
         ruins.update(dt, state, { stand, wingspan, weight });
+        breach?.update(dt);
         woodland.update(dt, state, { stand, wingspan }, world.floor);
         lean(dt, state);
         holder.position.set(state.x, state.hip, state.z);

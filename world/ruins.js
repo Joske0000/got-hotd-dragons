@@ -81,6 +81,7 @@ export function createRuins(THREE, scene, { world, effects }) {
   /** Looks at every piece of a region, a few thousand at a time. */
   function* build(region) {
     const { surface } = region;
+    if (!surface) return; // unloaded before the first look
     const [ox, oz] = region.origin;
     const list = [];
     const large = [];
@@ -363,7 +364,7 @@ export function createRuins(THREE, scene, { world, effects }) {
     const house = body.high < 17 && Math.min(body.hw, body.hd) > 1.9;
     // Stones that still lie there from the first time are not laid again.
     const told = page.fallen.get(body.n);
-    if (!still || stones.total - told.stones > STONES * 0.9) {
+    if (!still || !told || stones.total - told.stones > STONES * 0.9) {
       const many = still ? 0.6 : 1;
       page.fallen.set(body.n, { burnt, dx, dz, stones: stones.total });
       rubble(stones, body, color, Math.round(clamp(volume ** 0.6 * 1.1, 12, 190) * (house ? 0.8 : 1) * (burnt ? 0.55 : 1) * many), ground, dx, dz, speed);
@@ -502,10 +503,51 @@ export function createRuins(THREE, scene, { world, effects }) {
     }
   }
 
+  // ---------- What stands on the Wall ----------
+  const zones = []; // where it has come down, see breach.js
+  const reaches = ({ origin: [ox, oz], half_size: [w, d] }, zone) => zone.x1 > ox - w && zone.x0 < ox + w && zone.z1 > oz - d && zone.z0 < oz + d;
+  /** Takes along what stood or hung on the ice, and breaks what the ice falls on. */
+  function sink(index, zone, still) {
+    const before = falling.length;
+    const { region } = index;
+    const middle = { x: (zone.x0 + zone.x1) / 2, z: (zone.z0 + zone.z1) / 2, ux: 1, uz: 0, vx: 0, vz: 1, hw: 1, hd: 1, high: 1, lo: 0, hi: 0 };
+    const struck = new Set();
+    for (let k = Math.floor(zone.x0 / YARD); k <= Math.floor(zone.x1 / YARD); k++) {
+      for (let l = Math.floor(zone.z0 / YARD); l <= Math.floor(zone.z1 / YARD); l++) for (const b of index.bodies.get(k * 65536 + l) ?? []) if (!b.gone) struck.add(b);
+    }
+    for (const b of struck) {
+      if (b.lo > zone.cut(b.x, b.z) - 2) b.gone = true; // its pieces go below
+      else if (zone.heap(b.x, b.z) > 2.2 && b.lo < b.floor + 6) collapse(index, b, 0, Math.sign(b.z - zone.middle(b.x)) || 1, 3, { still });
+    }
+    for (let k = Math.floor(zone.x0 / BIN); k <= Math.floor(zone.x1 / BIN); k++) {
+      for (let l = Math.floor(zone.z0 / BIN); l <= Math.floor(zone.z1 / BIN); l++) {
+        const bin = index.bins.get(k * 65536 + l);
+        for (let n = 0; bin && n < bin.length; n += 2) {
+          if (!bin[n]) continue;
+          const [mesh, i] = [bin[n], bin[n + 1]];
+          const { x, z, low, top, size } = measure(mesh, i);
+          const cut = zone.cut(x, z);
+          if (low < cut - 1.5 && top < cut + 8) continue;
+          bin[n] = null;
+          loosen(mesh, i, middle, zone.land(x, z) + zone.heap(x, z), 0, Math.sign(z - zone.middle(x)) || 1, 12, clamp((low - cut) / 120, 0, 1));
+          const piece = falling[falling.length - 1];
+          // Long rails and ropes break up on the way.
+          if (Math.max(...size) > 22) piece.tiny = true;
+        }
+      }
+    }
+    const [ox, oz] = region.origin;
+    const inside = (x, z) => zone.cut(x, z) < Infinity || zone.heap(x, z) > 1.5;
+    for (const hear of listeners) hear({ inside, top: Infinity });
+    region.surface.lower?.(middle.x - ox, middle.z - oz, Math.max(zone.x1 - zone.x0, zone.z1 - zone.z0) / 2, (x, z) => (zone.cut(x + ox, z + oz) < Infinity ? zone.land(x + ox, z + oz) : null));
+    if (still) settle(before);
+  }
+
   /** A region is there again: what was broken lies broken, what was burnt is black. */
   function recall(index) {
+    for (const zone of zones) if (reaches(index.region, zone)) sink(index, zone, true);
     const page = ledger.get(index.region.id);
-    if (!page) return;
+    if (!page) return flush();
     for (const [n, amount] of [...page.sooty]) if (index.list[n]) char(index.list[n], amount);
     for (const n of page.gutted) if (index.list[n]) gut(index.list[n], true);
     for (const [n, { burnt, dx, dz }] of page.fallen) if (index.list[n]) collapse(index, index.list[n], dx, dz, 0, { burnt, still: true });
@@ -684,6 +726,16 @@ export function createRuins(THREE, scene, { world, effects }) {
     },
     char,
     gut,
+    /**
+     * The Wall has come down there. `zone`: x0, x1, z0, z1, cut(x, z) the height above which nothing holds any more,
+     * heap(x, z) how high ice lies there, land(x, z) the ground, middle(x) the line of the Wall.
+     */
+    undermine(zone) {
+      // First look at the regions as they stand: one that is looked at later finds the zone and lies in ruins at once.
+      const near = world.regions.filter((region) => region.modules_.length && region.surface && reaches(region, zone)).map(indexOf);
+      zones.push(zone);
+      for (const index of near) sink(index, zone, false);
+    },
     /** Shutters, doors and signs burn first. */
     strip: (body) => clearAway(indexOf(body.region), body),
     burnDown(body) {

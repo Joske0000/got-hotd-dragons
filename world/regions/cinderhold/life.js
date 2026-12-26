@@ -2,6 +2,7 @@
 // carts, and the shapes the masons cut: dragons on plinths and dragon heads that spout rain from the towers.
 import { createRandom } from '../../../kings-landing/shared/kit.js';
 import { pipe, sculpt } from '../../../kings-landing/shared/sculpt.js';
+import { onRuin } from '../../../kings-landing/shared/ruin.js';
 import { createDetail } from '../../../kings-landing/08-squares-and-props/detail.js';
 
 /** A dragon of stone sitting upright, about 10 m tall, its tail laid round its feet; looks along +z. */
@@ -136,6 +137,16 @@ export function createLife(THREE, kit, { ground, routes = [], perRoute = 12, sta
   }
   far.count = people.length;
   kit.group.add(far);
+  // Nobody is left standing where a tower or the Wall has come down.
+  onRuin(THREE, kit, (inside) => {
+    for (let i = people.length - 1; i >= 0; i--) {
+      const p = people[i];
+      if (p.walking || !inside(p.x, p.z)) continue;
+      place(p, 0);
+      people.splice(i, 1);
+    }
+    far.instanceMatrix.needsUpdate = true;
+  });
 
   // Stalls and carts: the frame here, goods and wheels in detail.js.
   const wood = kit.planks({ color: '#6b523d' });

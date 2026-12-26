@@ -12,6 +12,7 @@ import { createFlight } from './flight.js';
 import { createLand } from './land.js';
 import { caveSpace } from './builder/caves.js';
 import { createSight } from './sight.js';
+import { createWounds } from './wounds.js';
 
 const here = new URL('./', import.meta.url);
 const loadJson = async (path) => JSON.parse(await readFile(new URL(path, here)));
@@ -788,6 +789,72 @@ assert.ok(keeper.state.landed && Math.hypot(keeper.state.x - vault[0], keeper.st
   }
 }
 
+// Fire on the Wall: it melts into the ice, and where too little is left what is above comes down and leaves a way through.
+{
+  const land = createLand(await loadJson('./map.json'), []);
+  const { wall } = land;
+  const ground = (x, z) => Math.max(0, land.getHeight(x, z));
+  const wounds = (wall.wounds = createWounds(wall, ground));
+  const x = -9000;
+  const z = wall.centre(x);
+  const foot = ground(x, z);
+  const whole = wall.top(x, z);
+  assert.equal(whole, wall.crown(x), 'no wound, no change');
+  let seconds = 0;
+  let place = null;
+  for (; !place && seconds < 60; seconds += 0.5) {
+    wounds.melt(x, foot + 16, 1, 13, 1.6);
+    place = wounds.weakest();
+    if (seconds === 1) assert.ok(wounds.depth(x, foot + 16, 1) > 2 && wounds.depth(x, foot + 16, -1) === 0 && wounds.depth(x + 30, foot + 16, 1) === 0 && !place, 'at first there is only a hollow');
+  }
+  assert.ok(place && seconds > 4 && place.to - place.from >= 14 && place.from > x - 20 && place.to < x + 20, `it gives way where it was burnt (after ${seconds} s)`);
+  const { heap, x0, x1, volume } = wounds.collapse(place);
+  assert.ok(x1 - x0 > 60 && x1 - x0 < 200, `the breach is ${(x1 - x0).toFixed(0)} m wide`);
+  assert.ok(volume > 5e4 && heap.high > 12, `a heap ${heap.high.toFixed(0)} m high`);
+  assert.equal(wall.top(x, z + 60), -Infinity, 'the heap grows only while the ice comes down');
+  heap.grown = 1;
+  assert.ok(wall.top(x, z) < foot + 34 && wall.top(x, z) > foot + 5, `the way through is ${(wall.top(x, z) - foot).toFixed(0)} m up`);
+  assert.equal(wall.top(x0 - 20, wall.centre(x0 - 20)), wall.crown(x0 - 20), 'the rest of the Wall stands');
+  const over = (d) => Math.max(ground(x, z + d), wall.top(x, z + d));
+  for (let d = -110; d < 110; d += 3) assert.ok(Math.abs(over(d + 3) - over(d)) < 5.5, `one can walk through the breach at ${d} (${over(d).toFixed(1)}, ${over(d + 3).toFixed(1)})`);
+  for (const [stand, wingspan] of [[5.7, 40], [14, 200]]) {
+    const flight = createFlight({ wingspan, stand, x, y: over(120), z: z + 120, yaw: Math.PI, landed: true });
+    for (let i = 0; i < 60 * 60 && flight.state.z > z - 120; i++) flight.update(1 / 60, { turn: 0, climb: 0, throttle: 1, boost: false }, (px, pz) => Math.max(ground(px, pz), wall.top(px, pz)), () => Infinity, () => true);
+    assert.ok(flight.state.landed && flight.state.z <= z - 120, `a dragon of ${wingspan} m walks through the breach (z ${(flight.state.z - z).toFixed(0)})`);
+  }
+  // A floor that changes while the dragon stands still, as when a town has just been loaded, must not upset its speed.
+  {
+    let asked = 0;
+    const flight = createFlight({ wingspan: 60, stand: 6, x, y: 10, z, landed: true });
+    for (let i = 0; i < 10; i++) flight.update(1 / 60, { turn: 0, climb: 0, throttle: 0, boost: false }, () => (asked++ ? 10 : 18), () => Infinity, () => true);
+    assert.equal(flight.state.speed, 0);
+  }
+  // Whoever stands on the Wall when it gives way flies off instead of dropping with the floor.
+  {
+    let level = 297;
+    const flight = createFlight({ wingspan: 60, stand: 6, x, y: 297, z, yaw: Math.PI, landed: true });
+    const step = () => flight.update(1 / 60, { turn: 0, climb: 0, throttle: 0, boost: false }, () => level, () => Infinity, () => false);
+    for (let i = 0; i < 30; i++) step();
+    assert.ok(flight.state.landed);
+    level = 105;
+    let deepest = 0;
+    for (let i = 0; i < 240; i++) {
+      const before = flight.state.y;
+      step();
+      if (i) deepest = Math.max(deepest, before - flight.state.y);
+    }
+    assert.ok(!flight.state.landed && flight.state.y > 200 && deepest < 0.7, `it glides (y ${flight.state.y.toFixed(0)}, at most ${(deepest * 60).toFixed(0)} m/s down)`);
+  }
+  // From above only a notch is melted into the top.
+  const high = x + 700;
+  for (let i = 0; i < 6; i++) wounds.melt(high, wall.top(high, wall.centre(high)), 1, 10, 1);
+  assert.ok(wounds.drop(high) > 3 && wounds.drop(high) < 12 && wounds.drop(high + 40) === 0, `a notch of ${wounds.drop(high).toFixed(1)} m`);
+  // The tunnel alone does not weaken it.
+  const [gate] = wall.gates;
+  wounds.melt(gate.at + 40, foot, 1, 6, 0.1);
+  assert.equal(wounds.weakest(), null, 'the Wall carries itself over the tunnel');
+}
+
 // Storm's End: a storm that is over the castle and nowhere else, a level yard, the sea round it and a way into the cavern.
 {
   const { stormAt } = await import('./weather.js');
@@ -961,6 +1028,45 @@ assert.ok(keeper.state.landed && Math.hypot(keeper.state.x - vault[0], keeper.st
   };
   assert.ok(past(25) < 0.01, 'the way beside a square tower is free');
   assert.ok(past(14) > 1, 'its walls are solid');
+}
+
+// Where the Wall comes down, what stood on it falls, a house under the ice is crushed, and all else stays, also when the
+// region is loaded again.
+{
+  const box = new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0);
+  const place = (x, y, z, w, h, d) => new THREE.Matrix4().makeScale(w, h, d).setPosition(x, y, z);
+  const [HUT, CRUSHED, SAFE, FAR] = [0, 1, 2, 3];
+  const pieces = [place(0, 200, 0, 8, 4, 6), place(5, 0, 45, 8, 5, 6), place(5, 0, 120, 8, 5, 6), place(150, 200, 0, 8, 4, 6)];
+  const load = () => {
+    const mesh = new THREE.InstancedMesh(box, new THREE.MeshStandardMaterial(), pieces.length);
+    pieces.forEach((p, i) => mesh.setMatrixAt(i, p));
+    mesh.userData.parts = true;
+    return { id: 'watch', origin: [0, 0], half_size: [300, 300], root: new THREE.Group().add(mesh), terrain: { getHeight: () => 0 }, surface: Object.assign(() => 0, { lower() {} }), modules_: [{}] };
+  };
+  const world = { regions: [load()], ground: () => 0, floor: () => 0, ceiling: () => Infinity };
+  const ruins = createRuins(THREE, new THREE.Scene(), { world, effects: { collapse() {} } });
+  const away = { x: 0, y: 900, z: 900, yaw: 0, speed: 40, landed: false, hip: 900 };
+  const pass = (seconds) => {
+    for (let i = 0; i < seconds * 30; i++) ruins.update(1 / 30, away, { stand: 5.7, wingspan: 40, weight: 20 });
+  };
+  const at = (i) => new THREE.Matrix4().fromArray(world.regions[0].root.children[0].instanceMatrix.array, i * 16);
+  const height = (i) => at(i).elements[13];
+  const stands = (i) => at(i).elements.every((v, k) => Math.abs(v - pieces[i].elements[k]) < 1e-3);
+  pass(1);
+  const heap = (x, z) => (Math.hypot(x, z) < 60 ? 12 : 0);
+  ruins.undermine({ x0: -70, x1: 70, z0: -70, z1: 70, heap, land: () => 0, middle: () => 0, cut: (x, z) => (Math.abs(x) < 60 && Math.abs(z) < 20 ? 30 : Infinity) });
+  assert.ok(ruins.falling > 0, 'it begins to fall');
+  pass(20);
+  const check = (when) => {
+    assert.ok(height(HUT) < 20, `the hut on the Wall lies on the heap ${when} (${height(HUT).toFixed(0)} m)`);
+    assert.ok(!stands(CRUSHED), `the house under the ice is gone ${when}`);
+    assert.ok(stands(SAFE) && stands(FAR), `the others stand ${when}`);
+  };
+  check('at once');
+  world.regions[0] = load();
+  ruins.welcome(world.regions[0]);
+  pass(2);
+  check('after a return');
 }
 
 // Fire and ruin: a house burns down, a tower of bare stone only turns black, a roof comes down with the walls that held

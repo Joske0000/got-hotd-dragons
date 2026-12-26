@@ -104,11 +104,16 @@ function wallMap(THREE, wall) {
   }
   const map = new THREE.DataTexture(data, count, 1, THREE.RGFormat, THREE.FloatType);
   map.needsUpdate = true;
+  // The sun shines through a breach.
+  map.userData.refresh = () => {
+    for (let i = 0; i < count; i++) data[i * 2 + 1] = wall.wounds.now(wall.from + ((i + 0.5) / count) * (wall.to - wall.from));
+    map.needsUpdate = true;
+  };
   return map;
 }
 
-function groundMaterial(THREE, kit, { eye, holes, mouths, stone, shingle, wall, weather }) {
-  const wallLine = wall ? { landWall: { value: kit.own(wallMap(THREE, wall)) }, landWallEnds: { value: new THREE.Vector2(wall.from, wall.to) } } : {};
+function groundMaterial(THREE, kit, { eye, holes, mouths, stone, shingle, wall, shade, weather }) {
+  const wallLine = wall ? { landWall: { value: shade }, landWallEnds: { value: new THREE.Vector2(wall.from, wall.to) } } : {};
   const detail = kit.own(detailMap(THREE));
   const material = kit.material({ vertexColors: true, roughness: 1 });
   material.onBeforeCompile = (shader) => {
@@ -571,7 +576,8 @@ export function createGround(THREE, { scene, map, land, regions, traces = null, 
     }
   });
   const ice = land.wall && createIce(THREE, { scene, wall: land.wall, ground: land.getHeight, stone: cliff });
-  const template = groundMaterial(THREE, kit, { eye, holes, mouths, stone: cliff, shingle, wall: land.wall, weather });
+  const shade = land.wall && kit.own(wallMap(THREE, land.wall));
+  const template = groundMaterial(THREE, kit, { eye, holes, mouths, stone: cliff, shingle, wall: land.wall, shade, weather });
   // One material per size of square: the shader needs to know the size.
   const materials = new Map();
   const guests = regions.filter((r) => r.ground === 'shared');
@@ -861,6 +867,9 @@ export function createGround(THREE, { scene, map, land, regions, traces = null, 
     shore,
     workers,
     snow,
+    ice,
+    /** The Wall has come down somewhere: its shadow has a gap. */
+    breached: () => shade.userData.refresh(),
     /** Call every frame. */
     update(dt, { camera, time, bright = 1 }) {
       eye.value.copy(camera.position);

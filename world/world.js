@@ -98,7 +98,7 @@ export async function createWorld(THREE, { scene, config, loadJson, loadModule, 
     // Bare rock or earth, which claws can climb, and nothing that was built. `cliffs` in a layout: bands where the
     // rock is a model of its own and stands out from the ground.
     rock(x, z) {
-      if (this.floor(x, z) - Math.max(0, this.ground(x, z)) < 1) return true;
+      if (this.floor(x, z) - Math.max(0, this.ground(x, z)) < 1 || land?.wall?.wounds?.heapTop(x, z) > 0) return true;
       return regions.some((r) => distanceToRegion(r, x, z) === 0 && r.cliffs.some(({ edge }) => edge(x - r.origin[0], z - r.origin[1]) > 0));
     },
     // The ground below the water, which floor() leaves out.

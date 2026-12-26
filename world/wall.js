@@ -73,10 +73,19 @@ export function createWall({ line, height, gates = [] }, ground) {
     return (z - centre(x)) * slant(x);
   }
 
+  // Fire and what it has brought down, see wounds.js; the page puts it in, workers know only the whole Wall.
+  let wounds = null;
+
   return {
     from,
     to,
     gates,
+    get wounds() {
+      return wounds;
+    },
+    set wounds(w) {
+      wounds = w;
+    },
     centre,
     slant,
     crown: crownAt,
@@ -86,9 +95,12 @@ export function createWall({ line, height, gates = [] }, ground) {
     /** Its solid surface at a point, or -Infinity beside it. */
     top(x, z) {
       const d = away(x, z);
-      if (d === null || Math.abs(d) > 40) return -Infinity;
+      if (d === null || Math.abs(d) > 130) return -Infinity;
+      const heap = wounds?.heaps.length ? wounds.heapTop(x, z) : -Infinity;
+      if (Math.abs(d) > 40) return heap;
       const out = Math.abs(d) - HALF;
-      return crownAt(x) - (out > 0 ? out / LEAN : 0);
+      const whole = crownAt(x) - (out > 0 ? out / LEAN : 0);
+      return wounds?.hurt ? Math.max(heap, Math.min(whole, wounds.now(x))) : whole;
     },
     /** 0..1, how much of the forest has been cut down there so that nobody comes near unseen. */
     cleared(x, z) {

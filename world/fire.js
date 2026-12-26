@@ -46,7 +46,7 @@ function sprites(THREE, count, attributes, low, material) {
  * `onSunk(x, z, length)`: a ship is gone, and with it what one could stand on. `buildings()` returns what ruins.js has
  * made, or nothing.
  */
-export function createFire(THREE, scene, { woodland = null, onSunk = null, buildings = () => null } = {}) {
+export function createFire(THREE, scene, { woodland = null, onSunk = null, buildings = () => null, ice = () => null } = {}) {
   const life = plantlifeOf(THREE);
   const { burn } = windOf(THREE);
   const group = new THREE.Group();
@@ -573,6 +573,8 @@ export function createFire(THREE, scene, { woodland = null, onSunk = null, build
       return { cells: cells.size, trees: alight, ships: pyres.size, houses: blaze.burning, puffs: jet.g.instanceCount };
     },
     ignite,
+    /** A cloud of steam or snow: place, size, thickness, seconds. */
+    steam: (x, y, z, size, thick, lasts) => puffSmoke(x, y, z, size, thick, lasts, 1),
     /** Call when a region has been loaded: ships that burnt there lie on the bottom, or black on the beach. */
     welcome(region) {
       if (!lost.size) return;
@@ -629,6 +631,7 @@ export function createFire(THREE, scene, { woodland = null, onSunk = null, build
       let count = 0;
       const drag = Math.exp(-1.15 * dt);
       const { at, look } = jet.data;
+      const wall = ice();
       for (let n = 0; n < JET; n++) {
         const p = puffs[n];
         if (p.age >= 1) continue;
@@ -641,8 +644,12 @@ export function createFire(THREE, scene, { woodland = null, onSunk = null, build
         p.y += p.vy * dt;
         p.z += p.vz * dt;
         const size = p.size + p.grow * p.age ** 0.68 * (p.hit ? 1.15 : 1);
-        if ((n + turn) % 7 === 0 && p.age > 0.03) {
-          const ground = floor(p.x, p.z, p.y);
+        const told = (n + turn) % 7 === 0 && p.age > 0.03;
+        // The Wall is too high to be a floor: there the fire runs along the ice, see breach.js.
+        const icy = wall?.meet(p, size, dt * 7, told) ?? 0;
+        if (icy === 2) p.hit = true;
+        if (told) {
+          const ground = icy ? wall.lies(p.x, p.z) : floor(p.x, p.z, p.y);
           // Snow melts under the jet even where it only passes over it.
           const over = p.y - size * 0.4 - ground;
           if (ground > 0 && over < size * 0.7) warm(p.x, p.z, size * 0.85 + 3, 0.34 * Math.min(1, 1.15 - over / (size * 0.7)));
