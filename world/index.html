@@ -10,7 +10,7 @@
     body { background: #0d1016; color: #e6e9ef; overflow: hidden; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; font-size: 13px; }
     .panel { position: fixed; background: rgba(15, 19, 28, 0.86); border: 1px solid rgba(255,255,255,0.12); border-radius: 10px; padding: 12px 14px; }
     #hud.panel { background: rgba(12, 16, 25, 0.38); text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9); }
-    #menu { top: 50%; left: 50%; transform: translate(-50%, -50%); width: 330px; }
+    #menu { z-index: 2; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 330px; }
     #hud { top: 14px; left: 14px; white-space: pre-line; line-height: 1.6; display: none; }
     @media (max-width: 1000px) { #hud { font-size: 10px; padding: 7px 9px; } #hud b { font-size: 14px !important; } }
     #hud b { font-size: 19px; color: #fff; }
@@ -56,6 +56,7 @@
     import { windOf } from '../kings-landing/shared/wind.js';
     import { createAtlas } from './atlas.js';
     import { createView } from './view.js';
+    import { createSight } from './sight.js';
     import { createSea } from './water.js';
     import { createControls } from './controls.js';
 
@@ -74,6 +75,7 @@
 
     const scene = new THREE.Scene();
     const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 1, 25000);
+    camera.position.y = 14; // over the sea, until there is something to follow
     window.addEventListener('resize', () => {
       camera.aspect = window.innerWidth / window.innerHeight;
       camera.updateProjectionMatrix();
@@ -161,6 +163,11 @@
 
     async function place(spot) {
       flight = createFlight({ wingspan, stand, ...spot });
+      // The camera goes there first, so that the land loads round it and not where it was.
+      const { state } = flight;
+      holder.position.set(state.x, state.hip, state.z);
+      cameraReady = false;
+      chase(0, state);
       cameraReady = false;
       await Promise.all([world.stream(flight.state), ground.settle(new THREE.Vector3(spot.x, spot.y, spot.z))]);
     }
@@ -190,6 +197,7 @@
     async function start() {
       $('go').disabled = true;
       $('go').textContent = 'Preparing dragon…';
+      $('veil').classList.add('on');
       const meta = catalog.find((d) => d.id === $('dragon').value);
       const module = await loadDragon(new URL(`../dragons/${meta.id}/model.js`, location.href).href);
       if (dragon) {
@@ -207,6 +215,7 @@
       holder.position.set(0, stand, 0);
       holder.rotation.set(0, 0, 0);
       pivot.position.y = -stand;
+      pivot.visible = false; // not before it stands where it belongs
       pivot.add(dragon.group);
       for (let i = 0; i < 90; i++) dragon.update(1 / 45, { pose: landed ? 'idle' : 'fly', motion: gait.motion });
       wingspan = meta.dimensions.wingspan_m;
@@ -214,11 +223,13 @@
       // The lamp of the dragon's own plume comes and goes with it, which would rebuild all materials each time.
       mouth?.traverse((o) => o.isLight && (o.visible = false));
       await place(spot);
+      pivot.visible = true;
       // Also what is hidden now, such as the plume of the dragon: otherwise the first fire would stop the picture.
       renderer.compile(scene, camera);
 
       $('go').textContent = 'Fly';
       $('go').disabled = false;
+      $('veil').classList.remove('on');
       $('menu').style.display = 'none';
       $('hud').style.display = 'block';
       controls.show(true);
@@ -276,7 +287,7 @@
     function footing(x, z, y) {
       const h = world.floor(x, z, y);
       if (h <= 0) {
-        const bed = world.bed(x, z);
+        const bed = world.bed(x, z, y);
         return bed > -RIVER ? Math.min(Math.max(bed, -WADE * stand), -0.01) : 0;
       }
       if (y !== undefined && world.ceiling(x, z, y) < Infinity) return h;
@@ -341,14 +352,7 @@
     const way = new THREE.Vector3();
     const probe = new THREE.Vector3();
     let cameraReady = false;
-    // How much of the way from the dragon to the camera is free of walls and roofs, 0..1.
-    function freeWay(direction, distance) {
-      for (let t = 1; t <= 20; t++) {
-        probe.copy(direction).multiplyScalar((distance * t) / 20).add(look);
-        if (probe.y < world.floor(probe.x, probe.z, probe.y) + 2 || probe.y > world.ceiling(probe.x, probe.z, probe.y) - 1.5) return (t - 1) / 20;
-      }
-      return 1;
-    }
+    const sight = createSight(world);
 
     function chase(dt, state) {
       if (!orbit.dragging) {
@@ -360,27 +364,20 @@
       look.copy(holder.position);
       look.y += state.dip + stand * 0.3 * gait.ground;
       const indoors = world.ceiling(state.x, state.z, state.y) < Infinity;
-      // Buildings behind the dragon: look over them instead of through them.
-      let lift = 0.2 + orbit.pitch - state.pitch * 0.5 * (1 - state.flare);
-      for (let i = 0; i < 9; i++, lift += 0.13) {
-        goal.set(-Math.sin(heading) * Math.cos(lift), Math.sin(lift), -Math.cos(heading) * Math.cos(lift)).multiplyScalar(distance).add(look);
-        if (indoors) break;
-        if (goal.y > world.floor(goal.x, goal.z) + 3 && (look.y + goal.y) / 2 > world.floor((look.x + goal.x) / 2, (look.z + goal.z) / 2) + 1) break;
+      // Where walls or hills are in the way look over them, inside a building along the flattest free way back. Where
+      // nothing is free all the way, take the longest.
+      const margin = Math.min(2, stand * 0.35);
+      const lift = Math.min(1.35, 0.2 + orbit.pitch - state.pitch * 0.5 * (1 - state.flare));
+      const slants = indoors ? [0.2, 0.12, 0.05, 0.32].map((a) => a + orbit.pitch * 0.5) : Array.from({ length: 10 }, (_, i) => Math.min(1.35, lift + i * 0.13));
+      let best = -1;
+      for (const slant of slants) {
+        way.set(-Math.sin(heading) * Math.cos(slant), Math.sin(slant), -Math.cos(heading) * Math.cos(slant));
+        const free = sight.free(look, way, distance, margin);
+        if (free <= best + 0.04) continue;
+        best = free;
+        goal.copy(way).multiplyScalar(Math.max(stand * 1.5, distance * free)).add(look);
+        if (free === 1) break;
       }
-      if (indoors) {
-        // Inside a building: the flattest view with the longest free way back, and no further than that.
-        let best = 0;
-        for (const slant of [0.2, 0.12, 0.05, 0.32]) {
-          const a = slant + orbit.pitch * 0.5;
-          way.set(-Math.sin(heading) * Math.cos(a), Math.sin(a), -Math.cos(heading) * Math.cos(a));
-          const free = freeWay(way, distance);
-          if (free > best + 0.1) {
-            best = free;
-            goal.copy(way).multiplyScalar(distance * free).add(look);
-          }
-        }
-        if (!best) goal.copy(way).multiplyScalar(stand * 2).add(look);
-      } else goal.y = Math.max(goal.y, world.floor(goal.x, goal.z) + 3);
       // Follow the dragon rigidly and ease only the offset, so speed never leaves the camera behind.
       goal.sub(look);
       if (!cameraReady) camera.userData.offset = goal.clone();
@@ -388,16 +385,35 @@
         // Swings round the dragon at an even distance, not through it.
         const { offset } = camera.userData;
         const reach = offset.length() + (goal.length() - offset.length()) * (1 - Math.exp(-6 * dt));
-        offset.lerp(goal, 1 - Math.exp(-6 * dt)).setLength(reach);
-        if (indoors) offset.setLength(Math.max(stand * 1.5, reach * freeWay(way.copy(offset).normalize(), reach)));
+        const slant = (v) => Math.atan2(v.y, Math.hypot(v.x, v.z));
+        const [low, high] = [slant(offset), slant(goal)];
+        offset.lerp(goal, 1 - Math.exp(-6 * dt));
+        // Up over the roofs first, down again without haste.
+        const a = low + (high - low) * (1 - Math.exp(-(high > low ? 16 : 3.5) * dt));
+        const flat = Math.hypot(offset.x, offset.z) || 1;
+        // On its way there it must not swing through a wall either: over it, or closer to the dragon if that does not help.
+        let most = -1;
+        for (let up = a; ; up += 0.07) {
+          way.set((offset.x / flat) * Math.cos(up), Math.sin(up), (offset.z / flat) * Math.cos(up));
+          const free = sight.free(look, way, reach, margin * 0.6);
+          if (free > most + 0.03) {
+            most = free;
+            goal.copy(way).multiplyScalar(reach * free);
+          }
+          if (free === 1 || up > 1.4 || indoors) break;
+        }
+        offset.copy(goal);
+        if (offset.length() < stand) offset.setLength(stand);
       }
       cameraReady = true;
       camera.position.copy(look).add(camera.userData.offset);
+      camera.position.y = Math.max(camera.position.y, sight.lowest(camera.position.x, camera.position.z));
       camera.lookAt(look);
       // The higher the camera, the farther its near plane, so that streets and shores far below do not flicker.
       // (A logarithmic depth buffer would do that too, but makes every frame about three times slower.)
       const clear = Math.min(6, (camera.position.y - world.floor(camera.position.x, camera.position.z)) * 0.12, (camera.userData.offset.length() - wingspan * 0.55) * 0.5);
-      camera.near = Math.max(1, clear);
+      // Close to a wall it has to be nearer than the wall.
+      camera.near = Math.max(0.35, Math.min(Math.max(1, clear), sight.room(camera.position) * 0.4));
       const fov = 58 + 16 * THREE.MathUtils.smoothstep(state.speed, 50, 170);
       if (Math.abs(fov - camera.fov) > 0.05) {
         camera.fov += (fov - camera.fov) * (1 - Math.exp(-2.5 * dt));

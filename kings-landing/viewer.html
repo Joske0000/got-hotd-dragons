@@ -49,6 +49,8 @@
     import * as THREE from 'three';
     import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
     import { createTerrainMath } from './shared/terrain-math.js';
+    import { createSight } from '../world/sight.js';
+    import { createSurface } from '../world/surface.js';
 
     const params = new URLSearchParams(location.search);
     if (params.get('hud') === '0') document.getElementById('hud').style.display = 'none';
@@ -82,7 +84,17 @@
     const controls = new OrbitControls(camera, renderer.domElement);
     controls.enableDamping = true;
 
+    // Everything built stands in one group, so that the camera can be kept out of it.
+    const city = new THREE.Group();
+    scene.add(city);
+    let surface = null;
+    const land = (x, z) => terrain.getHeight(x, z);
+    const sight = createSight({ ground: land, floor: (x, z) => Math.max(0, land(x, z), surface?.(x, z) ?? 0) });
+    const last = new THREE.Vector3();
+    let jumped = true; // a new view: nothing lies between it and the one before
+
     function setCamera(name) {
+      jumped = true;
       const preset = config.camera_presets[name] ?? config.camera_presets.overview;
       camera.position.fromArray(preset.pos);
       controls.target.fromArray(preset.target);
@@ -343,7 +355,7 @@
       try {
         const { createModule } = await import(url);
         const module = createModule(THREE, { layout, terrain, quality: params.get('quality') ?? 'medium', scene });
-        scene.add(module.group);
+        (module.setEnabled ? scene : city).add(module.group);
         if (parts[id]) parts[id].visible = false;
         input.disabled = false;
         input.checked = true;
@@ -365,6 +377,9 @@
       }
     }
 
+    const { x: [west, east], z: [north, south] } = layout.world_bounds;
+    surface = createSurface(THREE, renderer, { root: city, half_size: [(east - west) / 2, (south - north) / 2] });
+
     // ---------- Dragons ----------
     const catalog = (await (await fetch('../data/dragons.json')).json()).dragons;
     const dragonSelect = document.getElementById('dragon');
@@ -383,6 +398,7 @@
 
     function focusDragon() {
       if (!dragon) return;
+      jumped = true;
       holder.updateMatrixWorld(true);
       const sphere = new THREE.Box3().setFromObject(holder).getBoundingSphere(new THREE.Sphere());
       controls.target.copy(sphere.center);
@@ -477,9 +493,15 @@
         }
       }
       controls.update();
+      // Walls, streets and the sea are not for flying through.
+      if (jumped) last.copy(camera.position);
+      jumped = false;
+      controls.target.y = Math.max(controls.target.y, land(controls.target.x, controls.target.z), 0);
+      sight.keepOut(last, camera.position);
+      last.copy(camera.position);
       // Near plane farther out the higher the camera is, so distant streets and shores do not flicker.
       const height = camera.position.y - Math.max(0, terrain.getHeight(camera.position.x, camera.position.z));
-      camera.near = Math.min(20, Math.max(near, height * 0.05));
+      camera.near = Math.min(20, Math.max(near, height * 0.05), Math.max(0.35, sight.room(camera.position, 48) * 0.4));
       camera.updateProjectionMatrix();
       renderer.render(scene, camera);
 
