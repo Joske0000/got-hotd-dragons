@@ -41,6 +41,7 @@ The wings beat faster when speeding up or climbing, and slower or not at all whe
 | `view.js` | draws each picture off screen first and hands a copy of its colours and depth to the water |
 | `water.js` | sea, lakes and rivers: moving waves, the bed seen through the water, reflections, foam (`kings-landing/01-terrain/sea.js` is the simpler sea of the city's own viewer) |
 | `stone.js` | the pictures of broken rock and of surf-worn stones that cover cliffs, boulders and shingle beaches |
+| `controls.js` | the see-through control buttons on the screen, for mouse and touch too |
 | `wilds.js` | boulders, stones and driftwood on the shore, logs, cacti, bones and ice round the camera; falling snow, blowing sand, pollen and leaves in the air |
 | `atlas.js` | world map, travel and the small map in the corner |
 | `regions/` | new regions, one folder each |

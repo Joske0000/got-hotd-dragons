@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <script src="fresh.js"></script>
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <title>Dragons over Westeros</title>
+  <title>Fly over Westeros</title>
   <meta name="description" content="Pick one of 20 dragons and fly it over King's Landing, right in the browser." />
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🐉</text></svg>" />
   <style>
@@ -33,13 +33,13 @@
 </head>
 <body>
   <main>
-    <h1>Dragons over Westeros</h1>
-    <p>Pick a dragon and fly it over King's Landing. Everything you see is built by code in your browser.</p>
+    <h1>Fly over Westeros</h1>
+    <p>Pick a dragon and fly it over the Seven Kingdoms. Everything you see is built by code in your browser.</p>
     <label for="dragon">Dragon</label>
     <select id="dragon"></select>
     <div id="epithet" role="status"></div>
     <nav>
-      <a id="fly" class="main" href="world/"><b>Fly over King's Landing</b><span id="fly-note">Free flight, with keyboard or gamepad</span></a>
+      <a id="fly" class="main" href="world/"><b>Fly over Westeros</b><span id="fly-note">Free flight, with keyboard, mouse, touch or gamepad</span></a>
       <a id="look" href="viewer.html"><b>Look at the dragon</b><span id="look-note">Poses, fire and true size next to a person</span></a>
       <a href="kings-landing/viewer.html"><b>Explore the city</b>King's Landing from every side, without flying</a>
     </nav>
@@ -59,7 +59,7 @@
 
     if (touch) {
       // Phones and tablets: flying needs keys, so the dragon viewer made for fingers comes first.
-      $('fly-note').textContent = 'Needs a keyboard or gamepad, best on a computer';
+      $('fly-note').textContent = 'With buttons on the screen, best on a computer';
       $('look-note').textContent = 'Poses and fire, turn it with your fingers';
       $('fly').classList.remove('main');
       $('look').classList.add('main');

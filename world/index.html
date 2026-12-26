@@ -4,15 +4,18 @@
   <meta charset="UTF-8" />
   <script src="../fresh.js"></script>
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Free Flight</title>
+  <title>Fly over Westeros</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body { background: #0d1016; color: #e6e9ef; overflow: hidden; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; font-size: 13px; }
     .panel { position: fixed; background: rgba(15, 19, 28, 0.86); border: 1px solid rgba(255,255,255,0.12); border-radius: 10px; padding: 12px 14px; }
+    #hud.panel { background: rgba(12, 16, 25, 0.38); text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9); }
     #menu { top: 50%; left: 50%; transform: translate(-50%, -50%); width: 330px; }
     #hud { top: 14px; left: 14px; white-space: pre-line; line-height: 1.6; display: none; }
-    #help { bottom: 14px; left: 14px; line-height: 1.6; color: #b7c2d4; display: none; }
-    h1 { font-size: 17px; color: #f5c56b; margin-bottom: 8px; }
+    @media (max-width: 1000px) { #hud { font-size: 10px; padding: 7px 9px; } #hud b { font-size: 14px !important; } }
+    #hud b { font-size: 19px; color: #fff; }
+    #menu p { color: #b7c2d4; }
+    h1 { font-size: 24px; color: #f5c56b; margin-bottom: 8px; }
     label { display: block; margin: 8px 0 3px; color: #9aa4b5; }
     select, button { width: 100%; background: #1b2230; color: #eef2f7; border: 1px solid rgba(255,255,255,0.16); border-radius: 6px; padding: 6px; font-size: 13px; }
     button { margin-top: 12px; cursor: pointer; }
@@ -26,7 +29,8 @@
 <body>
   <div id="veil"></div>
   <div id="menu" class="panel">
-    <h1>Free Flight</h1>
+    <h1>Fly over Westeros</h1>
+    <p>Choose a dragon and a place to start.</p>
     <label for="dragon">Dragon</label>
     <select id="dragon"></select>
     <label for="start">Starting point</label>
@@ -34,7 +38,6 @@
     <button id="go" disabled>Loading world…</button>
   </div>
   <div id="hud" class="panel"></div>
-  <div id="help" class="panel">In the air: W / S faster / slower · A / D turn · Space up · C down · Shift boost<br />On the ground: W walk · Shift run · S back · A / D turn · hold Space to jump off<br />M or a click on the small map: world map and travel · F fire · R roar · V camera distance · T time of day · mouse: look and zoom · Esc menu<br />Landing: hold S near the ground, on roofs and towers too.</div>
 
   <script type="module">
     import * as THREE from 'three';
@@ -51,6 +54,7 @@
     import { createAtlas } from './atlas.js';
     import { createView } from './view.js';
     import { createSea } from './water.js';
+    import { createControls } from './controls.js';
 
     const params = new URLSearchParams(location.search);
     const $ = (id) => document.getElementById(id);
@@ -208,7 +212,8 @@
       $('go').textContent = 'Fly';
       $('go').disabled = false;
       $('menu').style.display = 'none';
-      $('hud').style.display = $('help').style.display = 'block';
+      $('hud').style.display = 'block';
+      controls.show(true);
       $('go').blur();
       orbit.yaw = orbit.pitch = 0;
       cameraReady = false;
@@ -217,6 +222,7 @@
 
     // ---------- Controls ----------
     const pressed = new Set();
+    const controls = createControls(pressed);
     window.addEventListener('keydown', (e) => {
       if (atlas.open && (e.code === 'KeyM' || e.code === 'Escape')) {
         atlas.hide();
@@ -233,10 +239,12 @@
         flying = false;
         pressed.clear();
         $('menu').style.display = 'block';
-        $('hud').style.display = $('help').style.display = 'none';
+        $('hud').style.display = 'none';
+        controls.show(false);
         atlas.track(null);
         return;
       }
+      if (e.code === 'KeyH' && !e.repeat) controls.toggle();
       if (e.code === 'KeyV' && !e.repeat) orbit.range = (orbit.range + 1) % 3;
       if (e.code === 'KeyT' && !e.repeat) {
         const times = atmosphere.times;
@@ -490,11 +498,12 @@
         chase(dt, state);
         atlas.track(state);
 
+        controls.update(state.landed);
         if ((tick += delta) > 0.25) {
           world.stream(state);
           const altitude = Math.max(0, state.hip - stand - world.floor(state.x, state.z, state.y));
           const doing = !state.landed ? (state.flare > 0.4 ? 'landing' : state.glide > 0.5 ? 'gliding' : 'flying') : Math.abs(state.speed) < 0.3 ? 'standing' : state.speed > flight.walk * 1.3 ? 'running' : 'walking';
-          $('hud').textContent = `${Math.round(state.speed * 3.6)} km/h · ${Math.round(altitude)} m above ground\n${doing} · ${Math.round(frames / tick)} fps\n${heading(state)}`;
+          $('hud').innerHTML = `<b>${Math.round(state.speed * 3.6)}</b> km/h  ·  <b>${Math.round(altitude)}</b> m above ground\n${doing} · ${Math.round(frames / tick)} fps\n${heading(state)}`;
           window.__FLIGHT__ = { ...state, regions: world.loaded(), fps: Math.round(frames / tick), calls: renderer.info.render.calls, triangles: renderer.info.render.triangles };
           tick = frames = 0;
         }
