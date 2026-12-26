@@ -237,6 +237,19 @@
       "half_size": [900, 950],
       "load_distance": 5500,
       "modules": ["castle.js", "city.js", "harbour.js", "fields.js", "../../builder/town.js"]
+    },
+    {
+      "id": "stepstones",
+      "name": "The Stepstones",
+      "place": "stepstones",
+      "ground": "shared",
+      "base": "regions/stepstones/",
+      "layout": "layout.json",
+      "terrain": "../../builder/ground.js",
+      "origin": [31700, 33600],
+      "half_size": [1250, 1250],
+      "load_distance": 5500,
+      "modules": ["lair.js", "beach.js", "camp.js"]
     }
   ]
 }

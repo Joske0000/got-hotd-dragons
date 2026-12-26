@@ -11,21 +11,22 @@ const RADIUS = 1600; // metres round the camera in which the surface really rise
 const PERIOD = 8192;
 const TURN = (Math.PI * 2) / PERIOD;
 const WIND = Math.atan2(0.24, -0.97);
-const WAVES = 40; // in each tile
+const WAVES = 64; // in each tile
 // How often a tile fits the period (as a direction: every tile lies turned another way, so that their repeats never line
 // up into a grid), the wave numbers in it, how steep they are together, how far they fan out and how much `calm`er the
 // shortest are than the longest.
 const TILES = [
-  { laid: [28, -11], from: 1.5, to: 14, steep: 0.088, fan: 0.75, side: 128 },
-  { laid: [57, 43], from: 5.2, to: 34, steep: 0.108, fan: 1.05, side: 256 },
-  { laid: [225, -215], from: 5.6, to: 50, steep: 0.15, fan: 0.95, side: 512, calm: 0.55 },
+  { laid: [28, -11], from: 1.5, to: 14, steep: 0.088, fan: 0.95, side: 128 },
+  { laid: [57, 43], from: 5.2, to: 34, steep: 0.108, fan: 1.4, side: 256 },
+  { laid: [225, -215], from: 5.6, to: 50, steep: 0.15, fan: 1.45, side: 512, calm: 0.55 },
 ];
 const number = (v) => v.toFixed(9);
 const times = ({ laid }) => Math.hypot(...laid);
 const laid = (i) => `vec2(${TILES[i].laid.map((v) => v.toFixed(1)).join(', ')})`;
 const turn = (n) => number(n * TURN);
 
-/** The moving tiles: `rise` holds the way a point has moved (x, y, z), `lean` slope (x, z) and how much it is squeezed. */
+/** The moving tiles: `rise` holds the way a point has moved (x, y, z), `lean` slope (x, z), how much it is
+ * squeezed and the square of the slope: in the smaller copies of the picture that tells how rough a smooth dot really is. */
 function createWaves(THREE, renderer) {
   const random = createRandom(90210);
   const scene = new THREE.Scene();
@@ -41,13 +42,14 @@ function createWaves(THREE, renderer) {
     const pace = [];
     while (waves.length < WAVES) {
       const n = from * (to / from) ** ((waves.length + random()) / WAVES);
-      // Three dice make directions close to the wind more likely than those across it.
-      // The shorter a wave, the further it strays: that breaks up long crests.
-      const a = wind + (random() + random() + random() - 1.5) * fan * (0.8 + 0.6 * Math.log(n / from) / Math.log(to / from));
+      // Turns by the golden cut fill the fan evenly, so that nowhere two trains of waves cross alone and draw a net.
+      // Waves across the wind are low, and the shorter a wave, the further it strays.
+      const off = (((waves.length * 0.6180339887 + 0.13 * random()) % 1) * 2 - 1) * fan * (0.75 + 0.35 * Math.log(n / from) / Math.log(to / from));
+      const a = wind + off;
       const [x, z] = [Math.round(n * Math.cos(a)), Math.round(n * Math.sin(a))];
       if (!x && !z) continue;
       const k = (Math.hypot(x, z) * Math.PI * 2) / length;
-      waves.push(new THREE.Vector4(x, z, (steep * (from / n) ** calm * Math.sqrt(2 / WAVES) * random.range(0.55, 1.35)) / k, random() * Math.PI * 2));
+      waves.push(new THREE.Vector4(x, z, (steep * (from / n) ** calm * Math.sqrt(2 / WAVES) * (0.42 + 1.05 * Math.cos(off) ** 2) * random.range(0.8, 1.2)) / k, random() * Math.PI * 2));
       pace.push(Math.sqrt(9.81 * k + 7.3e-5 * k ** 3));
     }
     const target = new THREE.WebGLRenderTarget(side, side, {
@@ -80,7 +82,7 @@ function createWaves(THREE, renderer) {
           }
           rise = vec4(moved.x * 1.1, moved.y, moved.z * 1.1, 1.0);
           squeeze *= 1.1;
-          lean = vec4(slope, (1.0 - squeeze.x) * (1.0 - squeeze.y) - squeeze.z * squeeze.z, moved.y);
+          lean = vec4(slope, (1.0 - squeeze.x) * (1.0 - squeeze.y) - squeeze.z * squeeze.z, dot(slope, slope));
         }`,
     });
     return { waves, pace, start, target, material };
@@ -204,10 +206,6 @@ const COMMON = `
   // Turns and scales the water so that a tile lies on it 'n' times per period, in the direction of n.
   mat2 seaLaid(vec2 n) { return mat2(n.x, n.y, -n.y, n.x) / ${number(PERIOD)}; }
   vec2 seaBack(vec2 n, vec2 v) { n = normalize(n); return vec2(n.x * v.x + n.y * v.y, n.x * v.y - n.y * v.x); }
-  // Where the middle waves come from one tile and where from the other: wandering patches of some hundred metres.
-  float seaPatch(vec2 p) {
-    return smoothstep(-0.55, 0.55, sin(p.x * ${turn(23)} + 1.9 * sin(p.y * ${turn(17)} + 1.0)) * 0.6 + sin(p.y * ${turn(31)} - p.x * ${turn(12)} + 1.6 * sin(p.x * ${turn(27)})) * 0.5);
-  }
   float seaRage(vec2 p) { return 1.0 - smoothstep(seaStorm.z, seaStorm.w, distance(p, seaStorm.xy)); }
   // 1 in the middle of a river that carries red mud, with torn edges where it meets clear water.
   float seaMud(vec2 p) {
@@ -256,7 +254,6 @@ const VERTEX = `
       long0.xz = seaBack(${laid(0)}, long0.xz);
       vec3 long1 = textureLod(rise1, seaLaid(${laid(1)}) * vWave, log2(max(1.0, gap * ${number((times(TILES[1]) * TILES[1].side) / PERIOD)}))).xyz;
       long1.xz = seaBack(${laid(1)}, long1.xz);
-      long1 *= 1.0 - 0.6 * seaPatch(vWave);
       transformed += (long0 * force * 1.25 + long1 * (0.25 + 0.75 * force) * mix(0.35, 1.0, land.y)) * edge;
       transformed.y += seaBreaker(land, vWave) * (1.0 + 1.1 * rage) * edge;
     #endif
@@ -298,20 +295,46 @@ const FRAGMENT = (THREE) => `
     float d = texture2D(seenDepth, uv).r;
     return d >= 0.9999999 ? 1e6 : seenRange.x * seenRange.y / (seenRange.y - d * (seenRange.y - seenRange.x));
   }
-  vec4 leanAt(sampler2D map, vec2 p, vec2 n, vec2 drift, float blur) {
-    vec4 t = texture2D(map, seaLaid(n) * p + drift * seaTime, blur);
-    t.xy = seaBack(n, t.xy);
-    return t;
+  // Waves without a pattern that repeats. The water is divided into triangles with sides of PERIOD / many metres; at
+  // each corner lies another piece of the tile, and between the corners they flow into each other. All pieces lie the
+  // same way, because copies at an angle would cross like a net. Returns slope, squeeze, and in w how much slope is lost
+  // because it is smaller than a dot of the picture: that part still scatters light, see 'lost' below.
+  vec2 stepX, stepY; // how far the water goes on from one dot of the picture to the next; measured once, outside every 'if'
+  vec2 seaDice(vec2 cell, float many) {
+    float turns = floor(cell.y / many);
+    cell = vec2(mod(cell.x + turns * many * 0.5, many), cell.y - turns * many);
+    vec3 q = fract(cell.xyx * vec3(0.1031, 0.1030, 0.0973));
+    q += dot(q, q.yzx + 33.33);
+    return fract((q.xx + q.yz) * q.zy);
   }
-  // The same waves without a pattern that repeats: from patch to patch another piece of the tile is laid, turned the
-  // same way. Copies at an angle to each other would cross like a net.
-  vec4 leanMixed(sampler2D map, vec2 p, vec2 n, float blur) {
-    vec2 at = seaLaid(n) * p, dx = dFdx(at) * exp2(blur), dy = dFdy(at) * exp2(blur);
-    float patches = 9.0 * texture2D(seaFoam, p * ${number(41 / PERIOD)}).b + 5.0 * texture2D(seaFoam, p.yx * ${number(17 / PERIOD)}).b;
-    float one = floor(patches), two = floor(patches + 0.5), part = fract(patches);
-    part = smoothstep(0.2, 0.8, min(part, 1.0 - part) * 2.0);
-    vec4 t = mix(textureGrad(map, at + sin(vec2(3.0, 7.0) * two), dx, dy), textureGrad(map, at + sin(vec2(3.0, 7.0) * one), dx, dy), part);
-    t.xy = seaBack(n, t.xy) * (1.0 + 0.35 * (1.0 - abs(part * 2.0 - 1.0)));
+  vec4 leanSpread(sampler2D map, vec2 p, vec2 n, float many, float blur) {
+    mat2 laid = seaLaid(n);
+    vec2 at = laid * p, dx = laid * stepX * blur, dy = laid * stepY * blur;
+    vec2 g = p * many / ${number(PERIOD)};
+    g.x -= g.y * 0.5;
+    vec2 cell = floor(g), f = g - cell;
+    bool upper = f.x + f.y > 1.0;
+    vec3 share = upper ? vec3(f.x + f.y - 1.0, 1.0 - f.yx) : vec3(1.0 - f.x - f.y, f.xy);
+    share = share * share * share;
+    share /= share.x + share.y + share.z;
+    vec4 one = textureGrad(map, at + seaDice(cell + (upper ? vec2(1.0) : vec2(0.0)), many), dx, dy);
+    vec4 two = textureGrad(map, at + seaDice(cell + vec2(1.0, 0.0), many), dx, dy);
+    vec4 three = textureGrad(map, at + seaDice(cell + vec2(0.0, 1.0), many), dx, dy);
+    vec3 lost = max(vec3(0.0), vec3(one.w - dot(one.xy, one.xy), two.w - dot(two.xy, two.xy), three.w - dot(three.xy, three.xy)));
+    // Where pieces overlap they would cancel each other and leave the water flat: that is made good.
+    float full = 1.0 / sqrt(dot(share, share));
+    vec3 sum = one.xyz * share.x + two.xyz * share.y + three.xyz * share.z;
+    return vec4(seaBack(n, sum.xy) * full, 1.0 + (sum.z - 1.0) * full, dot(lost, share * share) * full * full);
+  }
+  // Near by, a long or middle wave must fit the surface that rises and falls with it; further off the pattern goes.
+  vec4 leanAt(sampler2D map, vec2 p, vec2 n, float blur, float far) {
+    vec4 t = vec4(0.0, 0.0, 1.0, 0.0);
+    mat2 laid = seaLaid(n);
+    vec2 at = laid * p, dx = laid * stepX * blur, dy = laid * stepY * blur;
+    if (far < 1.0) {
+      t = textureGrad(map, at, dx, dy);
+      t = vec4(seaBack(n, t.xy), t.z, max(0.0, t.w - dot(t.xy, t.xy)));
+    }
     return t;
   }
   vec3 skyAt(vec3 ray, float rough) {
@@ -368,15 +391,22 @@ const FRAGMENT = (THREE) => `
     float open = mix(0.3, 1.0, land.y);
 
     // ---------- Shape ----------
-    vec4 a = leanAt(lean0, vWave, ${laid(0)}, vec2(0.0), 0.0);
-    float patchy = seaPatch(vWave);
-    vec4 b = leanAt(lean1, vWave, ${laid(1)}, vec2(0.0), 0.0), b2 = leanAt(lean1, vWave, vec2(83.0, 57.0), vec2(0.0), 0.0);
-    b = vec4(b.xy * (1.0 - 0.6 * patchy) + b2.xy * 0.85 * patchy, mix(b.z, b2.z, patchy * 0.6), b.w);
-    vec4 c = leanMixed(lean2, vWave, ${laid(2)}, 0.5);
-    vec4 fine = leanAt(lean2, vWave, vec2(640.0, -570.0), vec2(0.0055, -0.003), 0.5);
-    vec4 broad = leanAt(lean2, vWave, vec2(97.0, -83.0), vec2(0.002, 0.001), 0.5);
+    stepX = dFdx(vWave);
+    stepY = dFdy(vWave);
     float breath = 0.5 + 0.75 * texture2D(seaFoam, vWave * ${number(9 / PERIOD)} + seaTime * 0.0006).b;
-    vec2 slope = a.xy * force * 1.3 + b.xy * (0.3 + 0.75 * force) * open + (c.xy + broad.xy * 0.35) * breath * open * (0.55 + 0.45 * force) + fine.xy * 1.05 * breath * open * (1.0 - smoothstep(8.0, 75.0, range));
+    float farA = smoothstep(350.0, 900.0, range), farB = smoothstep(60.0, 220.0, range);
+    vec4 a = leanAt(lean0, vWave, ${laid(0)}, 1.0, farA);
+    if (farA > 0.0) a = mix(a, leanSpread(lean0, vWave, ${laid(0)}, 44.0, 1.0), farA);
+    vec4 b = leanAt(lean1, vWave, ${laid(1)}, 1.2, farB);
+    if (farB > 0.0) b = mix(b, leanSpread(lean1, vWave, ${laid(1)}, 112.0, 1.2), farB);
+    vec4 c = leanSpread(lean2, vWave, ${laid(2)}, 420.0, mix(0.75, 1.4, smoothstep(15.0, 120.0, range)));
+    vec4 fine = vec4(0.0);
+    float nearby = 1.0 - smoothstep(8.0, 75.0, range);
+    if (nearby > 0.0) fine = leanSpread(lean2, vWave, vec2(640.0, -590.0), 1180.0, 0.75) * nearby;
+    // How strong each kind is here; what is lost of it counts with the square.
+    vec4 much = vec4(force * 1.3, (0.3 + 0.75 * force) * open, vec2(1.0, 1.3) * breath * open * (0.55 + 0.45 * force));
+    vec2 slope = a.xy * much.x + b.xy * much.y + c.xy * much.z + fine.xy * much.w;
+    float lost = dot(vec4(a.w, b.w, c.w, fine.w), much * much);
     float surge = seaBreaker(land, vWave);
     vec2 inland = vec2(seaLand(vSea.xz + vec2(6.0, 0.0)).x - seaLand(vSea.xz - vec2(6.0, 0.0)).x, seaLand(vSea.xz + vec2(0.0, 6.0)).x - seaLand(vSea.xz - vec2(0.0, 6.0)).x) / 12.0;
     slope += (seaBreaker(land + vec2(0.8, 0.0), vWave) - surge) / 0.8 * inland;
@@ -386,8 +416,7 @@ const FRAGMENT = (THREE) => `
     vec3 N = normalize(vec3(-slope.x, 1.0, -slope.y));
     float facing = dot(N, toEye);
     if (facing < 0.03) N = normalize(N + toEye * (0.04 - facing));
-    float grain = range / seenSize.y / max(0.05, toEye.y);
-    float rough = 0.0032 + (0.03 * smoothstep(0.02, 2.5, grain) + 0.02 * (1.0 - near)) * breath * open;
+    float rough = 0.003 + min(0.07, 0.75 * lost) + 0.012 * (1.0 - near) * breath * open;
     float alpha = sqrt(rough);
     float mirror = 0.02 + 0.98 * pow(1.0 - max(0.0, dot(N, toEye)), 5.0) / (1.0 + 6.0 * alpha);
 
@@ -458,9 +487,7 @@ const FRAGMENT = (THREE) => `
     color = mix(color, image, mirror);
     vec3 between = normalize(toSun + toEye);
     float nh = max(0.0, dot(N, between));
-    // Where neighbouring dots look different ways the glitter is spread between them, or it would show their raster.
-    vec3 turnX = dFdx(N), turnY = dFdy(N);
-    float a2 = max(rough, 0.0006) + min(0.09, 0.9 * (dot(turnX, turnX) + dot(turnY, turnY)));
+    float a2 = 0.0012 + min(0.12, lost);
     float spread = nh * nh * (a2 - 1.0) + 1.0;
     float shine = a2 / (PI * spread * spread) * (0.02 + 0.98 * pow(1.0 - max(0.0, dot(toEye, between)), 5.0)) * 0.25 / max(0.1, dot(N, toEye) * 0.7 + 0.3 * toSun.y);
     color += sun * shade * min(shine * toSun.y, 14.0);

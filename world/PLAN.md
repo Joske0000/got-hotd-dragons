@@ -29,11 +29,11 @@ One piece at a time; each is usable as soon as it is added to `world.json`. The 
 | 23 | Ships that burn and sink; dragons that land in the sea, swim and climb out over cliffs | done |
 | 24 | A sea without a visible pattern: tiles of waves that each lie another way under one wind, small waves laid anew from patch to patch, softer mirrored clouds; shores of King's Landing that go down slowly into the bay; dragons that climb from the water onto quays | done |
 | 25 | Gulltown: houses of pale stone on three terraces of white cliff, streets that climb through arches of living rock, a white castle whose tower burns with a beacon, a bay between two chalk arms with a light, a tower of gulls and an island of sisters, a red temple, a great house with gardens, a quarry, windmills and farms | done |
+| 26 | The Stepstones: a pale beach full of burnt ships, stakes and crabs under red and green cliffs, the pirates' lair between two hills, dens and a cave for swimmers, black columns that go out to sea like stairs, a gallows on its islet, an arch to fly through, the sea-lord's camp with its fleet; waves of the sea spread without a seam, their glitter without a raster | done |
 
 ## Places still to be built
 
-| Place | Part of the continent | What makes it recognisable |
-|---|---|---|
-| The Stepstones | the Narrow Sea | bare islands, caves, wrecks and a war camp |
+None: every place of the map stands. What comes next is depth, not breadth: things that break and burn for good, more
+ways to walk, and details of the places built first.
 
 `regions/test-island` is a temporary template and is not part of the world any more; `test-world.mjs` uses it as a second region.

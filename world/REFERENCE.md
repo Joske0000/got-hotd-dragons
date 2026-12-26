@@ -290,3 +290,27 @@ the orchard, the village and the camp with its rings of striped tents.
 Our own answer: the plan with its three terraces and three arches, the castle on a chalk crag with a tower that really
 burns, the bay between two arms with the island in its mouth, pillars of chalk in the sea, the quarry the white stone
 comes from, the horseshoe house with its beds of flowers and a gate made of a whale's jaw.
+
+## Studied for The Stepstones
+
+- A chain of small, stony islands between the Narrow Sea and the Summer Sea, said to be what is left of a land bridge to
+  Dorne; poor in everything but their place on the shipping lane, and so a nest of pirates. The largest is Bloodstone,
+  another is Grey Gallows
+  ([Nerdist](https://nerdist.com/article/why-the-stepstones-are-important-on-house-of-the-dragon-history-war-doom-of-valyria-triarchy-explained/),
+  [Collider](https://collider.com/house-of-the-dragon-stepstones-explained/),
+  [Narrow Sea](https://awoiaf.westeros.org/index.php/Narrow_sea)).
+- The Triarchy's admiral staked his captives out for the tide and the crabs and hid from dragons in caves; the prince and
+  the Sea Snake fought him for years, and the prince wore a crown there for a while
+  ([SlashFilm](https://www.slashfilm.com/995105/house-of-the-dragon-the-war-for-the-stepstones-explained),
+  [Inverse](https://www.inverse.com/entertainment/house-of-the-dragon-craghas-crabfeeder-explained),
+  [King of the Stepstones](https://awoiaf.westeros.org/index.php/King_of_the_Stepstones_and_the_Narrow_Sea)).
+- The series was filmed on beaches in Cornwall
+  ([Visit Cornwall](https://www.visitcornwall.com/things-to-do/film-and-tv/house-of-the-dragon-filming-locations)). At
+  Kynance Cove dark red and green serpentine stands over white sand and bright water, with stacks, linked caves and a
+  blowhole ([Kynance Cove](https://en.wikipedia.org/wiki/Kynance_Cove),
+  [Geological Society](https://www.geolsoc.org.uk/GeositesKynance)).
+
+Our own answer: the plan of the bay, the whale's jaws before the lair and the seat of wreckage inside, stairs of black
+six-sided columns that run out to sea and give the islands their name a second meaning, the islet with its empty cages,
+the look-out on a pillar with a rope bridge, the huts under upturned boats and the banner with the red crab. The stakes
+are empty and so are the cages.

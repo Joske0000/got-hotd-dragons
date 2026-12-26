@@ -15,8 +15,8 @@ export function sculpt(THREE) {
       g.applyMatrix4(new THREE.Matrix4().compose(new THREE.Vector3(...at), new THREE.Quaternion().setFromEuler(new THREE.Euler(...turn)), new THREE.Vector3(...scale)));
       g.computeVertexNormals();
       const flat = g.index ? g.toNonIndexed() : g;
-      position.push(...flat.attributes.position.array);
-      normal.push(...flat.attributes.normal.array);
+      for (const value of flat.attributes.position.array) position.push(value);
+      for (const value of flat.attributes.normal.array) normal.push(value);
       for (let i = 0; i < flat.attributes.position.count; i++) color.push(...(typeof paint === 'function' ? tone.set(paint(v.fromBufferAttribute(flat.attributes.position, i))) : tone.set(paint)).toArray());
     },
     build() {

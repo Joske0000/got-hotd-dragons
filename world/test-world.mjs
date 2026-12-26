@@ -891,6 +891,54 @@ assert.ok(keeper.state.landed && Math.hypot(keeper.state.x - vault[0], keeper.st
   for (const { pos: [x, y, z], kind } of layout.dragon_anchors) if (kind === 'landing') assert.ok(Math.abs(height(x, z) - y) < 0.7, 'landing places stand on the ground');
 }
 
+// The Stepstones: a wide beach that sinks slowly into the sea, a lair the greatest dragon fits into, a cave for
+// swimmers, an arch to fly through, black columns that go down to the water and ways up both hills.
+{
+  const { createTerrainMath } = await import('./builder/ground.js');
+  const map = await loadJson('./map.json');
+  const layout = await loadJson('./regions/stepstones/layout.json');
+  const { regions } = await loadJson('./world.json');
+  const entry = regions.find((r) => r.id === 'stepstones');
+  const place = map.places.find((p) => p.id === 'stepstones');
+  assert.deepEqual(place.at.map((v) => Math.round(v * 1000)), entry.origin, 'the map shows them where they are');
+  const land = createLand(map, [{ ...entry, terrain: createTerrainMath(layout) }]);
+  const [ox, oz] = entry.origin;
+  const height = (x, z) => land.getHeight(ox + x, oz + z);
+  const { caves, horns, watch, gallows, camp, steps, arch, streets, wrecks, dragon_anchors: anchors } = layout;
+
+  for (const z of [-180, -100, 0, 100, 200, 300]) for (let x = 0; x < 235; x += 5) {
+    const h = height(x, z);
+    assert.ok(Math.abs(h - height(x + 5, z)) < 0.6, `a gentle beach at ${x}, ${z}`);
+    if (x < 100) assert.ok(h > 1.5 && h < 7, `dry sand at ${x}, ${z} (${h.toFixed(1)})`);
+  }
+  for (const [x, z] of wrecks) assert.ok(height(x, z) > -1.5 && height(x, z) < 6, 'the wrecks lie on the sand');
+  for (const cave of caves) {
+    const space = caveSpace(cave);
+    for (const v of [30, cave.deep * 0.5, cave.deep * 0.8]) assert.ok(height(...space.place(0, v)) > cave.floor + space.height(v), `rock over the ${cave.name}, ${v.toFixed(0)} m in (${height(...space.place(0, v)).toFixed(0)})`);
+    const before = height(...space.place(0, -12));
+    assert.ok(cave.water ? before < -5 : Math.abs(before - cave.floor) < 1.2, `an open way into the ${cave.name} (${before.toFixed(1)})`);
+    for (let v = 2; v < cave.deep - 4; v += 4) assert.ok(space.inside(...space.place(0, v)), `the ${cave.name} is open at ${v}`);
+  }
+  assert.ok(caves[0].high > 40 && caves[0].wide > 55, 'room for the Black Dread');
+  for (const { at: [x, z], top } of [horns.north, horns.south, watch, gallows]) for (let a = 0; a < 6.2; a += 0.7) assert.ok(Math.abs(height(x + Math.sin(a) * 9, z + Math.cos(a) * 9) - top) < 2, 'level ground on the heights');
+  // Water under the arch, deep enough beside the landing stage.
+  const turn = (arch.facing_deg * Math.PI) / 180;
+  for (const v of [-24, 0, 24]) assert.ok(height(arch.at[0] + Math.sin(turn) * v, arch.at[1] + Math.cos(turn) * v) < -6, 'the sea runs through the arch');
+  assert.ok(height(camp.pier.from[0] + camp.pier.length, camp.pier.from[1]) < -5, 'ships can lie at the landing stage');
+  // The ways up are even and lie on the land, not on dams.
+  for (const { line } of streets.slice(6)) line.slice(1).forEach((q, k) => {
+    const p = line[k];
+    const long = Math.hypot(q[0] - p[0], q[1] - p[1]);
+    for (let d = 0; d < long - 4; d += 4) {
+      const at = (s, u = 0) => height(p[0] + ((q[0] - p[0]) * s - (q[1] - p[1]) * u) / long, p[1] + ((q[1] - p[1]) * s + (q[0] - p[0]) * u) / long);
+      assert.ok(Math.abs(at(d) - at(d + 4)) < 2.4, `an even way up at ${p}`);
+      for (const side of [-14, 14]) assert.ok(at(d) - at(d, side) < 9, `no dam at ${p} (${(at(d) - at(d, side)).toFixed(1)})`);
+    }
+  });
+  steps.line.slice(1).forEach((q, k) => assert.ok(height(...q) < height(...steps.line[k]) + 0.5, 'the black stairs go down to the sea'));
+  for (const { id, pos: [x, y, z], kind } of anchors) if (kind !== 'flight') assert.ok(Math.abs(height(x, z) - y) < 0.7, `${id} stands on the ground (${height(x, z).toFixed(1)})`);
+}
+
 // A square tower stops a dragon at its walls and not at corners it does not have.
 {
   const tower = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.5, 0.5, 1, 4).translate(0, 0.5, 0), new THREE.MeshBasicMaterial(), 1);

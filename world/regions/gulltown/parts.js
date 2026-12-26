@@ -43,15 +43,18 @@ const crags = (much, k) => (v) => {
   return v;
 };
 
-/** An arch of living rock over a way: `span` between its feet, `ceil` metres of room; it looks to +z, its floor is y = 0. */
-export function naturalArch(THREE, kit, { span, ceil }, k = 0) {
+/** An arch of living rock over a way: `span` between its feet, `ceil` metres of room; it looks to +z, its floor is y = 0. Great ones need more, smaller faces: `fine` times as many each way. */
+export function naturalArch(THREE, kit, { span, ceil, fine = 1 }, k = 0) {
   const s = sculpt(THREE);
   const thick = [10.5, 9.6, 8.6, 6.8, 6.4, 5, 5.4, 4.4, 5, 5.2, 6.4, 6.2, 8, 8.4, 9.8, 10.2, 11];
-  const line = thick.map((r, i) => {
-    const t = (i / 16) * Math.PI;
-    return [-(span / 2 + r) * Math.cos(t), i === 0 || i === 16 ? -7 : (ceil + r) * Math.sin(t) ** 0.62, 0, r * 1.02];
+  const last = 16 * fine;
+  const line = Array.from({ length: last + 1 }, (_, i) => {
+    const j = Math.min(15, Math.floor(i / fine));
+    const r = thick[j] + (thick[j + 1] - thick[j]) * (i / fine - j);
+    const t = (i / last) * Math.PI;
+    return [-(span / 2 + r) * Math.cos(t), i === 0 || i === last ? -7 : (ceil + r) * Math.sin(t) ** 0.62, 0, r * 1.02];
   });
-  s.add(pipe(THREE, line, 30).toNonIndexed(), (v) => (v.y > ceil + 6.5 ? '#a9b184' : v.y < 1.5 ? '#c9c7ba' : '#ffffff'), { scale: [1, 1, 1.35], shape: crags(1.2, k) });
+  s.add(pipe(THREE, line, 30 * fine).toNonIndexed(), (v) => (v.y > ceil + 6.5 ? '#a9b184' : v.y < 1.5 ? '#c9c7ba' : '#ffffff'), { scale: [1, 1, 1.35], shape: crags(1.2, k) });
   // Blocks that have come down beside it.
   for (let i = 0; i < 9; i++) {
     const side = i % 2 ? 1 : -1;
