@@ -20,13 +20,13 @@ One piece at a time; each is usable as soon as it is added to `world.json`. The 
 | 14 | Oldtown: a white tower in six steps on a black fortress in the river's mouth, a citadel on both banks with a bridge of halls, a sept full of stars, a walled city of tall stone houses, a port | done |
 | 15 | Sunspear: three winding walls with three gates in one line, a palace with a dome of gold and glass, a spear of a tower and a keep like a ship, a mud-brick city, a port, water gardens, date groves | done |
 | 16 | Pyke: a crescent wall across a headland, keeps on five pillars in the sea joined by a stone bridge, a covered way and swinging bridges of rope, a salt-white tower, a poor port with longships on the shingle, ship sheds, furnaces, dry stone walls | done |
+| 17 | White Harbor: straight streets of whitewashed houses inside white walls, a stair between mermaids with lamps up to the pale castle, a sept under a white dome, the black old den with its heart tree, a harbour behind a sea wall with towers, a fortified rock full of seals | done |
 
 ## Places still to be built
 
 | Place | Part of the continent | What makes it recognisable |
 |---|---|---|
 | Castle Black and the Wall | the far north | a wall of ice from coast to coast, a small dark castle at its foot, a lift |
-| White Harbor | the North | pale houses on straight streets, a castle on a hill, a fortified seal rock |
 | Riverrun | the Riverlands | a three-sided castle between two rivers and a moat |
 | Gulltown | the Vale | a walled port on a bay under the mountains |
 | Casterly Rock | the Westerlands | a castle inside and on top of a huge rock by the sea |

@@ -3,7 +3,7 @@
 // when a town asks for `style: 'city'`.
 import { dice } from './maths.js';
 
-export function createTownhouse(THREE, stage, { colours = {}, timbered = 0.28, shops = 0.3 } = {}) {
+export function createTownhouse(THREE, stage, { colours = {}, timbered = 0.28, shops = 0.3, washed = false } = {}) {
   const { kit, mat, add, beside, near, shapes, pane } = stage;
   const C = {
     walls: ['#efe3c8', '#e0d2b2', '#f5ecd9', '#d6c8a8', '#ead4aa', '#dcd6c8'],
@@ -12,7 +12,8 @@ export function createTownhouse(THREE, stage, { colours = {}, timbered = 0.28, s
     doors: ['#64786c', '#85594e', '#66757f', '#8a7050', '#6e6860'],
     ...colours,
   };
-  const ashlar = kit.masonry({ color: 0xffffff }, { course: 0.34, weather: 0.6 });
+  // Blocks of stone, or stone under a coat of whitewash.
+  const ashlar = washed ? kit.clay({ color: 0xffffff }, { weather: 0.45 }) : kit.masonry({ color: 0xffffff }, { course: 0.34, weather: 0.6 });
   // Leaded panes catch the sky by day and glow at night.
   const leaded = kit.glow({ color: '#3a3f3f', emissive: '#ffa552', roughness: 0.2, metalness: 0.1 });
   const slates = kit.roofing({ color: 0xffffff, side: THREE.DoubleSide }, { size: 4.5 });

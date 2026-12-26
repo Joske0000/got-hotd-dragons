@@ -175,7 +175,7 @@
     {"id": "cinderhold", "name": "Dragonstone", "kind": "volcanic island dragon fortress", "at": [12, -11.9], "radius": 520},
     {"id": "castle-black", "name": "Castle Black", "kind": "watch at the foot of a wall of ice", "at": [-3.3, -86.8], "radius": 500},
     {"id": "winterfell", "name": "Winterfell", "kind": "northern stone stronghold in the snow", "at": [-14.3, -66.1], "radius": 800},
-    {"id": "white-harbor", "name": "White Harbor", "kind": "white port city of the north", "at": [-7.4, -55.6], "radius": 700},
+    {"id": "white-harbor", "name": "White Harbor", "kind": "white port city of the north", "at": [-5.45, -55.35], "radius": 850},
     {"id": "pyke", "name": "Pyke", "kind": "castle on sea stacks", "at": [-35.9, -32.2], "radius": 900},
     {"id": "riverrun", "name": "Riverrun", "kind": "castle between two rivers", "at": [-19.9, -23.8], "radius": 380},
     {"id": "harrenhal", "name": "Harrenhal", "kind": "burnt giant of a castle on a lake", "at": [-6.3, -18.45], "radius": 650},

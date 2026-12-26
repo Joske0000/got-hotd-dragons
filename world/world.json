@@ -146,6 +146,19 @@
       "half_size": [1500, 1500],
       "load_distance": 5500,
       "modules": ["castle.js", "harbour.js", "../../builder/town.js"]
+    },
+    {
+      "id": "whiteharbor",
+      "name": "White Harbor",
+      "place": "white-harbor",
+      "ground": "shared",
+      "base": "regions/whiteharbor/",
+      "layout": "layout.json",
+      "terrain": "../../builder/ground.js",
+      "origin": [-5550, -55500],
+      "half_size": [1500, 1500],
+      "load_distance": 5500,
+      "modules": ["castle.js", "city.js", "harbour.js", "den.js", "../../builder/town.js"]
     }
   ]
 }

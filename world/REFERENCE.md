@@ -173,3 +173,21 @@ closer to the city than in the story. The mark on the map moved 1.8 km to the sh
 
 Our own answer: the number and place of the pillars, the black krakens at the bridge, the crane of the kitchens, and the
 whole port: longships in a row on the shingle, turf-roofed sheds, a shrine of whale ribs in the surf, furnaces and field walls.
+
+## Studied for White Harbor
+
+- The only city of the north lies on the east bank where its river meets the sea. Its streets are broad, straight and
+  cobbled, its houses of whitewashed stone under steep roofs of dark slate
+  ([White Harbor](https://awoiaf.westeros.org/index.php/White_Harbor)).
+- The inner harbour is the safer one, sheltered by the city wall and an old fortress; a sea wall with towers divides it
+  from the outer harbour. A rock with seals and an old ring fort guards the way in.
+- A street of white steps leads from the old black den, now a prison with a heart tree growing through its walls, up to
+  the pale castle on its hill; the castle has a hall painted with the creatures of the sea, the city a sept with a dome
+  and statues of the seven ([WesterosCraft](https://westeroscraft.com/projects/white-harbor)).
+- Models others have used: old Dublin and the castle of Turku for the city, Niedzica for the castle, Ogrodzieniec for the den.
+- Mermaids with bowls of burning oil along the stair and the old merman of the fountain yard are written down from memory
+  of the books; the pages that would confirm them could not be opened.
+- The series names the city but we found no scenes in it to follow.
+
+Our own answer: the grid turned towards the bay, the shape of castle and sea wall, copper roofs, the chain at the harbour
+mouth, the farms and mills. The castle stands on the hill that the ground there offers, so the stair is one straight line.

@@ -57,13 +57,14 @@ export function mole(stage, line, { top = 3.6, wide = 10, out = 1 } = {}) {
 /**
  * quay    line along the middle of a strip 28 m wide; the water lies to the left of whoever walks along it
  * piers   [{ at: 0..1 along the quay, length }], moles [{ line, light }]
+ * clear     [{ at, r }] places without a warehouse, for the way to a gate
  * berths    the large and the small kind of ship at the landing stages, see boats.js
  * goods     colours of what stands in baskets before the warehouses
  * shed      builds a warehouse of its own kind: shed({ x, z, a, y, w, deep, h, i })
  * plaster, caps  walls and roofs of the warehouses (materials); cranes: where cranes and goods stand, 0..1
  * Returns { fleet, along(t, v), far(x, z, r), fronts, ships }: float more ships, then call fleet.finish() yourself.
  */
-export function createPort(THREE, stage, { quay, deck: D = 3.2, piers = [], moles = [], plaster, caps, livery, swell = 0.55, fleet: given = null, shed = null, berths = ['galley', 'cog'], goods = GOODS, cranes = [0.07, 0.19, 0.31, 0.44, 0.56, 0.68, 0.81, 0.94] }) {
+export function createPort(THREE, stage, { quay, deck: D = 3.2, piers = [], moles = [], plaster, caps, livery, swell = 0.55, fleet: given = null, shed = null, clear = [], berths = ['galley', 'cog'], goods = GOODS, cranes = [0.07, 0.19, 0.31, 0.44, 0.56, 0.68, 0.81, 0.94] }) {
   const { kit, mat, shapes, random, add, beside, people, near } = stage;
   const height = stage.ground;
   /** A point `t` (0..1) along the quay, `v` metres towards the sea; and the way the sea lies. */
@@ -95,7 +96,7 @@ export function createPort(THREE, stage, { quay, deck: D = 3.2, piers = [], mole
     d += w + (i % 5 === 4 ? 9 : 1.1);
     const { x, z, a } = spot;
     const ground = Math.min(...[[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([u, v]) => height(...beside(x, z, a, (u * w) / 2, v * 7))));
-    if (ground < 1.5) continue;
+    if (ground < 1.5 || clear.some((c) => Math.hypot(c.at[0] - x, c.at[1] - z) < c.r + w / 2)) continue;
     const y = Math.max(D, ground);
     const h = 8 + Math.floor(dice(i, 2) * 3) * 3.1;
     const deep = 14 + 2 * dice(i, 3);

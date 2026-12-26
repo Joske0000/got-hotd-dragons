@@ -405,6 +405,52 @@ assert.ok(keeper.state.landed && Math.hypot(keeper.state.x - vault[0], keeper.st
   for (const [x, z] of shore) assert.ok(at(x, z) > -0.5 && at(x, z) < 6, `ships can be drawn up at ${x}, ${z} (${at(x, z).toFixed(1)})`);
 }
 
+// White Harbor: the city stands behind closed walls, the stair climbs evenly, ships find deep water behind the sea wall.
+{
+  const { origin: [ox, oz], layout } = world.regions.find((r) => r.id === 'whiteharbor');
+  await world.stream({ x: ox, z: oz });
+  assert.deepEqual(world.loaded(), ['whiteharbor']);
+  assert.deepEqual(errors, []);
+  assert.doesNotThrow(() => structuredClone(layout), 'the layout can be sent to a worker');
+  const at = (x, z) => land.getHeight(ox + x, oz + z);
+  const { frame, castle, den, walls, harbour, stair, sept, fishfoot, seal_rock: rock } = layout;
+  const turn = (-frame.turn_deg * Math.PI) / 180;
+  const place = (u, n) => [frame.at[0] + u * Math.cos(turn) + n * Math.sin(turn), frame.at[1] + u * Math.sin(turn) - n * Math.cos(turn)];
+  for (const { id, pos, kind } of layout.dragon_anchors) {
+    const ground = at(pos[0], pos[2]);
+    assert.ok(kind === 'flight' ? pos[1] > ground + 60 : Math.abs(pos[1] - ground) < 1, `${id} is at the right height (${pos[1]}, ground ${ground.toFixed(1)})`);
+  }
+  for (const { name, at: [x, z] } of walls.lines.flatMap((w) => w.gates)) for (const [u, v] of [[8, 0], [-8, 0], [0, 8], [0, -8]]) assert.ok(Math.abs(at(x + u, z + v) - at(x, z)) < 2, `the ${name} stands on even ground`);
+  for (const [x, z, h] of stair.line) assert.ok(Math.abs(at(x, z) - h) < 1.6, `the stair lies at ${h} (${at(x, z).toFixed(1)})`);
+  for (let n = 80; n < 510; n += 4) {
+    const rise = at(...place(-110, n + 4)) - at(...place(-110, n));
+    assert.ok(rise > -0.1 && rise < 1.4, `the stair climbs at ${n} (${rise.toFixed(2)})`);
+  }
+  for (const [name, { at: [x, z], top, radius }] of Object.entries({ castle, sept, fishfoot: { ...fishfoot, radius: 24 }, rock: { ...rock, radius: 26 } })) for (let d = 0; d < 360; d += 20) {
+    const h = at(x + Math.sin((d * Math.PI) / 180) * radius, z + Math.cos((d * Math.PI) / 180) * radius);
+    assert.ok(Math.abs(h - top) < 1.2, `${name} is level at ${d} degrees (${h.toFixed(1)})`);
+  }
+  // With the gates shut nobody walks from the fields into the city.
+  const step = 4;
+  const lines = walls.lines.map((w) => w.line);
+  const shut = (x, z) => Math.hypot(x - castle.at[0], z - castle.at[1]) < castle.radius + 2 || Math.hypot(x - den.at[0], z - den.at[1]) < den.radius + 1 || lines.some((line) => line.slice(1).some(([bx, bz], i) => {
+    const [ax, az] = line[i];
+    const t = Math.max(0, Math.min(1, ((x - ax) * (bx - ax) + (z - az) * (bz - az)) / ((bx - ax) ** 2 + (bz - az) ** 2)));
+    return Math.hypot(x - ax - t * (bx - ax), z - az - t * (bz - az)) < 4.5;
+  }));
+  const key = (u, n) => `${u},${n}`;
+  const seen = new Set([key(0, 200)]);
+  for (const spot of seen) {
+    const [u, n] = spot.split(',').map(Number);
+    for (const next of [[u + step, n], [u - step, n], [u, n + step], [u, n - step]]) if (!seen.has(key(...next)) && !shut(...place(...next)) && Math.abs(next[0]) < 420 && Math.abs(next[1] - 340) < 400) seen.add(key(...next));
+  }
+  assert.ok(seen.size > 8000 && !seen.has(key(400, 300)) && !seen.has(key(0, 720)) && !seen.has(key(0, 0)), `the walls are closed (${seen.size})`);
+  for (const [x, z] of harbour.quay) assert.ok(Math.abs(at(x, z) - harbour.deck) < 0.6, 'the quay is level');
+  for (let u = -110; u < 240; u += 20) for (const n of [-34, -90]) assert.ok(at(...place(u, n)) < -4, `ships can lie at the quay at ${u}, ${n}`);
+  const [p, q] = harbour.moles.map((m) => m.line.at(-1));
+  assert.ok(at((p[0] + q[0]) / 2, (p[1] + q[1]) / 2) < -5 && Math.hypot(p[0] - q[0], p[1] - q[1]) > 80, 'a ship can sail in between the towers');
+}
+
 // Highgarden: three terraces, ramps that lead through three gates, a maze one can get through, a bridge over deep water.
 {
   const { origin: [ox, oz], layout } = world.regions.find((r) => r.id === 'highgarden');

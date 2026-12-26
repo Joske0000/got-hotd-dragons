@@ -349,7 +349,7 @@ export function createWilds(THREE, kit, { land, quality = 'medium', rock }) {
         const z = (j + hash(i, j, 33)) * SHORE;
         if (Math.hypot(x - cx, z - cz) > REACH) continue;
         const y = land.getHeight(x, z);
-        if (y < -5 || y > 75) continue;
+        if (y < -5 || y > 75 || land.trodden(x, z) > 0.5) continue;
         const [s, a, b, pick] = [hash(i, j, 34), hash(i, j, 35), hash(i, j, 36), hash(i, j, 37)];
         const crag = land.rocky(x, z);
         const kind = STONES[Math.floor(pick * 3)];
@@ -381,7 +381,7 @@ export function createWilds(THREE, kit, { land, quality = 'medium', rock }) {
         const [x, z] = [(i + hash(i, j, 42)) * STEP, (j + hash(i, j, 43)) * STEP];
         if (Math.hypot(x - cx, z - cz) > n * STEP || dice > 0.8) continue;
         const y = land.getHeight(x, z);
-        if (y < -1.5 || y > 6 || dice > 0.8 * land.rocky(x, z)) continue;
+        if (y < -1.5 || y > 6 || dice > 0.8 * land.rocky(x, z) || land.trodden(x, z) > 0.85) continue;
         const s = hash(i, j, 44);
         put('pebble', x, y + 0.02, z, 0.09 + 0.42 * s ** 3, hash(i, j, 45), hash(i, j, 46), land.ashen(x, z) > 0.5 ? tones.burnt : (s * 7) % 1 < 0.3 ? tones.rust : tones.grey, 0, 0.5);
       }

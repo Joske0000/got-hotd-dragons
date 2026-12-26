@@ -603,6 +603,13 @@ export function createLand(map, seats = []) {
     return host ? 0.4 * (1 - Math.min(1, 2 * (host.terrain.bare?.(x - host.origin[0], z - host.origin[1]) ?? 0))) : 0;
   }
 
+  /** 0..1, how much the ground of a town is trodden or paved there. */
+  function trodden(x, z) {
+    findSeat(x, z);
+    const host = guest();
+    return host?.terrain.bare?.(x - host.origin[0], z - host.origin[1]) ?? 0;
+  }
+
   /** Runs `work` on a land without rocks in the sea: breakers follow the coast, not every rock. */
   function withoutStacks(work) {
     standing = false;
@@ -612,5 +619,5 @@ export function createLand(map, seats = []) {
       standing = true;
     }
   }
-  return { getHeight, withoutStacks, describe, loose, ashen, rocky: (x, z) => (findSeat(x, z), seatAt.distance === 0 && !guest() ? 0 : rocky(x, z) * wildness()), warmth, trees, growth, toRiver, sites, half: HALF, isWater: (x, z) => getHeight(x, z) < 0 };
+  return { getHeight, withoutStacks, describe, loose, trodden, ashen, rocky: (x, z) => (findSeat(x, z), seatAt.distance === 0 && !guest() ? 0 : rocky(x, z) * wildness()), warmth, trees, growth, toRiver, sites, half: HALF, isWater: (x, z) => getHeight(x, z) < 0 };
 }
