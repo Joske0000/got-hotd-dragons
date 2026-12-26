@@ -242,7 +242,24 @@ the city. The hall of heroes and the stone garden are not built; the gate at the
 
 Our own answer: the line of the Wall over our own continent (22 km, as everything here is smaller), the ice with its
 bands, tongues and ledges, the plan of the castle, the covered ways on trestles instead of passages below ground. The
-other castles on the Wall and the village to the south are not built.
+other castles on the Wall are not built.
+
+## Studied for Mole's Town
+
+- A village on the kingsroad about half a league (nearly 3 km) south of Castle Black, in the Gift; its people keep the old
+  gods and feed the Watch ([Wiki of Westeros](https://gameofthrones.fandom.com/wiki/Mole%27s_Town)).
+- It looks like nothing much, because three quarters of it lie below ground: warm, damp cellars joined by tunnels, against
+  the cold. What stands above is a handful of sheds, most of them only ways down. The best known is no bigger than a
+  privy and has a red lantern ([Concordance](https://www.westeros.org/Citadel/Concordance/Section/3./),
+  [discussion](https://awoiaf.westeros.org/index.php/Talk:Mole%27s_Town)).
+- The series shows about a dozen shabby houses in the mud above ground, raided and burnt later. We show it alive.
+- A group that builds it as a model gave it a windmill, fields, a smithy, an inn, stables, and below ground dining rooms,
+  stores and shelter for animals ([WesterosCraft](https://westeroscraft.com/projects/moles-town)).
+- Elsewhere its houses of earth melt into the hillside ([fables.gg](https://fables.gg/worlds/af05df50-540c-445c-959d-ccd1347c0ebc/points-of-interest/b3aab153-97b8-4c94-9553-decefa067384)).
+
+Our own answer: the old pit with its rock face and two mouths, one wide street between them instead of narrow tunnels, so
+that dragons up to the size of Caraxes fit in, the hall with hearth and warm pool at its bend, the mill on the hill whose
+shaft turns a stone in the hall, and the rows of hoods that show from above where the street runs.
 
 ## Studied for Storm's End
 

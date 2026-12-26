@@ -108,7 +108,7 @@ export function createFire(THREE, scene, { woodland = null, onSunk = null, build
       }`,
   }));
   jet.mesh.renderOrder = 7;
-  const puffs = Array.from({ length: JET }, () => ({ age: 1, life: 1, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, size: 1, grow: 1, seed: 0, soot: 0, hit: false }));
+  const puffs = Array.from({ length: JET }, () => ({ age: 1, life: 1, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, size: 1, grow: 1, seed: 0, soot: 0, hit: false, under: false }));
 
   // ---------- Flames that stand on the ground and in trees ----------
   const flames = sprites(THREE, FLAMES, ['at', 'look'], 0, new THREE.ShaderMaterial({
@@ -592,9 +592,10 @@ export function createFire(THREE, scene, { woodland = null, onSunk = null, build
     },
     /**
      * Call every frame. `breath` is null or { x, y, z, dx, dy, dz, vx, vy, vz, range, stand }: the mouth, the way it
-     * points and the speed of the dragon. `floor` as in world.js.
+     * points and the speed of the dragon. `floor` as in world.js, `land` is ground()
+     * of world.js.
      */
-    update(dt, { breath, floor, focus, light = 1 }) {
+    update(dt, { breath, floor, land, focus, light = 1 }) {
       time.value += dt;
       bright.value = light;
       ground = floor;
@@ -607,6 +608,7 @@ export function createFire(THREE, scene, { woodland = null, onSunk = null, build
         const DRAG = 1.15;
         const speed = (range * DRAG) / (1 - Math.exp(-DRAG * lasts));
         owed = Math.min(30, owed + dt * (JET * 0.92) / lasts);
+        const under = floor(focus.x, focus.z, focus.y) < land(focus.x, focus.z) - 3; // the dragon is in a cave
         for (; owed >= 1; owed--) {
           const p = puffs[next++ % JET];
           const back = (random() - 1) * dt; // the first step still follows and brings it to the lips
@@ -619,7 +621,7 @@ export function createFire(THREE, scene, { woodland = null, onSunk = null, build
           const [c, s] = [Math.cos(a) * r, Math.sin(a) * r];
           const [wx, wy, wz] = [breath.dx + sx * c + ux * s, breath.dy + uy * s, breath.dz + sz * c + uz * s];
           Object.assign(p, {
-            age: 0, life: lasts * (0.85 + 0.3 * random()), hit: false, seed: random(), soot: random() < 0.13 ? 1 : 0,
+            age: 0, life: lasts * (0.85 + 0.3 * random()), hit: false, under, seed: random(), soot: random() < 0.13 ? 1 : 0,
             x: breath.x + wx * v * back, y: breath.y + wy * v * back, z: breath.z + wz * v * back,
             vx: wx * v + breath.vx * 0.85, vy: wy * v + breath.vy * 0.85, vz: wz * v + breath.vz * 0.85,
             size: stand * 0.3, grow: range * (0.135 + 0.085 * random()),
@@ -649,10 +651,23 @@ export function createFire(THREE, scene, { woodland = null, onSunk = null, build
         const icy = wall?.meet(p, size, dt * 7, told) ?? 0;
         if (icy === 2) p.hit = true;
         if (told) {
-          const ground = icy ? wall.lies(p.x, p.z) : floor(p.x, p.z, p.y);
+          let ground = icy ? wall.lies(p.x, p.z) : floor(p.x, p.z, p.y);
+          // In a cave it reaches nothing that grows or lies on the hill above.
+          const hill = icy ? 0 : land(p.x, p.z) - 3;
+          p.under = !icy && (ground < hill || (p.under && p.y < hill));
+          const deep = p.under;
+          // Cliffs and the walls of a cave throw it back.
+          if ((deep && ground > p.y + 3) || (!icy && !deep && hill > p.y + 4)) {
+            p.x -= p.vx * dt * 7;
+            p.z -= p.vz * dt * 7;
+            p.vx *= -0.12;
+            p.vz *= -0.12;
+            p.hit = true;
+            ground = Math.min(floor(p.x, p.z, p.y), p.y - size * 0.4);
+          }
           // Snow melts under the jet even where it only passes over it.
           const over = p.y - size * 0.4 - ground;
-          if (ground > 0 && over < size * 0.7) warm(p.x, p.z, size * 0.85 + 3, 0.34 * Math.min(1, 1.15 - over / (size * 0.7)));
+          if (ground > 0 && !deep && over < size * 0.7) warm(p.x, p.z, size * 0.85 + 3, 0.34 * Math.min(1, 1.15 - over / (size * 0.7)));
           if (over < size * -0.1) {
             // It splashes and runs on along the ground.
             p.y = ground + size * 0.32;
@@ -660,7 +675,7 @@ export function createFire(THREE, scene, { woodland = null, onSunk = null, build
             p.vz *= 0.72;
             p.vy = Math.abs(p.vy) * 0.08;
             if (!p.hit || random() < 0.3) {
-              if (ground > 0 && p.age < 0.8) for (let k = 0; k < 3; k++) ignite(p.x + (random() - 0.5) * size * 0.8, p.z + (random() - 0.5) * size * 0.8, 13);
+              if (ground > 0 && !deep && p.age < 0.8) for (let k = 0; k < 3; k++) ignite(p.x + (random() - 0.5) * size * 0.8, p.z + (random() - 0.5) * size * 0.8, 13);
               if (licks.length < 300 && random() < 0.6) licks.push({ x: p.x + (random() - 0.5) * size * 0.6, y: ground, z: p.z + (random() - 0.5) * size * 0.6, t: 0, lasts: ground > 0 ? 1.6 + 2.6 * random() : 0.5, size: Math.min(13, size * (0.28 + 0.4 * random())), seed: random() });
             }
             p.hit = true;
@@ -669,7 +684,7 @@ export function createFire(THREE, scene, { woodland = null, onSunk = null, build
             if (p.y - size * 0.5 < fleet.mast * 0.7 * ship.scale && random() < 0.6) igniteShip(fleet, ship, u);
           });
           if (p.age < 0.85) blaze.touch(p.x, p.y, p.z, size, 0.35);
-          if (p.age < 0.85) treesNear(p.x, p.z, size * 0.5 + 4, (forest, block, i) => {
+          if (p.age < 0.85 && !deep) treesNear(p.x, p.z, size * 0.5 + 4, (forest, block, i) => {
             if (random() < 0.5 && p.y - size * 0.6 < forest.about(block, i).y + forest.about(block, i).height) igniteTree(forest, block, i, 8);
           });
         }

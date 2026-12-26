@@ -1,8 +1,8 @@
 // What lies behind a mouth in the shared land (see caves.js): walls and vault of bare rock, with teeth of stone.
-import { caveSpace } from './caves.js';
-import { dice } from './maths.js';
+import { burrowSpace, caveSpace } from './caves.js';
+import { dice, mix } from './maths.js';
 
-/** `stone` is the colour of the rock, `glow` of the light that finds its way in. Returns `hollow(cave, tone)`, which builds the inside of a cave of the layout and returns its caveSpace(). */
+/** `stone` is the colour of the rock, `glow` of the light that finds its way in (null: none). Returns `hollow(cave, tone)`, which builds the inside of a cave of the layout and returns its caveSpace(), and `hollow.burrow(burrow, tone, soil)`, which does the same for a street from mouth to mouth. */
 export function createHollow(THREE, { kit, add }, terrain, { stone = '#b9a88c', glow = '#d9a878' } = {}) {
   // Rock as water and picks have left it: beds, cracks and stains.
   const bare = kit.texture(512, 512, (ctx, w, h) => {
@@ -40,7 +40,7 @@ export function createHollow(THREE, { kit, add }, terrain, { stone = '#b9a88c', 
       }
     }
   });
-  const rock = kit.material({ color: 0xffffff, vertexColors: true, map: bare, normalMap: kit.normalMap(bare, 3), side: THREE.DoubleSide, roughness: 0.95, emissive: glow, emissiveMap: bare, emissiveIntensity: 0.075 });
+  const rock = kit.material({ color: 0xffffff, vertexColors: true, map: bare, normalMap: kit.normalMap(bare, 3), side: THREE.DoubleSide, roughness: 0.95, emissive: glow ?? 0, emissiveMap: glow ? bare : null, emissiveIntensity: 0.075 });
 
   const tooth = kit.own(new THREE.ConeGeometry(0.5, 1, 9, 5).rotateX(Math.PI).translate(0, -0.5, 0));
   tooth.setAttribute('color', new THREE.Float32BufferAttribute(new Array(tooth.attributes.position.count * 3).fill(1), 3));
@@ -101,6 +101,72 @@ export function createHollow(THREE, { kit, add }, terrain, { stone = '#b9a88c', 
     }
     return space;
   }
+
+  /** Walls, vault and floor of a burrow; `soil` is the material of its floor. `lit(x, y, z)` says how bright its lamps make a point, 1 being plain. */
+  hollow.burrow = (burrow, tone, soil, lit = () => 1) => {
+    const space = burrowSpace(burrow);
+    const [ROUND, MOUTH] = [44, 26]; // so many metres behind a mouth the walls no longer follow the face
+    const rows = Math.round((space.long - 2 * MOUTH) / 3.2);
+    const EDGE = 8;
+    const color = new THREE.Color();
+    const [position, uv, colors, index] = [[], [], [], []];
+    const total = rows + 2 * EDGE;
+    // Where the face of the rock is as high as the vault, metres in from the mouth at `end`.
+    const starts = [0, 1].map((end) => Array.from({ length: ROUND + 1 }, (_, i) => {
+      const across = -Math.cos((i / ROUND) * Math.PI);
+      const s = (d) => (end ? space.long - d : d);
+      const { floor, half, high } = space.at(s(0));
+      const y0 = floor + high * Math.max(0, 1 - Math.abs(across) ** 2.6);
+      let d = -14;
+      while (d < MOUTH - 4 && terrain.getHeight(...space.place(s(d), across * half)) < y0) d += 0.5;
+      return d - 0.4;
+    }));
+    for (let j = 0; j <= total; j++) for (let i = 0; i <= ROUND; i++) {
+      const across = -Math.cos((i / ROUND) * Math.PI);
+      const share = Math.max(0, 1 - Math.abs(across) ** 2.6);
+      const s = j < EDGE ? mix(starts[0][i], MOUTH, j / EDGE) : j > total - EDGE ? space.long - mix(starts[1][i], MOUTH, (total - j) / EDGE) : MOUTH + ((space.long - 2 * MOUTH) * (j - EDGE)) / rows;
+      const inner = Math.min(1, Math.min(j, total - j) / 5);
+      const bump = inner * (0.9 * Math.sin(s * 0.23 + i * 0.7) * Math.sin(i * 0.9 + s * 0.05) + 0.9 * (dice(i, j) - 0.5) + 0.6 * Math.sin(s * 0.51 + i * 1.9));
+      const { floor, half, high } = space.at(s);
+      const [x, z] = space.place(s, across * (half - bump * Math.abs(across)));
+      position.push(x, floor - 3 + (high - bump) * share + 3 * Math.min(1, share * 9), z);
+      uv.push(s / 26, (i / ROUND) * 5);
+      color.set(tone).multiplyScalar((0.8 + 0.34 * dice(i, j, 3)) * lit(...position.slice(-3)));
+      colors.push(color.r, color.g, color.b);
+      if (i < ROUND && j < total) {
+        const n = j * (ROUND + 1) + i;
+        index.push(n, n + 1, n + ROUND + 1, n + 1, n + ROUND + 2, n + ROUND + 1);
+      }
+    }
+    const sheet = (points, faces, material, extra = {}) => {
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.Float32BufferAttribute(points, 3));
+      for (const [name, [data, size]] of Object.entries(extra)) g.setAttribute(name, new THREE.Float32BufferAttribute(data, size));
+      g.setIndex(faces);
+      g.computeVertexNormals();
+      return kit.mesh(g, material);
+    };
+    sheet(position, index, rock, { uv: [uv, 2], color: [colors, 3] });
+    // The floor, trodden into a shallow trough.
+    const [ground, faces, flat, shine] = [[], [], [], []];
+    const pieces = Math.round(space.long / 2);
+    for (let j = 0; j <= pieces; j++) for (let i = 0; i <= 12; i++) {
+      const s = (space.long * j) / pieces;
+      const { floor, half } = space.at(s);
+      const across = i / 6 - 1;
+      const [x, z] = space.place(s, across * half * 0.99);
+      ground.push(x, floor + 0.05 + 0.4 * across ** 4 + 0.05 * (dice(i, j, 5) - 0.5), z);
+      flat.push(x / 5, z / 5);
+      const l = lit(x, floor, z);
+      shine.push(l, l, l);
+      if (i < 12 && j < pieces) {
+        const n = j * 13 + i;
+        faces.push(n, n + 13, n + 1, n + 1, n + 13, n + 14);
+      }
+    }
+    sheet(ground, faces, soil, { uv: [flat, 2], color: [shine, 3] }).castShadow = false;
+    return space;
+  };
 
   return hollow;
 }

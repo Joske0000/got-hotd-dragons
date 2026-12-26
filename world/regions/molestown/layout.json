@@ -1,0 +1,79 @@
+{
+  "id": "molestown",
+  "note": "Our own version of the village that feeds the Watch: a handful of poor houses at the kingsroad, sheds over stairs, houses of turf in the banks of an old pit, and below the hill the town itself, a street from mouth to mouth. Metres, +x east, +z south, heights above the sea.",
+  "palette": {"stone": "#6f6c66", "stone_dark": "#4b4843", "roof": "#4a453e", "timber": "#453829", "wood": "#5f4f3d", "banner": "#5c4a3a", "turf": "#5e5a3a", "earth": "#b39c84", "glow": "#ffa04a", "red": "#ff0d06"},
+  "caves": [
+    {"name": "west mouth", "at": [-172, 392], "facing_deg": 0, "floor": 41, "wide": 30, "high": 14.5, "deep": 46},
+    {"name": "east mouth", "at": [-64, 392], "facing_deg": 0, "floor": 41, "wide": 30, "high": 14.5, "deep": 46}
+  ],
+  "burrow": {"shelf": 4, "line": [[-172, 392, 41, 30, 14.5], [-172, 352, 40.4, 34, 15.5], [-173, 306, 39, 34, 16], [-160, 258, 37, 40, 18.5], [-118, 232, 35.5, 58, 25], [-76, 258, 37, 40, 18.5], [-63, 306, 39, 34, 16], [-64, 352, 40.4, 34, 15.5], [-64, 392, 41, 30, 14.5]]},
+  "vents": [34, 58, 84, 112, 150, 186, 222, 258, 286, 312, 336],
+  "mill": {"at": [-118, 215], "facing_deg": 28},
+  "shacks": [[14, 684, 150], [26, 618, -60], [88, 700, -80], [104, 622, -100], [-30, 668, 100], [-196, 356, 10], [-88, 330, -20], [-30, 430, 60], [-226, 520, 100]],
+  "red_shack": [22, 702, 120],
+  "turf_houses": [[-119, 391, 0, 8.5], [-141, 392, 6, 6.6], [-97, 391, -5, 6.6], [-229, 452, 82, 7.4], [-232, 482, 95, 6.4], [-228, 512, 98, 7], [-221, 546, 118, 6.4], [-15, 432, -75, 7], [-12, 462, -92, 6.4], [-13, 492, -95, 7.6], [-15, 522, -98, 6.2], [18, 470, 62, 6.6], [34, 436, 58, 7.2], [62, 404, 55, 6.4], [54, 500, 60, 6.4]],
+  "inn": {"at": [66, 640], "facing_deg": -98},
+  "smithy": {"at": [34, 716], "facing_deg": 88},
+  "fold": {"at": [116, 716], "radius": 13},
+  "fields": [[172, 660, 92, 70, 28], [158, 770, 80, 96, -24], [-62, 748, 104, 84, 14], [-60, 862, 96, 76, -18]],
+  "ground": {
+    "tones": {"mud": "#54483b", "trodden": "#77706a", "road": "#665c52", "soil": "#4d3f31", "stubble": "#857a5c"},
+    "streets": {"main": "road", "lane": "mud", "path": "road", "yard": "mud"},
+    "forms": [
+      {"outline": [[-222, 404], [-180, 391], [-118, 394], [-64, 391], [-24, 400], [-8, 450], [-14, 560], [-50, 640], [-180, 640], [-226, 550], [-232, 460]], "top": 41, "slope": 11, "crag": 2.2, "only": "dig", "rocky": 0.5},
+      {"at": [-206, 604], "radius": 9, "top": 50, "slope": 17, "only": "raise", "lumpy": 2.5, "tone": "soil", "amount": 0.8, "snow": 0.4, "bare": 0.6, "fray": 7},
+      {"at": [-176, 634], "radius": 7, "top": 48, "slope": 15, "only": "raise", "lumpy": 2, "tone": "soil", "amount": 0.8, "snow": 0.5, "bare": 0.6, "fray": 7},
+      {"at": [2, 574], "radius": 7, "top": 49, "slope": 15, "only": "raise", "lumpy": 2, "tone": "soil", "amount": 0.8, "snow": 0.45, "bare": 0.6, "fray": 7},
+      {"at": [-118, 215], "radius": 9, "top": 88.5, "slope": 16},
+      {"outline": [[-222, 404], [-180, 391], [-118, 394], [-64, 391], [-24, 400], [-8, 450], [-14, 560], [-50, 640], [-180, 640], [-226, 550], [-232, 460]], "wood": 0, "bare": 0.75, "snow": 0.5, "tone": "trodden", "amount": 0.6, "ragged": 9, "fray": 16},
+      {"at": [-118, 505], "radius": 27, "bare": 0.95, "snow": 0.22, "tone": "mud", "amount": 0.8, "ragged": 7, "fray": 12},
+      {"line": [[-118, 520], [-150, 470], [-172, 430], [-172, 396]], "width": 17, "bare": 0.95, "snow": 0.16, "tone": "mud", "amount": 0.85, "ragged": 4, "fray": 7},
+      {"line": [[-118, 520], [-86, 470], [-64, 430], [-64, 396]], "width": 17, "bare": 0.95, "snow": 0.16, "tone": "mud", "amount": 0.85, "ragged": 4, "fray": 7},
+      {"at": [46, 664], "radius": 24, "bare": 0.9, "snow": 0.24, "tone": "mud", "amount": 0.8, "ragged": 6, "fray": 12},
+      {"outline": [[120, 480], [128, 560], [96, 640], [92, 740], [104, 810], [30, 830], [10, 740], [-4, 690], [-40, 650], [-10, 610], [44, 560], [72, 480]], "wood": 0, "bare": 0.5, "snow": 0.62, "tone": "trodden", "amount": 0.5, "ragged": 12, "fray": 22},
+      {"line": [[24, -1201], [48, -1080], [92, -900], [118, -720], [128, -540], [150, -340], [170, -160], [192, 0], [200, 140], [182, 280], [146, 400], [104, 490]], "width": 7, "bare": 1, "snow": 0.3, "tone": "road", "amount": 0.7, "fray": 3, "ragged": 0.6},
+      {"line": [[70, 880], [64, 970], [34, 1080], [10, 1200]], "width": 7, "bare": 1, "snow": 0.3, "tone": "road", "amount": 0.7, "fray": 3, "ragged": 0.6},
+      {"outline": [[115.0, 650.7], [196.2, 607.5], [229.0, 669.3], [147.8, 712.5]], "wood": 0, "bare": 0.45, "snow": 0.62, "tone": "stubble", "amount": 0.4, "ragged": 3, "fray": 4},
+      {"outline": [[141.0, 709.9], [214.1, 742.4], [175.0, 830.1], [101.9, 797.6]], "wood": 0, "bare": 0.45, "snow": 0.62, "tone": "stubble", "amount": 0.4, "ragged": 3, "fray": 4},
+      {"outline": [[-122.6, 719.8], [-21.7, 694.7], [-1.4, 776.2], [-102.3, 801.3]], "wood": 0, "bare": 0.45, "snow": 0.62, "tone": "stubble", "amount": 0.4, "ragged": 3, "fray": 4},
+      {"outline": [[-93.9, 811.0], [-2.6, 840.7], [-26.1, 913.0], [-117.4, 883.3]], "wood": 0, "bare": 0.45, "snow": 0.62, "tone": "stubble", "amount": 0.4, "ragged": 3, "fray": 4}
+    ]
+  },
+  "streets": [
+    {"line": [[24, -1201], [48, -1080], [92, -900], [118, -720], [128, -540], [150, -340], [170, -160], [192, 0], [200, 140], [182, 280], [146, 400], [104, 490]], "width": 7, "kind": "path", "level": true, "empty": true},
+    {"line": [[104, 490], [80, 550], [58, 610], [44, 670], [50, 740], [62, 810], [70, 880]], "width": 8, "kind": "main", "level": true, "empty": true},
+    {"line": [[70, 880], [64, 970], [34, 1080], [10, 1200]], "width": 7, "kind": "path", "level": true, "empty": true},
+    {"line": [[44, 664], [-10, 640], [-66, 594], [-118, 540], [-118, 506]], "width": 6, "kind": "main", "level": true, "empty": true}
+  ],
+  "town": {
+    "snow": 0.75,
+    "colours": {"stone": "#6f6c66", "dark": "#4b4843", "trim": "#7d7972", "roof": "#4a453e", "banner": "#5c4a3a"},
+    "homes": {"stoneShare": 0.25, "colours": {"logs": ["#5a4a39", "#4d4033", "#685642", "#574b40"], "roofs": ["#4c453c", "#433f3a", "#574d40", "#3d3a36"]}},
+    "cloths": ["#5d5040", "#4a4338", "#6b5a44", "#3f3b36", "#74634c", "#564a4a", "#6a3f34"],
+    "livery": {"coat": "#1d1e21", "cape": "#101113", "helm": "#3b3c40", "order": "#2c2925"},
+    "per_route": 9,
+    "squares": [{"at": [-118, 505], "radius": 21, "stalls": 7, "well": true}],
+    "flock": {"at": [116, 716], "count": 17, "radius": 10},
+    "houses": [
+      {"at": [57, 690], "facing_deg": -93, "size": [10, 7]},
+      {"at": [60, 722], "facing_deg": -96, "size": [11, 7.5], "floors": 2},
+      {"at": [65, 754], "facing_deg": -99, "size": [9, 6.6]},
+      {"at": [40, 748], "facing_deg": 82, "size": [9.5, 7]},
+      {"at": [46, 782], "facing_deg": 80, "size": [8, 6.4]},
+      {"at": [74, 794], "facing_deg": -99, "size": [10, 7]},
+      {"at": [96, 552], "facing_deg": -112, "size": [9, 6.8]},
+      {"at": [72, 536], "facing_deg": 68, "size": [10, 7], "floors": 2},
+      {"at": [78, 590], "facing_deg": -112, "size": [8, 6.4]},
+      {"at": [20, 641], "facing_deg": -20, "size": [9.5, 7]},
+      {"at": [14, 661], "facing_deg": 160, "size": [8.6, 6.6]},
+      {"at": [-34, 607], "facing_deg": -40, "size": [9, 7]},
+      {"at": [-48, 623], "facing_deg": 140, "size": [8, 6.2]}
+    ]
+  },
+  "dragon_anchors": [
+    {"id": "kingsroad_approach", "pos": [60, 190, 1150], "yaw_deg": 190, "kind": "flight", "max_wingspan_m": 205},
+    {"id": "the_pit", "pos": [-118, 41, 585], "yaw_deg": 180, "kind": "landing", "max_wingspan_m": 150},
+    {"id": "mill_hill", "pos": [-60, 87, 120], "yaw_deg": 20, "kind": "landing", "max_wingspan_m": 205},
+    {"id": "south_field", "pos": [140, 34.3, 960], "yaw_deg": 205, "kind": "landing", "max_wingspan_m": 205}
+  ]
+}

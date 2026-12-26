@@ -871,7 +871,7 @@ export function createGround(THREE, { scene, map, land, regions, traces = null, 
     /** The Wall has come down somewhere: its shadow has a gap. */
     breached: () => shade.userData.refresh(),
     /** Call every frame. */
-    update(dt, { camera, time, bright = 1 }) {
+    update(dt, { camera, time, bright = 1, roofed = false }) {
       eye.value.copy(camera.position);
       ice?.update(camera);
       let n = 0;
@@ -898,7 +898,7 @@ export function createGround(THREE, { scene, map, land, regions, traces = null, 
       }
       forest.update(camera, time);
       meadow.update(camera);
-      wilds.update(camera, dt, bright);
+      wilds.update(camera, dt, bright, roofed);
     },
     /** Resolves when the ground, coast and trees round a point are there, or after `limit` milliseconds. */
     async settle(position, limit = 9000) {

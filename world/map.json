@@ -187,6 +187,7 @@
   "places": [
     {"id": "cinderhold", "name": "Dragonstone", "kind": "volcanic island dragon fortress", "at": [12, -11.9], "radius": 520},
     {"id": "castle-black", "name": "Castle Black", "kind": "watch at the foot of a wall of ice", "at": [-3.3, -86.8], "radius": 500},
+    {"id": "moles-town", "name": "Mole's Town", "kind": "village above, town below", "at": [-3.3, -84.3], "radius": 300},
     {"id": "winterfell", "name": "Winterfell", "kind": "northern stone stronghold in the snow", "at": [-14.3, -66.1], "radius": 800},
     {"id": "white-harbor", "name": "White Harbor", "kind": "white port city of the north", "at": [-5.45, -55.35], "radius": 850},
     {"id": "pyke", "name": "Pyke", "kind": "castle on sea stacks", "at": [-35.9, -32.2], "radius": 900},

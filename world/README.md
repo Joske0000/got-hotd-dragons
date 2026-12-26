@@ -65,6 +65,7 @@ The wings beat faster when speeding up or climbing, and slower or not at all whe
 | `regions/casterlyrock/` | the castle in a rock like a lying lion: `terrain.js` the rock, `caves.js` the Lion's Mouth and the harbour cave, `castle.js` yard, windows and balconies in the cliffs, golden gallery, garden, summer keep and ring fort, `works.js` gold mines and farms |
 | `regions/lannisport/` | the city under the Rock: `city.js` walls and lion gates, squares, palace, great sept, goldsmiths' tower, family towers, tourney field and farms, `harbour.js` quay, moles with the great light, ships, `parts.js` lions in stone and gold, the lion of the shield, colours (shared with the Rock) |
 | `regions/castleblack/` | the castle at the foot of the Wall: `castle.js` yard, towers (one leans, one crumbles), timber halls, covered ways, graves and the white trees beyond, `ascent.js` tunnel, stair, winch with a moving cage, cells, huts and engines on top, `parts.js` timber houses, galleries, trebuchet |
+| `regions/molestown/` | the village that feeds the Watch: `village.js` inn, smithy and mill, houses of turf, sheds over stairs, hoods over air shafts, the pit with its barns, pens and fires, fields, `burrow.js` the town below the hill: a street of 370 m from mouth to mouth with house fronts, pens and stores, and the common hall with tavern, hearth, warm pool and millstone, `parts.js` turf mounds, sheds, sledges, lanterns, props |
 | `regions/stormsend/` | the castle in the storm: `castle.js` oval wall, gate, drum tower and yard, `shore.js` cavern with its landing, ships, wrecks, spray and old stones, `parts.js` the wall, the horns of the tower, the stag |
 | `regions/riverrun/` | the castle between two rivers: `castle.js` three walls in the water, gate with drawbridge, water gate, wheel tower, three-sided keep, sept and godswood, `banks.js` sluices, mills, ferry, orchard and the army camp, `parts.js` the trout, the wave cloth, the water wheel |
 | `regions/gulltown/` | the port of the Vale: `castle.js` the white castle and its burning tower, `city.js` walls, gates, arches of rock, great sept, rich house, red temple, `harbour.js` quay, light, tower of the gulls, septry, sisters' island, pillars of chalk, whalers and ships, `fields.js` quarry, mills, farms, tents, `parts.js` chalk, arches, burning tower, stone gulls |
@@ -102,8 +103,8 @@ Most of a town can be written down in its `layout.json`; `regions/winterfell/` i
 |---|---|
 | `builder/ground.js` | use it as `terrain` with shared ground: `layout.ground.forms` level, dig, raise and colour the land, `snow` lays or clears snow, `last` puts parks over trodden ground, `sand` clears the desert's sand |
 | `builder/mount.js` | `ground.js` with a mountain on top: `layout.mountain` has peaks, ridges and gorges that lead a way up (Eyrie, Driftmark) |
-| `builder/caves.js` | caves under shared land: `layout.caves` says where a mouth is, `ground.js` of the world leaves the rock face open there, the region builds what lies behind, `caveSpace` gives its walls, floor and `interior` (Casterly Rock) |
-| `builder/hollow.js` | walls and vault of bare rock behind such a mouth, with teeth of stone (Casterly Rock, Storm's End) |
+| `builder/caves.js` | caves under shared land: `layout.caves` says where a mouth is, `ground.js` of the world leaves the rock face open there, the region builds what lies behind, `caveSpace` gives its walls, floor and `interior` (Casterly Rock); `burrowSpace` does the same for a street below ground that bends and has two mouths, `layout.burrow` (Mole's Town) |
+| `builder/hollow.js` | walls and vault of bare rock behind such a mouth, with teeth of stone (Casterly Rock, Storm's End); `hollow.burrow` builds a street below ground, its light painted on by `lit` |
 | `builder/plan.js` | streets drawn by hand (`streets`) and quarters filled with lanes (`districts`); `keep` stays free |
 | `builder/town.js` | a whole module: houses along the streets, squares with stalls, lamps, trees, people, sheep, landing stages with boats (`layout.town`, `piers`) |
 | `builder/homes.js` | houses of logs and rubble with steep roofs; with `style: 'city'` it lines the streets with `builder/townhouse.js`, with `style: 'mud'` with `builder/mudhouse.js` |
@@ -145,14 +146,16 @@ These live in `kings-landing/shared/`, so cities and the open land use the same 
 
 - Buildings are solid as seen from above: a dragon cannot fly under arches or into halls, and ships count where they
   stood at loading. The exceptions are hollow, and dragons can walk or fly in through the
-  door: the Dragonpit (starting points `dragonpit_forecourt` and `dragonpit_arena`) and the great hall of
-  Dragonstone (`dragon_court` and `throne_hall`). See "Hollow buildings" in the module contract.
+  door: gates, the Dragonpit (starting points `dragonpit_forecourt` and `dragonpit_arena`), the great hall of
+  Dragonstone (`dragon_court` and `throne_hall`), the caves of Casterly Rock, Storm's End and the Stepstones, and the
+  street below Mole's Town (`the_pit`). See "Hollow buildings" in the module contract.
 - Trees, bushes, hedges and grass do not stop a dragon.
 - Resolution drops by itself where a view is too heavy for the computer, and rises again afterwards.
 - On steep roofs the feet can sink in or hover a little. The camera can still pass into buildings.
 - `rig.js` looks for exact places in the dragon models. If a model changes there, that dragon still flies but does not walk; `test-gait.mjs` reports it.
 - Birds and street dust exist only over King's Landing.
-- A sunken ship floats again, and a ruin stands again, once its region has been left and loaded anew.
+- Ruins, wrecks and burnt land last until the page is loaded again.
+- What stands in a cave or below ground does not burn or break.
 - Lava is only to look at: a dragon can walk over it.
 
 ## Fire, trees and lava
@@ -161,6 +164,8 @@ These live in `kings-landing/shared/`, so cities and the open land use the same 
   char. What grows where comes from `../kings-landing/shared/plantlife.js`, where every meadow and forest signs in; the
   burnt ground is a map in `wind.js` that the shaders of ground, paving, snowy roofs, grass and leaves read. It has two
   parts: 3 m squares round the dragon, and 12 m squares that show burnt land up to about 2.5 km away.
+- Cliffs and the walls of a cave throw the jet back. A puff that has gone in below ground (`under`) melts and lights
+  nothing on the hill above it.
 - `blaze.js`: `fuel(body)` in `ruins.js` says what burns. A house (1) burns down in about half a minute and lights others
   downwind, each time with less strength, so a fire in a city ends by itself; a great roofed building (0.5) loses its
   roof and keeps its walls; bare stone (0) only turns black.

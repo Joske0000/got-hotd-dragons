@@ -294,13 +294,13 @@ function createAir(THREE, kit, count) {
   kit.group.add(mesh);
   const wanted = new THREE.Vector4();
   return {
-    update(camera, dt, { snow, sand, wood, green, low, bright }) {
+    update(camera, dt, { snow, sand, wood, green, low, bright, roofed }) {
       wanted.set(snow * 0.95, sand * (1 - snow) * 0.8 * low, green * 0.12 * low, wood * 0.1 * low);
       amount.value.lerp(wanted, Math.min(1, dt * 0.8));
       middle.value.copy(camera.position);
       light.value = bright;
       const { x, y, z, w } = amount.value;
-      mesh.visible = x + y + z + w > 0.004;
+      mesh.visible = !roofed && x + y + z + w > 0.004;
     },
   };
 }
@@ -441,7 +441,7 @@ export function createWilds(THREE, kit, { land, quality = 'medium', rock }) {
   let tick = 0;
   return {
     /** `bright` is how light the day is, 0..1. */
-    update(camera, dt, bright = 1) {
+    update(camera, dt, bright = 1, roofed = false) {
       const { x, y, z } = camera.position;
       const h = land.getHeight(x, z);
       const above = y - Math.max(0, h);
@@ -456,6 +456,7 @@ export function createWilds(THREE, kit, { land, quality = 'medium', rock }) {
       }
       climate.low = Math.min(1, Math.max(0, (90 - above) / 50));
       climate.bright = bright;
+      climate.roofed = roofed;
       air.update(camera, dt, climate);
 
       const on = above < 170;

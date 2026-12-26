@@ -1010,6 +1010,58 @@ assert.ok(keeper.state.landed && Math.hypot(keeper.state.x - vault[0], keeper.st
   for (const { id, pos: [x, y, z], kind } of anchors) if (kind !== 'flight') assert.ok(Math.abs(height(x, z) - y) < 0.7, `${id} stands on the ground (${height(x, z).toFixed(1)})`);
 }
 
+// Mole's Town: a street below the hill that is open from mouth to mouth, and a kingsroad without a gap to Castle Black.
+{
+  const { createTerrainMath } = await import('./builder/ground.js');
+  const { burrowSpace } = await import('./builder/caves.js');
+  const { edgeOf } = await import('./builder/maths.js');
+  const { regions } = await loadJson('./world.json');
+  const seats = await Promise.all(['molestown', 'castleblack'].map(async (id) => {
+    const layout = await loadJson(`./regions/${id}/layout.json`);
+    return { ...regions.find((r) => r.id === id), layout, terrain: createTerrainMath(layout) };
+  }));
+  const [town, watch] = seats;
+  const map = await loadJson('./map.json');
+  const land = createLand(map, seats);
+  const [ox, oz] = town.origin;
+  const height = (x, z) => land.getHeight(ox + x, oz + z);
+  const { burrow, caves, streets, dragon_anchors: anchors, turf_houses: turf, shacks, vents } = town.layout;
+  const [px, pz] = map.places.find((p) => p.id === town.place).at.map((v) => v * 1000);
+  assert.ok(Math.abs(px - ox) < town.half_size[0] && Math.abs(pz - oz) < town.half_size[1], 'the map shows it where it is');
+  assert.equal(town.origin[1] - town.half_size[1], watch.origin[1] + watch.half_size[1], 'it borders on Castle Black');
+  const [mine, theirs] = [streets[0].line[0], watch.layout.streets[0].line.at(-1)].map(([x, z], k) => [x + seats[k].origin[0], z + seats[k].origin[1]]);
+  assert.ok(Math.hypot(mine[0] - theirs[0], mine[1] - theirs[1]) < 3, 'the kingsroad runs on');
+  for (const { line } of streets) line.slice(1).forEach(([x, z], k) => {
+    const [a, b] = line[k];
+    const long = Math.hypot(x - a, z - b);
+    for (let d = 0; d < long - 5; d += 5) assert.ok(Math.abs(height(a + ((x - a) * d) / long, b + ((z - b) * d) / long) - height(a + ((x - a) * (d + 5)) / long, b + ((z - b) * (d + 5)) / long)) < 1.6, `an even road at ${a}, ${b}`);
+  });
+
+  const space = burrowSpace(burrow);
+  assert.ok(space.long > 300, 'most of the town is below ground');
+  for (const [end, cave] of caves.entries()) {
+    const m = end ? space.long : 0;
+    assert.ok(Math.hypot(...space.place(m, 0).map((v, i) => v - cave.at[i])) < 0.5 && Math.abs(space.at(m).floor - cave.floor) < 0.1 && Math.abs(space.at(m).half * 2 - cave.wide) < 0.1, `the ${cave.name} opens into the street`);
+    for (const out of [8, 20]) assert.ok(Math.abs(height(cave.at[0], cave.at[1] + out) - cave.floor) < 0.8, `level ground before the ${cave.name}`);
+  }
+  let last = null;
+  for (let m = 1; m < space.long - 1; m += 3) {
+    const [x, z] = space.place(m, 0);
+    const room = space.inside(x, z);
+    assert.ok(room && room.ceiling - room.floor > 14, `room for a dragon ${m} m in`);
+    assert.ok(last === null || Math.abs(room.floor - last) < 0.4, `an even floor ${m} m in`);
+    last = room.floor;
+    for (const side of [-1, 1]) {
+      const { half, floor } = space.at(m);
+      assert.ok(space.inside(...space.place(m, side * (half - burrow.shelf - 0.5))) && !space.inside(...space.place(m, side * (half - burrow.shelf + 0.5))), `it ends at the houses ${m} m in`);
+      if (m > 16 && m < space.long - 16) for (const u of [0, 0.5, 0.8]) assert.ok(height(...space.place(m, side * u * half)) > floor + space.over(m, u * half) + 3, `earth above the street ${m} m in`);
+    }
+  }
+  for (const m of vents) assert.ok(height(...space.place(m, 0)) > space.at(m).floor + 25, 'hoods stand on the hill');
+  for (const [x, z] of [...turf, ...shacks]) for (const { line, width } of streets) assert.ok(edgeOf({ line, width }).edge(x, z) < -1.5, `nothing stands in the road at ${x}, ${z}`);
+  for (const { id, pos: [x, y, z], kind } of anchors) if (kind !== 'flight') assert.ok(Math.abs(height(x, z) - y) < 0.7, `${id} stands on the ground (${height(x, z).toFixed(1)})`);
+}
+
 // A square tower stops a dragon at its walls and not at corners it does not have.
 {
   const tower = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.5, 0.5, 1, 4).translate(0, 0.5, 0), new THREE.MeshBasicMaterial(), 1);

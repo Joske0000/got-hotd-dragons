@@ -200,6 +200,19 @@
       "modules": ["ascent.js", "castle.js"]
     },
     {
+      "id": "molestown",
+      "name": "Mole's Town",
+      "place": "moles-town",
+      "ground": "shared",
+      "base": "regions/molestown/",
+      "layout": "layout.json",
+      "terrain": "../../builder/ground.js",
+      "origin": [-3300, -84900],
+      "half_size": [560, 1200],
+      "load_distance": 5500,
+      "modules": ["village.js", "burrow.js", "../../builder/town.js"]
+    },
+    {
       "id": "stormsend",
       "name": "Storm's End",
       "place": "storms-end",
