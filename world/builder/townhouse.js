@@ -3,7 +3,7 @@
 // when a town asks for `style: 'city'`.
 import { dice } from './maths.js';
 
-export function createTownhouse(THREE, stage, { colours = {}, timbered = 0.28, shops = 0.3, washed = false } = {}) {
+export function createTownhouse(THREE, stage, { colours = {}, timbered = 0.28, shops = 0.3, washed = false, pitch = [0.62, 0.24], steps = 0.42 } = {}) {
   const { kit, mat, add, beside, near, shapes, pane } = stage;
   const C = {
     walls: ['#efe3c8', '#e0d2b2', '#f5ecd9', '#d6c8a8', '#ead4aa', '#dcd6c8'],
@@ -49,9 +49,9 @@ export function createTownhouse(THREE, stage, { colours = {}, timbered = 0.28, s
     const gabled = w < d * 1.12 && roll(4) < 0.75;
     const ry = gabled ? a + Math.PI / 2 : a;
     const [L, S] = gabled ? [D, W] : [W, D];
-    const rise = S * (0.62 + 0.24 * roll(5));
+    const rise = S * (pitch[0] + pitch[1] * roll(5));
     const roof = pick(C.roofs, 6);
-    const stepped = !wood && roll(7) < 0.42;
+    const stepped = !wood && roll(7) < steps;
     add(kit.prism, wood ? mat.plain : ashlar, x, top, z, L - 0.1, rise, S, { ry, color: wood ? pick(C.plaster, 3) : tone });
     kit.gable(slates, { x, y: top - 0.2, z, w: stepped ? L - 0.5 : L + 0.8, d: S + 0.9, rise: rise + 0.35, ry, thick: 0.26, color: roof });
     if (stepped) for (const s of [-1, 1]) for (let k = 0; k < 4; k++) {

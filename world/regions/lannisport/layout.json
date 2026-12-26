@@ -1,0 +1,176 @@
+{
+  "id": "lannisport",
+  "note": "Our own version of the city under the Rock: ochre houses under red tiles on a slope above a wide harbour, sandstone walls with round towers and square gatehouses that lions guard, four squares, a palace with a golden dome on the middle hill, a great sept with a ribbed dome, and the gilded tower of the goldsmiths. Straight streets run up from the sea (u south along the quay, n uphill to the east). Metres, +x east, +z south, heights above the sea.",
+  "frame": { "at": [-440, 0], "turn_deg": -90 },
+  "palette": { "stone": "#d0ad78", "stone_shade": "#9a7a50", "trim": "#efdcb4", "marble": "#f3e8d0", "gold": "#e2ac3c", "roof": "#c67e54", "gilded": "#c99a3a", "timber": "#6a4c33", "banner": "#8c1c20", "glow": "#ffb45e" },
+  "ground": {
+    "tones": { "paved": "#b89f7a", "lane": "#a68e6b", "road": "#94805f", "meadow": "#74793f" },
+    "streets": { "main": "paved", "lane": "lane", "path": "road", "yard": "lane" },
+    "forms": [
+      { "at": [100, 0], "radius": 1150, "rough": 120, "wood": 0.05, "farm": 0.6, "fray": 70 },
+      { "outline": [[-446, -410], [-446, 450], [320, 450], [320, -410]], "line": [[-440, 0, 3.4], [-380, 0, 5], [-290, 0, 9], [-140, 0, 17], [-10, 0, 24], [160, 0, 30], [320, 0, 35]], "profile": true, "slope": 110, "wood": 0, "farm": 0, "fray": 30 },
+      { "outline": [[-454, -420], [-454, 446], [-270, 446], [-270, -420]], "rocky": 2, "fray": 4 },
+      { "outline": [[-426, -376], [-426, 420], [-376, 420], [-376, -376]], "tone": "lane", "amount": 0.9, "bare": 1 },
+      { "outline": [[-456, -290], [-456, 320], [-560, 330], [-700, 240], [-700, -200], [-560, -300]], "top": -10, "slope": 22, "only": "dig" },
+      { "at": [0, 60], "radius": 70, "top": 37, "slope": 24, "tone": "paved", "amount": 0.95, "bare": 1, "wood": 0, "farm": 0 },
+      { "line": [[-107, 60, 17.5], [-54, 60, 37]], "width": 20, "profile": true, "slope": 5, "tone": "paved", "amount": 0.95, "bare": 1, "wood": 0, "farm": 0 },
+      { "at": [80, 312], "radius": 43, "top": 39, "slope": 4, "tone": "paved", "amount": 0.95, "bare": 1, "wood": 0, "farm": 0 },
+      { "at": [80, 236], "radius": 27, "top": 30, "slope": 18, "tone": "paved", "amount": 0.95, "bare": 1, "wood": 0, "farm": 0 },
+      { "line": [[80, 249, 30], [80, 272, 39]], "width": 22, "profile": true, "slope": 5, "tone": "paved", "amount": 0.95, "bare": 1, "wood": 0, "farm": 0 },
+      { "line": [[-440, 300], [-440, -260]], "width": 30, "top": 3.2, "slope": 2.5, "rocky": 2, "tone": "paved", "amount": 0.95, "bare": 1, "wood": 0, "farm": 0 },
+      { "line": [[-416, 290], [-416, -250]], "width": 26, "top": 3.4, "slope": 14, "rocky": 2, "tone": "paved", "amount": 0.7, "bare": 1, "wood": 0, "farm": 0 },
+      { "at": [-140, 60], "radius": 35, "top": 17.4, "slope": 14, "tone": "paved", "amount": 0.95, "bare": 1, "wood": 0, "farm": 0 },
+      { "at": [-140, -290], "radius": 26, "top": 17.2, "slope": 12, "tone": "paved", "amount": 0.95, "bare": 1, "wood": 0, "farm": 0 },
+      { "at": [-140, 330], "radius": 26, "top": 17.2, "slope": 12, "tone": "paved", "amount": 0.95, "bare": 1, "wood": 0, "farm": 0 },
+      { "at": [170, -20], "radius": 32, "top": 30.4, "slope": 14, "tone": "paved", "amount": 0.95, "bare": 1, "wood": 0, "farm": 0 },
+      { "at": [30, -650], "radius": 128, "top": 20, "slope": 90, "tone": "meadow", "amount": 0.4, "wood": 0, "farm": 0, "last": true },
+      { "line": [[-480, 330], [-610, 352], [-750, 270], [-820, 110]], "width": 24, "top": -6, "slope": 40, "only": "raise" },
+      { "line": [[-450, -300], [-590, -318], [-740, -220], [-812, -20]], "width": 24, "top": -6, "slope": 40, "only": "raise" }
+    ]
+  },
+  "streets": [
+    { "line": [[-424, 60], [-368, 60]], "width": 13, "kind": "main", "level": true, "empty": true },
+    { "line": [[-368, 60], [-250, 60], [-104, 60]], "width": 15, "kind": "main", "level": true },
+    { "line": [[-140, -384], [-140, -290], [-140, -110], [-140, 60], [-140, 200], [-140, 330], [-140, 424]], "width": 14, "kind": "main", "level": true },
+    { "line": [[-140, 60], [-100, -56], [0, -84], [100, -76], [170, -20], [240, -6], [300, 0]], "width": 14, "kind": "main", "level": true },
+    { "line": [[-140, 200], [-20, 196], [80, 236], [170, 190], [178, 80], [170, -20]], "width": 11, "kind": "main", "level": true },
+    { "line": [[-140, -290], [0, -288], [100, -220], [150, -76], [170, -20]], "width": 11, "kind": "main", "level": true },
+    { "line": [[-356, -376], [-358, -200], [-356, 60], [-358, 240], [-356, 418]], "width": 8, "kind": "main", "level": true },
+    { "line": [[-250, -378], [-252, -150], [-250, 60], [-252, 240], [-250, 420]], "width": 8, "kind": "main", "level": true },
+    { "line": [[-140, 330], [-20, 362], [30, 420]], "width": 8, "kind": "main", "level": true },
+    { "line": [[0, -380], [0, -288], [0, -84]], "width": 8, "kind": "main", "level": true },
+    { "line": [[-140, -396], [-120, -480], [-140, -560], [-160, -760], [-144, -900], [-140, -1050]], "width": 9, "kind": "path", "level": true, "empty": true },
+    { "line": [[-126, -520], [-60, -560], [-10, -600]], "width": 9, "kind": "path", "level": true, "empty": true },
+    { "line": [[310, 4], [420, 20], [560, -20], [740, 30], [960, 0], [1160, 40]], "width": 9, "kind": "path", "level": true, "empty": true },
+    { "line": [[-140, 438], [-160, 540], [-120, 700], [-140, 860], [-100, 1040]], "width": 9, "kind": "path", "level": true, "empty": true }
+  ],
+  "districts": [
+    { "outline": [[-366, -374], [-366, 52], [-176, 52], [-150, -374]], "angle_deg": 0, "spacing": 37, "cross": 84, "width": 5.5, "wave": 3, "worn": 0.95 },
+    { "outline": [[-366, 68], [-366, 418], [-150, 420], [-176, 68]], "angle_deg": 0, "spacing": 37, "cross": 84, "width": 5.5, "wave": 3, "worn": 0.95 },
+    { "outline": [[-128, -376], [-130, -100], [10, -94], [120, -84], [200, -40], [288, -14], [284, -140], [236, -292], [76, -370]], "angle_deg": 0, "spacing": 37, "cross": 84, "width": 5.5, "wave": 3, "worn": 0.95 },
+    { "outline": [[-130, 212], [-130, 420], [96, 422], [240, 334], [286, 156], [290, 14], [210, 6], [182, 180], [120, 204]], "angle_deg": 0, "spacing": 37, "cross": 84, "width": 5.5, "wave": 3, "worn": 0.95 },
+    { "outline": [[120, 100], [120, 180], [162, 180], [160, -40], [100, -62]], "angle_deg": 0, "spacing": 37, "cross": 84, "width": 5.5, "wave": 3, "worn": 0.95 },
+    { "outline": [[-200, 448], [-210, 620], [-80, 640], [-80, 450]], "angle_deg": 0, "spacing": 44, "cross": 84, "width": 5.5, "wave": 7, "worn": 0.5 }
+  ],
+  "keep": [
+    { "line": [[-440, 300], [-440, -260]], "width": 84 },
+    { "at": [-140, 60], "radius": 37 },
+    { "at": [-140, -290], "radius": 27 },
+    { "at": [-140, 330], "radius": 27 },
+    { "at": [170, -20], "radius": 35 },
+    { "at": [0, 60], "radius": 104 },
+    { "at": [80, 312], "radius": 66 },
+    { "at": [80, 236], "radius": 28 },
+    { "line": [[-114, 60], [-48, 60]], "width": 34 },
+    { "at": [30, -650], "radius": 136 },
+    { "line": [[-378, 428], [-378, 60], [-378, -386]], "width": 15 },
+    { "line": [[-378, -386], [-240, -392], [-140, -390], [80, -384], [250, -300], [298, -140], [302, 0], [298, 160], [250, 340], [100, 432], [-140, 430], [-378, 428]], "width": 15 },
+    { "at": [-378, 60], "radius": 21 },
+    { "at": [-140, -390], "radius": 21 },
+    { "at": [302, 0], "radius": 21 },
+    { "at": [-140, 430], "radius": 21 },
+    { "at": [-290, -180], "radius": 7 },
+    { "at": [-190, -120], "radius": 7 },
+    { "at": [-50, -220], "radius": 7 },
+    { "at": [30, -150], "radius": 7 },
+    { "at": [160, -230], "radius": 7 },
+    { "at": [-300, 120], "radius": 7 },
+    { "at": [-200, 240], "radius": 7 },
+    { "at": [-190, 150], "radius": 7 },
+    { "at": [-280, 380], "radius": 7 },
+    { "at": [210, 130], "radius": 7 },
+    { "at": [190, 280], "radius": 7 },
+    { "at": [80, -60], "radius": 7 },
+    { "at": [-260, -330], "radius": 7 },
+    { "at": [-10, 390], "radius": 7 }
+  ],
+  "walls": {
+    "high": 12,
+    "thick": 5,
+    "lines": [
+      {
+        "name": "water",
+        "line": [[-378, 428], [-378, 60], [-378, -386]],
+        "gates": [
+          { "name": "Harbour Gate", "at": [-378, 60], "facing_deg": -90 }
+        ]
+      },
+      {
+        "name": "land",
+        "line": [[-378, -386], [-240, -392], [-140, -390], [80, -384], [250, -300], [298, -140], [302, 0], [298, 160], [250, 340], [100, 432], [-140, 430], [-378, 428]],
+        "gates": [
+          { "name": "River Gate", "at": [-140, -390], "facing_deg": 180 },
+          { "name": "Gold Gate", "at": [302, 0], "facing_deg": 90 },
+          { "name": "Ocean Gate", "at": [-140, 430], "facing_deg": 0 }
+        ]
+      }
+    ]
+  },
+  "palace": { "at": [0, 60], "top": 37, "radius": 68, "steps": [[-107, 60, 17.5], [-54, 60, 37]] },
+  "sept": { "at": [80, 312], "top": 39, "radius": 22, "square": [80, 236] },
+  "squares": {
+    "middle": { "at": [-140, 60], "top": 17.4, "radius": 34 },
+    "river": { "at": [-140, -290], "top": 17.2 },
+    "ocean": { "at": [-140, 330], "top": 17.2 },
+    "guild": { "at": [170, -20], "top": 30.4 }
+  },
+  "towers": [[-290, -180, 34], [-190, -120, 41], [-50, -220, 30], [30, -150, 46], [160, -230, 33], [-300, 120, 37], [-200, 240, 44], [-190, 150, 31], [-280, 380, 35], [210, 130, 40], [190, 280, 32], [80, -60, 36], [-260, -330, 29], [-10, 390, 34]],
+  "harbour": {
+    "quay": [[-440, 300], [-440, -260]],
+    "deck": 3.2,
+    "swell": 0.6,
+    "piers": [
+      { "at": 0.1, "length": 104 },
+      { "at": 0.3, "length": 88 },
+      { "at": 0.6, "length": 104 },
+      { "at": 0.82, "length": 88 }
+    ],
+    "moles": [
+      { "line": [[-480, 330], [-610, 352], [-750, 270], [-820, 110]], "light": 46 },
+      { "line": [[-450, -300], [-590, -318], [-740, -220], [-812, -20]], "light": 20 }
+    ],
+    "clear": [
+      { "at": [-414, 60], "r": 13 }
+    ],
+    "goods": ["#e0b550", "#b8863a", "#a63a2a", "#d8c39a", "#7a4b2c"]
+  },
+  "field": { "at": [30, -650], "top": 20, "radius": 128 },
+  "farms": [[260, -520, 40], [460, -360, -120], [520, -150, 10], [460, 160, -60], [420, 360, 100], [120, 560, 20], [80, 700, -40], [-260, 760, 70], [-320, 560, -100], [680, 200, 150], [80, -820, 15], [-320, -840, 60], [40, 900, -20]],
+  "fleet": { "war": "#7a1d20", "oak": "#6b563c", "trade": "#e0c890", "plank": "#9a7c50" },
+  "town": {
+    "moss": 0.1,
+    "colours": { "stone": "#d2b07c", "dark": "#a08258", "trim": "#ecd9b0", "paving": "#ab936e", "roof": "#c67e54", "banner": "#8c1c20", "timber": "#6a4c33" },
+    "homes": {
+      "style": "city",
+      "widths": [7, 11.5],
+      "depths": [8.5, 11],
+      "inset": 1.5,
+      "timbered": 0.08,
+      "washed": true,
+      "steps": 0,
+      "pitch": [0.34, 0.12],
+      "shops": 0.32,
+      "colours": { "walls": ["#ecc98c", "#f3dcae", "#e2b272", "#f7e6c4", "#dba070", "#eed3a0", "#e6bd90"], "plaster": ["#f0d9ac", "#e6c48c"], "roofs": ["#cf8a5c", "#c27a50", "#d89a6a", "#b9714c", "#d08f64", "#c4805a", "#dba87a", "#bb7852", "#c98658", "#d2915f", "#d8ac50"], "doors": ["#4f6b58", "#7a3f34", "#52667a", "#6d5138", "#7d2a28"] }
+    },
+    "density": 0.97,
+    "gap": [0, 1.6],
+    "tall": 0.42,
+    "per_route": 26,
+    "squares": [
+      { "at": [-140, -290], "radius": 24, "stalls": 12 },
+      { "at": [-140, 330], "radius": 24, "stalls": 13 },
+      { "at": [80, 236], "radius": 20, "stalls": 4 }
+    ],
+    "cloths": ["#8a3a32", "#a5813f", "#6f4a3a", "#b09a74", "#5a4a58", "#7a6a4a", "#94604a"],
+    "livery": { "coat": "#7c1a1e", "cape": "#9c2226", "helm": "#d8ab4c" },
+    "awnings": ["#9c2226", "#e0b550", "#efe0bd", "#a85740"],
+    "trees": ["cypress", "orchard", "maple"],
+    "tree_count": 240,
+    "flock": { "at": [200, -820], "count": 60, "radius": 90 }
+  },
+  "dragon_anchors": [
+    { "id": "harbour_approach", "pos": [-1440, 170, 120], "yaw_deg": 90, "kind": "flight", "max_wingspan_m": 205 },
+    { "id": "middle_square", "pos": [-140, 17.4, 60], "yaw_deg": 90, "kind": "landing", "max_wingspan_m": 60 },
+    { "id": "tourney_field", "pos": [30, 20, -650], "yaw_deg": 180, "kind": "landing", "max_wingspan_m": 205 }
+  ]
+}

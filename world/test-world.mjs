@@ -6,6 +6,8 @@ import { createWorld } from './world.js';
 import { createRuins, strength } from './ruins.js';
 import { createFlight } from './flight.js';
 import { createLand } from './land.js';
+import { caveSpace } from './builder/caves.js';
+import { createSight } from './sight.js';
 
 const here = new URL('./', import.meta.url);
 const loadJson = async (path) => JSON.parse(await readFile(new URL(path, here)));
@@ -405,6 +407,22 @@ assert.ok(keeper.state.landed && Math.hypot(keeper.state.x - vault[0], keeper.st
   for (const [x, z] of shore) assert.ok(at(x, z) > -0.5 && at(x, z) < 6, `ships can be drawn up at ${x}, ${z} (${at(x, z).toFixed(1)})`);
 }
 
+// The camera stays out of walls, above the land and above the waves.
+{
+  // A house 10 m wide and 12 m high stands on flat land at 5 m; west of x = -50 lies the sea.
+  const ground = (x) => (x < -50 ? -9 : 5);
+  const floor = (x, z) => (Math.abs(x) < 5 && Math.abs(z) < 5 ? 17 : Math.max(0, ground(x)));
+  const sight = createSight({ ground, floor });
+  const point = (x, y, z) => ({ x, y, z, set(a, b, c) { Object.assign(this, { x: a, y: b, z: c }); }, distanceTo: (o) => Math.hypot(o.x - x, o.y - y, o.z - z) });
+  assert.ok(Math.abs(sight.free({ x: 20, y: 9, z: 0 }, { x: -1, y: 0, z: 0 }, 40) * 40 - 15) < 0.2, 'the way to the camera ends at the wall');
+  assert.equal(sight.free({ x: 20, y: 9, z: 0 }, { x: 1, y: 0, z: 0 }, 40), 1);
+  const go = (from, to) => (sight.keepOut(point(...from), to = point(...to)), to);
+  assert.ok(go([20, 9, 0], [-20, 9, 0]).x >= 5, 'a free camera does not fly through a house');
+  assert.ok(go([20, 9, 0], [20, -30, 0]).y > 6, 'nor under the ground');
+  assert.ok(go([-80, 9, 0], [-90, -30, 0]).y >= 3, 'nor under the sea');
+  assert.ok(go([20, 9, 0], [3, 9, 12]).z > 11, 'but along a wall');
+  assert.ok(sight.room({ x: 6, y: 9, z: 0 }) < 2 && sight.room({ x: 40, y: 9, z: 0 }) === 12);
+}
 // White Harbor: the city stands behind closed walls, the stair climbs evenly, ships find deep water behind the sea wall.
 {
   const { origin: [ox, oz], layout } = world.regions.find((r) => r.id === 'whiteharbor');
@@ -449,6 +467,86 @@ assert.ok(keeper.state.landed && Math.hypot(keeper.state.x - vault[0], keeper.st
   for (let u = -110; u < 240; u += 20) for (const n of [-34, -90]) assert.ok(at(...place(u, n)) < -4, `ships can lie at the quay at ${u}, ${n}`);
   const [p, q] = harbour.moles.map((m) => m.line.at(-1));
   assert.ok(at((p[0] + q[0]) / 2, (p[1] + q[1]) / 2) < -5 && Math.hypot(p[0] - q[0], p[1] - q[1]) > 80, 'a ship can sail in between the towers');
+}
+// Casterly Rock and Lannisport: neighbours that load together. The Rock is as high as told, its caves are open and
+// lead on, dragons fly into them; the city stands on even ground behind closed walls.
+{
+  const [rock, city] = ['casterlyrock', 'lannisport'].map((id) => world.regions.find((r) => r.id === id));
+  await world.stream({ x: rock.origin[0], z: rock.origin[1] });
+  assert.deepEqual(world.loaded().sort(), ['casterlyrock', 'lannisport']);
+  assert.deepEqual(errors, []);
+  assert.equal(city.origin[1] - rock.origin[1], rock.half_size[1] + city.half_size[1], 'the two share a border');
+  const height = ({ origin: [ox, oz] }) => (x, z) => land.getHeight(ox + x, oz + z);
+  for (const region of [rock, city]) {
+    assert.doesNotThrow(() => structuredClone(region.layout), 'the layout can be sent to a worker');
+    for (const { id, pos, kind } of region.layout.dragon_anchors) {
+      const ground = height(region)(pos[0], pos[2]);
+      assert.ok(kind === 'flight' ? pos[1] > ground + 60 : Math.abs(pos[1] - ground) < 1, `${id} is at the right height (${pos[1]}, ground ${ground.toFixed(1)})`);
+    }
+  }
+  {
+    const at = height(rock);
+    const { caves, ledges, roads, rock: { spine }, yard } = rock.layout;
+    const crest = Math.max(...spine.map(([x, z]) => at(x, z)));
+    assert.ok(crest > 270 && crest < 330, `the head stands ${crest.toFixed(0)} m high`);
+    for (const [name, { at: [x, z], size, radius, top }] of Object.entries(ledges)) for (let d = 0; d < 360; d += 30) {
+      const [s, c] = [Math.sin((d * Math.PI) / 180), Math.cos((d * Math.PI) / 180)];
+      const k = radius ? radius - 4 : Math.min(size[0] / 2 / Math.max(1e-6, Math.abs(s)), size[1] / 2 / Math.max(1e-6, Math.abs(c))) - 4;
+      const h = at(x + s * k, z + c * k);
+      if (roads.flat().some(([rx, rz]) => Math.hypot(x + s * k - rx, z + c * k - rz) < 16)) continue; // a road comes in
+      if (name !== 'gallery' && name !== 'terrace' && name !== 'garden') assert.ok(Math.abs(h - top) < 1.5, `${name} is level at ${d} degrees (${h.toFixed(1)}, not ${top})`);
+    }
+    assert.ok(Math.abs(at(-60, 600) - yard.top) < 0.5);
+    for (const line of roads) for (const [x, z, h] of line.slice(1, -1)) assert.ok(Math.abs(at(x, z) - h) < 2, `the road lies at ${h} at ${x}, ${z} (${at(x, z).toFixed(1)})`);
+    const [ox, oz] = rock.origin;
+    for (const cave of caves) {
+      const space = caveSpace(cave);
+      const [mx, mz] = space.place(0, cave.deep * 0.6);
+      const inside = world.ceiling(ox + mx, oz + mz, cave.floor + 22);
+      assert.ok(inside > cave.floor + 30 && inside < cave.floor + 90, `${cave.name} has a vault (${inside})`);
+      assert.ok(world.floor(ox + mx, oz + mz, cave.floor + 22) < cave.floor + 16, `${cave.name} has a floor below the mountain`);
+      assert.ok(at(mx, mz) > cave.floor + cave.high, `${cave.name} lies under rock (${at(mx, mz).toFixed(0)})`);
+      const [fx, fz] = space.place(0, -30);
+      assert.ok(at(fx, fz) < cave.floor + 1, `nothing blocks the way into ${cave.name} (${at(fx, fz).toFixed(1)})`);
+      // Flying straight at the mouth a dragon goes in instead of climbing the wall.
+      const flight = createFlight({ wingspan: 50, height: 9 });
+      const [sx, sz] = space.place(0, -190);
+      Object.assign(flight.state, { x: ox + sx, y: cave.floor + 17, z: oz + sz, yaw: space.a + Math.PI, speed: 45, landed: false });
+      let found = false;
+      for (let i = 0; i < 60 * 7 && !found; i++) {
+        flight.update(1 / 60, {}, (x, z, y) => world.floor(x, z, y), (x, z, y) => world.ceiling(x, z, y));
+        const { v } = space.find(flight.state.x - ox, flight.state.z - oz);
+        found = v > 25 && world.ceiling(flight.state.x, flight.state.z, flight.state.y) < Infinity;
+      }
+      assert.ok(found, `a dragon flies into ${cave.name}`);
+    }
+  }
+  const at = height(city);
+  const { frame, palace, sept, squares, walls, harbour } = city.layout;
+  const place = (u, n) => [frame.at[0] + n, frame.at[1] + u];
+  for (const { name, at: [x, z] } of walls.lines.flatMap((w) => w.gates)) for (const [u, v] of [[8, 0], [-8, 0], [0, 8], [0, -8]]) assert.ok(Math.abs(at(x + u, z + v) - at(x, z)) < 2, `the ${name} stands on even ground`);
+  for (const [name, { at: [x, z], top, radius = 22 }] of Object.entries({ palace: { ...palace, radius: 60 }, sept, ...squares })) for (let d = 0; d < 360; d += 20) {
+    if (name === 'palace' && Math.abs(d - 270) < 25) continue; // the stair cuts in
+    const h = at(x + Math.sin((d * Math.PI) / 180) * (radius - 2), z + Math.cos((d * Math.PI) / 180) * (radius - 2));
+    assert.ok(Math.abs(h - top) < 1.2, `${name} is level at ${d} degrees (${h.toFixed(1)}, not ${top})`);
+  }
+  // With the gates shut nobody walks from the fields into the city.
+  const lines = walls.lines.map((w) => w.line);
+  const shut = (x, z) => lines.some((line) => line.slice(1).some(([bx, bz], i) => {
+    const [ax, az] = line[i];
+    const t = Math.max(0, Math.min(1, ((x - ax) * (bx - ax) + (z - az) * (bz - az)) / ((bx - ax) ** 2 + (bz - az) ** 2)));
+    return Math.hypot(x - ax - t * (bx - ax), z - az - t * (bz - az)) < 4.5;
+  }));
+  const seen = new Set(['0,200']);
+  for (const spot of seen) {
+    const [u, n] = spot.split(',').map(Number);
+    assert.ok(Math.abs(u) < 600 && n > -100 && n < 900, 'the walls of Lannisport have a gap');
+    for (const [du, dn] of [[4, 0], [-4, 0], [0, 4], [0, -4]]) if (!shut(...place(u + du, n + dn))) seen.add(`${u + du},${n + dn}`);
+  }
+  assert.ok(seen.size > 20000);
+  for (let u = -240; u <= 280; u += 40) assert.ok(at(...place(u, -60)) < -5, `ships float before the quay at ${u}`);
+  assert.ok(at(...place(45, -400)) < -8, 'the way into the harbour is deep');
+  assert.ok(harbour.moles[0].light > 40);
 }
 
 // Highgarden: three terraces, ramps that lead through three gates, a maze one can get through, a bridge over deep water.
@@ -582,6 +680,26 @@ assert.ok(keeper.state.landed && Math.hypot(keeper.state.x - vault[0], keeper.st
   };
   assert.ok(through(0) > 40, 'a light dragon walks through the gate');
   assert.ok(through(-7) < 0, 'and not through the wall beside it');
+}
+
+// A square tower stops a dragon at its walls and not at corners it does not have.
+{
+  const tower = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.5, 0.5, 1, 4).translate(0, 0.5, 0), new THREE.MeshBasicMaterial(), 1);
+  const wide = 30 * Math.SQRT2;
+  tower.setMatrixAt(0, new THREE.Matrix4().compose(new THREE.Vector3(), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.PI / 4), new THREE.Vector3(wide, 40, wide)));
+  tower.userData.parts = true;
+  const region = { id: 'tower', origin: [0, 0], half_size: [200, 200], root: new THREE.Group().add(tower), terrain: { getHeight: () => 0 }, surface: () => 0, modules_: [{}] };
+  const ruins = createRuins(THREE, new THREE.Scene(), { effects: {}, world: { regions: [region], ground: () => 0, floor: () => 0, ceiling: () => Infinity } });
+  const past = (x) => {
+    const state = { x, y: 0, z: -60, yaw: 0, speed: 8, landed: true, hip: 5 };
+    for (let i = 0; i < 60 * 16; i++) {
+      state.z += 8 / 60;
+      ruins.update(1 / 60, state, { stand: 5.7, wingspan: 40, weight: 20 });
+    }
+    return Math.hypot(state.x - x, state.z - 68); // how far from where it would be on open ground
+  };
+  assert.ok(past(25) < 0.01, 'the way beside a square tower is free');
+  assert.ok(past(14) > 1, 'its walls are solid');
 }
 
 console.log('world and flight: ok');

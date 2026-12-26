@@ -93,11 +93,11 @@ function stoneMap(THREE) {
   return map;
 }
 
-function groundMaterial(THREE, kit, { eye, holes, stone, shingle }) {
+function groundMaterial(THREE, kit, { eye, holes, mouths, stone, shingle }) {
   const detail = kit.own(detailMap(THREE));
   const material = kit.material({ vertexColors: true, roughness: 1 });
   material.onBeforeCompile = (shader) => {
-    Object.assign(shader.uniforms, windOf(THREE), { landEye: eye, landHoles: holes, landDetail: { value: detail }, landStone: { value: stone }, landShingle: { value: shingle } });
+    Object.assign(shader.uniforms, windOf(THREE), { landEye: eye, landHoles: holes, landMouths: mouths, landDetail: { value: detail }, landStone: { value: stone }, landShingle: { value: shingle } });
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', `#include <common>
         attribute float low;
@@ -121,6 +121,7 @@ function groundMaterial(THREE, kit, { eye, holes, stone, shingle }) {
       .replace('#include <common>', `#include <common>
         uniform sampler2D landDetail;
         uniform vec4 landHoles[4];
+        uniform vec4 landMouths[8]; // two for each cave: x, z, sine and cosine of the way it looks; half its width, floor, height, depth
         varying vec3 vLand;
         varying vec3 vUp;
         varying vec4 vGrow; // snow, wood, fields, sand
@@ -148,6 +149,13 @@ function groundMaterial(THREE, kit, { eye, holes, stone, shingle }) {
         for (int i = 0; i < 4; i++) {
           vec4 hole = landHoles[i];
           if (vLand.x > hole.x && vLand.z > hole.y && vLand.x < hole.z && vLand.z < hole.w) discard;
+        }
+        // The face of a rock stands open where a cave begins, see builder/caves.js.
+        for (int i = 0; i < 8; i += 2) {
+          vec4 way = landMouths[i], size = landMouths[i + 1];
+          vec2 from = vLand.xz - way.xy;
+          float across = abs(from.x * way.w - from.y * way.z) / size.x, inwards = -dot(from, way.zw);
+          if (across < 1.0 && inwards > -12.0 && inwards < size.w && vLand.y > size.y + 0.4 && vLand.y < size.y + size.z * (1.0 - pow(across, 2.6))) discard;
         }
         #include <color_fragment>
         float landRange = length(vViewPosition);
@@ -483,6 +491,7 @@ export function createGround(THREE, { scene, map, land, regions, traces = null, 
   // ---------- Ground ----------
   const eye = { value: new THREE.Vector3() };
   const holes = { value: Array.from({ length: 4 }, () => new THREE.Vector4(1, 1, 0, 0)) };
+  const mouths = { value: Array.from({ length: 8 }, () => new THREE.Vector4(1, 1, 1, 0)) };
   const cliff = kit.own(stoneMap(THREE));
   const shingle = kit.own(stoneMap(THREE));
   workers.ask('stone', {}, 1).then((made) => {
@@ -491,7 +500,7 @@ export function createGround(THREE, { scene, map, land, regions, traces = null, 
       map.needsUpdate = true;
     }
   });
-  const template = groundMaterial(THREE, kit, { eye, holes, stone: cliff, shingle });
+  const template = groundMaterial(THREE, kit, { eye, holes, mouths, stone: cliff, shingle });
   // One material per size of square: the shader needs to know the size.
   const materials = new Map();
   const guests = regions.filter((r) => r.ground === 'shared');
@@ -792,6 +801,14 @@ export function createGround(THREE, { scene, map, land, regions, traces = null, 
         holes.value[n++].set(x - w + 3, z - d + 3, x + w - 3, z + d - 3);
       }
       for (; n < 4; n++) holes.value[n].set(1, 1, 0, 0);
+      let m = 0;
+      for (const { layout, origin: [ox, oz], modules_ } of regions) for (const cave of (modules_.length && layout.caves) || []) {
+        if (m === 8) break;
+        const a = (cave.facing_deg * Math.PI) / 180;
+        mouths.value[m++].set(cave.at[0] + ox, cave.at[1] + oz, Math.sin(a), Math.cos(a));
+        mouths.value[m++].set(cave.wide / 2, cave.floor, cave.high, cave.deep);
+      }
+      for (; m < 8; m += 2) mouths.value[m + 1].set(0.001, 0, 0, 0);
       if ((wait -= dt) <= 0) {
         wait = 0.12;
         layGround();

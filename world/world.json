@@ -159,6 +159,32 @@
       "half_size": [1500, 1500],
       "load_distance": 5500,
       "modules": ["castle.js", "city.js", "harbour.js", "den.js", "../../builder/town.js"]
+    },
+    {
+      "id": "casterlyrock",
+      "name": "Casterly Rock",
+      "place": "casterly-rock",
+      "ground": "shared",
+      "base": "regions/casterlyrock/",
+      "layout": "layout.json",
+      "terrain": "terrain.js",
+      "origin": [-37250, -5900],
+      "half_size": [1000, 1050],
+      "load_distance": 5500,
+      "modules": ["caves.js", "castle.js", "works.js"]
+    },
+    {
+      "id": "lannisport",
+      "name": "Lannisport",
+      "place": "lannisport",
+      "ground": "shared",
+      "base": "regions/lannisport/",
+      "layout": "layout.json",
+      "terrain": "../../builder/ground.js",
+      "origin": [-37050, -3800],
+      "half_size": [1250, 1050],
+      "load_distance": 5500,
+      "modules": ["city.js", "harbour.js", "../../builder/town.js"]
     }
   ]
 }

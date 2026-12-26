@@ -40,7 +40,8 @@ export function createModule(THREE, options = {}) { ... }
 ### Hollow buildings and soft things
 
 - The world makes every module solid as seen from above. A building that can be entered returns `interior(x, z)`:
-  `{ floor, ceiling }` in world heights where there is a room or a passage at that point, otherwise `null`.
+  `{ floor, ceiling }` in world heights where there is a room or a passage at that point, otherwise `null`. Where water
+  stands inside, `floor` is its surface and `bed` the ground below it.
 - Plants, cloth and other things a dragon can push through set `mesh.userData.soft = true`, so nothing lands on them.
 
 ### Shared tools

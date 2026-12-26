@@ -32,6 +32,7 @@ The wings beat faster when speeding up or climbing, and slower or not at all whe
 | `gait.js` | walking: feet planted in the world, bending knees, wings on their knuckles |
 | `rig.js` | loads a dragon model and adds the hooks `gait.js` needs; the files in `dragons/` stay as they are |
 | `surface.js` | height map of a loaded region seen from above, so buildings are solid |
+| `sight.js` | keeps a camera out of walls, above the ground and above the waves; used here and by `kings-landing/viewer.html` |
 | `ruins.js` | houses, walls and towers that give way under a heavy dragon, and hold a light one |
 | `body.js` | where the parts of the body are, for whatever they run into |
 | `traces.js` | prints in snow and foam on water round the dragon, as one picture that shaders read |
@@ -57,6 +58,8 @@ The wings beat faster when speeding up or climbing, and slower or not at all whe
 | `regions/sunspear/` | the desert city: `palace.js` tower of the sun, spear tower, ship-shaped keep and court, `walls.js` three winding walls, gates, cloths over the lanes and port, `gardens.js` water gardens, riding ground and groves, `parts.js` sun and spear, domes, hull, arcades, pools |
 | `regions/pyke/` | the castle in the sea: `castle.js` crescent wall, keeps on pillars, bridges and salt tower, `harbour.js` port, beached longships, sheds, lord's tower, ruined sept, shrine, furnaces and field walls, `parts.js` kraken, rope bridge, ship shed, fish rack |
 | `regions/whiteharbor/` | the white city of the north: `castle.js` castle and mermaid stair, `city.js` walls, gates, sept, fountain yard, mint, mills and farms, `harbour.js` quay, sea wall and ships, `den.js` old black den and seal rock, `parts.js` sea folk, emblem, trident, seal |
+| `regions/casterlyrock/` | the castle in a rock like a lying lion: `terrain.js` the rock, `caves.js` the Lion's Mouth and the harbour cave, `castle.js` yard, windows and balconies in the cliffs, golden gallery, garden, summer keep and ring fort, `works.js` gold mines and farms |
+| `regions/lannisport/` | the city under the Rock: `city.js` walls and lion gates, squares, palace, great sept, goldsmiths' tower, family towers, tourney field and farms, `harbour.js` quay, moles with the great light, ships, `parts.js` lions in stone and gold, the lion of the shield, colours (shared with the Rock) |
 | `builder/` | parts for new towns, see below |
 | `REFERENCE.md` | short research notes, to help choose what to build next |
 | `PLAN.md` | build order |
@@ -88,12 +91,13 @@ Most of a town can be written down in its `layout.json`; `regions/winterfell/` i
 |---|---|
 | `builder/ground.js` | use it as `terrain` with shared ground: `layout.ground.forms` level, dig, raise and colour the land, `snow` lays or clears snow, `last` puts parks over trodden ground, `sand` clears the desert's sand |
 | `builder/mount.js` | `ground.js` with a mountain on top: `layout.mountain` has peaks, ridges and gorges that lead a way up (Eyrie, Driftmark) |
+| `builder/caves.js` | caves under shared land: `layout.caves` says where a mouth is, `ground.js` of the world leaves the rock face open there, the region builds what lies behind, `caveSpace` gives its walls, floor and `interior` (Casterly Rock) |
 | `builder/plan.js` | streets drawn by hand (`streets`) and quarters filled with lanes (`districts`); `keep` stays free |
 | `builder/town.js` | a whole module: houses along the streets, squares with stalls, lamps, trees, people, sheep, landing stages with boats (`layout.town`, `piers`) |
 | `builder/homes.js` | houses of logs and rubble with steep roofs; with `style: 'city'` it lines the streets with `builder/townhouse.js`, with `style: 'mud'` with `builder/mudhouse.js` |
-| `builder/townhouse.js` | tall houses of stone, some timbered above, with stepped gables, dormers, turrets and shops |
+| `builder/townhouse.js` | tall houses of stone, some timbered above, with stepped gables, dormers, turrets and shops; `washed` walls, `pitch` and `steps` of the roofs can be set |
 | `builder/mudhouse.js` | flat-roofed houses of mud and straw with rooms and awnings on the roof, small domes, wind towers and shops |
-| `builder/port.js` | quay, warehouses, landing stages with ships, cranes and moles with lights (Driftmark, Oldtown, Sunspear, Pyke, White Harbor); `shed` builds other warehouses |
+| `builder/port.js` | quay, warehouses, landing stages with ships, cranes and moles with lights (Driftmark, Oldtown, Sunspear, Pyke, White Harbor, Lannisport); `shed` builds other warehouses |
 | `builder/stage.js` | parts for castles: `tower`, `curtain`, `gatehouse` (dragons that fit can walk through), `hall`, `bridge`, `statue`, `well`, `banner`, `torch`, `brazier`, smoke, barrels and crates; `finish` adds people and trees |
 | `builder/weirwood.js` | a white tree with red leaves and a face, `sad` or `angry` |
 | `builder/shapes.js`, `builder/boats.js`, `builder/maths.js` | domes, arches, stone figures, rocks; boats; plane geometry |
@@ -149,6 +153,8 @@ These live in `kings-landing/shared/`, so cities and the open land use the same 
   flames go too. A building stands again once its region has been left and loaded anew.
 - Heights for `flight.js`: exactly 0 is the open sea, where a dragon cannot stand; below 0 is the bed of a river or of
   shallows, which it wades or swims through.
+- `flight.js`: a dragon in the air rises before a wall, but flies into an opening its wings fit in (`interior` with a wide
+  and high enough room). `interior` may add `bed`, the ground below the water in there.
 - `woodland.js`: trees bend, break and fall when a dragon walks or flies into them.
 - `fields.js`: farmland, its crops and hedges, once in JavaScript and once in GLSL. Change both together.
 - `outworks` in `world.json` (`[x0, z0, x1, z1]` in metres from the origin of the region): a part of a region with

@@ -21,6 +21,7 @@ One piece at a time; each is usable as soon as it is added to `world.json`. The 
 | 15 | Sunspear: three winding walls with three gates in one line, a palace with a dome of gold and glass, a spear of a tower and a keep like a ship, a mud-brick city, a port, water gardens, date groves | done |
 | 16 | Pyke: a crescent wall across a headland, keeps on five pillars in the sea joined by a stone bridge, a covered way and swinging bridges of rope, a salt-white tower, a poor port with longships on the shingle, ship sheds, furnaces, dry stone walls | done |
 | 17 | White Harbor: straight streets of whitewashed houses inside white walls, a stair between mermaids with lamps up to the pale castle, a sept under a white dome, the black old den with its heart tree, a harbour behind a sea wall with towers, a fortified rock full of seals | done |
+| 18 | Casterly Rock and Lannisport: a lion of rock 300 m high by the sea with windows, balconies and halls in its cliffs, a cavern as its gate, a sea cave with ships, a summer keep and a beacon on top, gold mines; beside it a walled city of ochre houses with four squares, a palace, a great sept with a ribbed dome, a gilded tower and a wide harbour | done |
 
 ## Places still to be built
 
@@ -29,8 +30,6 @@ One piece at a time; each is usable as soon as it is added to `world.json`. The 
 | Castle Black and the Wall | the far north | a wall of ice from coast to coast, a small dark castle at its foot, a lift |
 | Riverrun | the Riverlands | a three-sided castle between two rivers and a moat |
 | Gulltown | the Vale | a walled port on a bay under the mountains |
-| Casterly Rock | the Westerlands | a castle inside and on top of a huge rock by the sea |
-| Lannisport | the Westerlands | a rich walled port with golden roofs |
 | Storm's End | the Stormlands | one colossal drum tower behind a smooth curved wall on a cliff |
 | The Stepstones | the Narrow Sea | bare islands, caves, wrecks and a war camp |
 

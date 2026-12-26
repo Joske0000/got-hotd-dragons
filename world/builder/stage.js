@@ -209,7 +209,8 @@ export function createStage(THREE, { id, terrain, quality = 'medium', seed = 11,
   function gatehouse(x, z, a, { y, high = 20, wide = 8, deep = 13, r = 7.5, top = 'crown', towers = high + 7, n = 0, flags = true } = {}) {
     const at = (u, v) => beside(x, z, a, u, v);
     const span = wide + 5;
-    passages.push({ x, z, a, w: wide / 2 - 0.3, d: deep / 2 + 1.4, floor: y, ceiling: y + high * 0.6 });
+    // It reaches past the battlements and the soft edge (a good metre) they have in the height map of the region.
+    passages.push({ x, z, a, w: wide / 2 - 0.3, d: deep / 2 + 2.2, floor: y, ceiling: y + high * 0.6 });
     add(shapes.arch(wide / span / 2, 0.36, 0.62, true), mat.stone, x, y, z, span, high, deep, { ry: a });
     add(kit.box, mat.trim, x, y + high, z, span + 1, 0.7, deep + 1.2, { ry: a });
     for (const f of [-1, 1]) {

@@ -91,7 +91,9 @@ export async function createWorld(THREE, { scene, config, loadJson, loadModule, 
       return region ? region.terrain.getHeight(x - region.origin[0], z - region.origin[1]) : land ? land.getHeight(x, z) : 0;
     },
     // The ground below the water, which floor() leaves out.
-    bed(x, z) {
+    bed(x, z, y) {
+      const inside = room(x, z, y);
+      if (inside) return inside.bed ?? inside.floor;
       const region = regions.find((r) => distanceToRegion(r, x, z) === 0);
       if (!region) return land ? land.getHeight(x, z) : 0;
       const [lx, lz] = [x - region.origin[0], z - region.origin[1]];

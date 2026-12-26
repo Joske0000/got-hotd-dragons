@@ -53,6 +53,13 @@ export function createRuins(THREE, scene, { world, effects }) {
 
   // ---------- What stands in a region ----------
   const box = new THREE.Box3();
+  /** A four-sided column has its corners on the axes: its box would stick out far beyond its walls. */
+  function onEdge(geometry, half) {
+    const { array } = geometry.attributes.position;
+    for (let k = 0; k < array.length; k += 3) if (Math.abs(array[k]) + Math.abs(array[k + 2]) > half * 1.03) return false;
+    return true;
+  }
+
   function indexOf(region) {
     if (!region.surface) return null;
     if (indexes.has(region.surface)) return indexes.get(region.surface);
@@ -68,6 +75,7 @@ export function createRuins(THREE, scene, { world, effects }) {
       box.copy(mesh.geometry.boundingBox);
       const [bw, bh, bd] = [box.max.x - box.min.x, box.max.y - box.min.y, box.max.z - box.min.z];
       const [bx, bz] = [(box.max.x + box.min.x) / 2, (box.max.z + box.min.z) / 2];
+      const edge = Math.abs(bw - bd) < 0.01 && onEdge(mesh.geometry, bw / 2);
       const e = mesh.instanceMatrix.array;
       for (let i = 0, o = 0; i < mesh.count; i++, o += 16) {
         const [x, z] = [e[o + 12] + w[12], e[o + 14] + w[14]];
@@ -85,6 +93,11 @@ export function createRuins(THREE, scene, { world, effects }) {
           x: x + e[o] * bx + e[o + 8] * bz, z: z + e[o + 2] * bx + e[o + 10] * bz,
           ux: e[o] / sx, uz: e[o + 2] / sx, vx: e[o + 8] / sz, vz: e[o + 10] / sz, hw: (sx * bw) / 2, hd: (sz * bd) / 2,
         };
+        if (edge && Math.abs(sx - sz) < sx * 0.01) {
+          const { ux, uz, vx, vz } = body;
+          const k = Math.SQRT1_2;
+          Object.assign(body, { ux: (ux + vx) * k, uz: (uz + vz) * k, vx: (vx - ux) * k, vz: (vz - uz) * k, hw: body.hw * k, hd: body.hd * k });
+        }
         body.floor = region.terrain.getHeight(body.x - ox, body.z - oz);
         if (hi - body.floor < 1.8) continue;
         body.high = hi - body.floor;

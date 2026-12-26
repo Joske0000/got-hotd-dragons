@@ -1,0 +1,59 @@
+{
+  "id": "casterlyrock",
+  "note": "Our own version of the castle inside a rock: a lion of stone 300 m high that lies by the western sea with its face to the south. Under its chin a cavern opens, the way in; ships sail into another one on the side of the sea. Windows, balconies and arcades are cut into the walls, a summer keep and an old ring fort stand on top, gold is mined behind it. Metres, +x east, +z south, heights above the sea.",
+  "palette": { "stone": "#c2a67c", "stone_shade": "#8d7655", "trim": "#e0cda4", "marble": "#efe4cc", "gold": "#e2ac3c", "roof": "#8e3a2c", "gilded": "#c99a3a", "timber": "#5b4430", "banner": "#8c1c20", "rock": "#8f7c5f", "glow": "#ffb45e" },
+  "rock": { "spine": [[-30, 380, 292, 150], [-34, 290, 304, 150], [-60, 130, 226, 138], [-80, -60, 214, 178], [-82, -330, 254, 198], [-46, -540, 150, 116], [-10, -650, 66, 62]] },
+  "caves": [
+    { "name": "mouth", "at": [-30, 529], "facing_deg": 0, "floor": 14, "wide": 66, "high": 58, "deep": 176, "rise": [[0, 0], [58, 0], [108, 15], [176, 15]] },
+    { "name": "harbour", "at": [-255, -60], "facing_deg": -90, "floor": 0, "wide": 50, "high": 40, "deep": 140, "water": true }
+  ],
+  "ground": {
+    "tones": { "paved": "#b09a78", "lane": "#a08a6a", "road": "#94805f", "lawn": "#6a7a40", "meadow": "#74793f", "spoil": "#93805e" },
+    "streets": { "main": "paved", "lane": "lane", "path": "road", "yard": "lane" },
+    "forms": [
+      { "at": [-40, 40], "radius": 700, "rough": 60, "wood": 0.1, "farm": 0.35, "fray": 60 },
+      { "outline": [[-128, 530], [-122, 642], [-86, 672], [26, 672], [66, 640], [72, 530]], "top": 14, "slope": 34, "rocky": 2, "tone": "paved", "amount": 0.95, "bare": 1, "wood": 0, "farm": 0 },
+      { "at": [-75, -55], "size": [112, 170], "top": 206, "slope": 14, "tone": "lawn", "amount": 0.7, "bare": 0.36, "wood": 0, "farm": 0 },
+      { "at": [56, -62], "size": [62, 150], "top": 112, "slope": 9, "tone": "paved", "amount": 0.95, "bare": 1, "wood": 0, "farm": 0 },
+      { "at": [74, 322], "size": [44, 124], "top": 164, "slope": 10, "tone": "paved", "amount": 0.95, "bare": 1, "wood": 0, "farm": 0 },
+      { "at": [-190, -262], "size": [44, 150], "top": 186, "slope": 10, "tone": "paved", "amount": 0.95, "bare": 1, "wood": 0, "farm": 0 },
+      { "at": [-80, -330], "radius": 68, "top": 246, "slope": 14, "tone": "paved", "amount": 0.95, "bare": 1, "wood": 0, "farm": 0 },
+      { "at": [-34, 334], "radius": 46, "top": 292, "slope": 12, "tone": "paved", "amount": 0.95, "bare": 1, "wood": 0, "farm": 0 },
+      { "line": [[0, 640, 14], [106, 570, 17.1], [128, 520, 26], [138, 450, 40], [136, 340, 58], [124, 220, 76], [106, 100, 95], [84, 0, 112]], "width": 10, "profile": true, "slope": 7, "tone": "road", "amount": 0.9, "bare": 1, "wood": 0, "farm": 0, "rocky": 2 },
+      { "line": [[62, -128, 112], [112, -236, 140], [104, -340, 166], [44, -430, 190], [-60, -462, 220], [-134, -424, 238], [-121, -389, 246], [-112, -372, 246]], "width": 10, "profile": true, "slope": 7, "tone": "road", "amount": 0.9, "bare": 1, "wood": 0, "farm": 0, "rocky": 2 },
+      { "line": [[-80, -262, 246], [-78, -190, 224], [-76, -140, 206]], "width": 10, "profile": true, "slope": 7, "tone": "road", "amount": 0.9, "bare": 1, "wood": 0, "farm": 0, "rocky": 2 },
+      { "line": [[-70, 24, 206], [-62, 120, 224], [-46, 220, 262], [-36, 292, 292]], "width": 10, "profile": true, "slope": 7, "tone": "road", "amount": 0.9, "bare": 1, "wood": 0, "farm": 0, "rocky": 2 },
+      { "line": [[-30, 662, 14], [-29, 704, 10], [-26, 752, 5.5], [-10, 800, 4]], "width": 22, "profile": true, "slope": 16, "tone": "road", "amount": 0.8, "bare": 1, "wood": 0, "farm": 0 },
+      { "at": [250, 640], "radius": 84, "top": 21, "slope": 70, "tone": "meadow", "amount": 0.4, "wood": 0, "farm": 0, "last": true },
+      { "at": [236, -300], "size": [92, 80], "top": 62, "slope": 40, "tone": "spoil", "amount": 0.85, "bare": 1, "wood": 0, "farm": 0 }
+    ]
+  },
+  "streets": [
+    { "line": [[-30, 676], [-26, 760], [20, 860], [52, 960], [60, 1055]], "width": 9, "kind": "path", "level": true, "empty": true },
+    { "line": [[-26, 760], [70, 740], [180, 680], [250, 640]], "width": 9, "kind": "path", "level": true, "empty": true },
+    { "line": [[250, 640], [330, 480], [340, 250], [330, 20], [290, -180], [236, -280]], "width": 9, "kind": "path", "level": true, "empty": true }
+  ],
+  "yard": { "outline": [[-128, 530], [-122, 642], [-86, 672], [26, 672], [66, 640], [72, 530]], "top": 14, "gate": [-30, 672] },
+  "roads": [
+    [[0, 640, 14], [106, 570, 17.1], [128, 520, 26], [138, 450, 40], [136, 340, 58], [124, 220, 76], [106, 100, 95], [84, 0, 112]],
+    [[62, -128, 112], [112, -236, 140], [104, -340, 166], [44, -430, 190], [-60, -462, 220], [-134, -424, 238], [-121, -389, 246], [-112, -372, 246]],
+    [[-80, -262, 246], [-78, -190, 224], [-76, -140, 206]],
+    [[-70, 24, 206], [-62, 120, 224], [-46, 220, 262], [-36, 292, 292]]
+  ],
+  "ledges": {
+    "garden": { "at": [-75, -55], "size": [112, 170], "top": 206 },
+    "gallery": { "at": [56, -62], "size": [62, 150], "top": 112 },
+    "terrace": { "at": [74, 322], "size": [44, 124], "top": 164 },
+    "west": { "at": [-190, -262], "size": [44, 150], "top": 186 },
+    "keep": { "at": [-80, -330], "radius": 68, "top": 246 },
+    "crown": { "at": [-34, 334], "radius": 46, "top": 292 }
+  },
+  "mine": { "at": [236, -300], "size": [92, 80], "top": 62 },
+  "fleet": { "war": "#7a1d20", "oak": "#6b563c", "trade": "#d8c79c", "plank": "#9a7c50" },
+  "dragon_anchors": [
+    { "id": "sea_approach", "pos": [-900, 190, 520], "yaw_deg": 120, "kind": "flight", "max_wingspan_m": 205 },
+    { "id": "lions_mouth", "pos": [-30, 14, 600], "yaw_deg": 0, "kind": "landing", "max_wingspan_m": 110 },
+    { "id": "garden", "pos": [-75, 206, -30], "yaw_deg": 180, "kind": "landing", "max_wingspan_m": 90 },
+    { "id": "meadow", "pos": [250, 21, 640], "yaw_deg": 90, "kind": "landing", "max_wingspan_m": 160 }
+  ]
+}

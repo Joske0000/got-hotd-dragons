@@ -99,14 +99,22 @@ export function createFlight({ wingspan = 100, stand = clamp(wingspan * 0.09, 0.
 
   /** How steeply the nose has to point up to clear the ground of the next few seconds, and how soon that matters. */
   const way = { pitch: 0, soon: 0 };
-  function lookAhead(floor) {
+  function lookAhead(floor, ceiling) {
     way.pitch = way.soon = 0;
     const [sin, cos] = [Math.sin(state.yaw), Math.cos(state.yaw)];
     const reach = Math.max(wingspan * 1.2, state.speed * 3.4);
     // Just off the ground, the ground itself is no obstacle yet.
     const room = stand + (stand * 0.3 + 3) * clamp(aloft / 2.5, 0, 1) ** 2 - stand * 0.3 * state.launch;
+    // An opening ahead that is wide and high enough for the wings, such as a cave, is a way in and no wall.
+    const opens = (d) => [-0.22, 0, 0.22].every((side) => {
+      const u = side * wingspan;
+      const [x, z] = [state.x + sin * d + cos * u, state.z + cos * d - sin * u];
+      const roof = ceiling(x, z, state.y);
+      return roof < Infinity && roof - state.y > stand * 0.7 && roof - floor(x, z, state.y) > stand * 2;
+    });
     for (let k = 1; k <= 9; k++) {
       const d = reach * (k / 9) ** 1.5;
+      if (opens(d)) return;
       const rise = floor(state.x + sin * d, state.z + cos * d, state.y) + room - state.y;
       if (rise <= 0) continue;
       const pitch = Math.atan2(rise, d);
@@ -142,7 +150,7 @@ export function createFlight({ wingspan = 100, stand = clamp(wingspan * 0.09, 0.
     state.turnRate = ease(state.turnRate, -turn * 0.75 * agility, 5, dt);
     state.yaw += state.turnRate * dt;
     // Rising ground ahead: go up in good time, unless the dragon is meant to come down there.
-    if (roof === Infinity && !landing && !(throttle < 0) && !(climb < 0 && height < flareHeight)) lookAhead(floor);
+    if (roof === Infinity && !landing && !(throttle < 0) && !(climb < 0 && height < flareHeight)) lookAhead(floor, ceiling);
     else way.pitch = way.soon = 0;
     const over = way.pitch > 0.03 ? Math.min(1.2, way.pitch * 1.12 + 0.05) : -Infinity;
     const lifting = over > climb * 0.65;

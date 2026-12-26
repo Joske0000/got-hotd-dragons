@@ -191,3 +191,26 @@ whole port: longships in a row on the shingle, turf-roofed sheds, a shrine of wh
 
 Our own answer: the grid turned towards the bay, the shape of castle and sea wall, copper roofs, the chain at the harbour
 mouth, the farms and mills. The castle stands on the hill that the ground there offers, so the stair is one straight line.
+
+## Studied for Casterly Rock and Lannisport
+
+- The Rock is a colossal hill beside the western sea, carved out over thousands of years: halls, stables, dungeons, ship
+  landings and gold mines lie inside it, a ring fort crowns it. From the west it is said to look like a lion at rest
+  ([Casterly Rock](https://awoiaf.westeros.org/index.php/Casterly_Rock)).
+- Its main entrance is a huge natural cavern, some 60 m high, with steps wide enough for twenty riders side by side
+  ([Lion's Mouth](https://awoiaf.westeros.org/index.php/Lion%27s_Mouth)).
+- It holds a golden gallery, a hall of heroes and a stone garden with a twisted weirwood in a cave. The author has named
+  the Rock of Gibraltar as what he had in mind ([Book Analysis](https://bookanalysis.com/game-of-thrones/casterly-rock/),
+  [WesterosCraft](https://westeroscraft.com/projects/casterly-rock)).
+- In the seventh season the castle of Trujillo in Spain stood in for it: square towers of warm granite over a plain
+  ([Watchers on the Wall](https://watchersonthewall.com/trujillo-castle-filming-game-of-thrones/),
+  [Extremadura](https://turismoextremadura.juntaex.es/en/ven-a-extremadura/Game-of-thrones-scenarios)).
+- Lannisport lies about a mile south of it: walls of sandstone and brick, round towers, square gatehouses with lions,
+  gates to the south, north and east, a palace on a hill in the middle, a great sept with a dome, a harbour and its
+  light, goldsmiths, a tourney ground outside the north gate
+  ([Lannisport](https://iceandfire.fandom.com/wiki/Lannisport), [WesterosCraft](https://westeroscraft.com/projects/lannisport)).
+  Players who built it before us looked at Florence.
+
+Our own answer: the lie of the lion with its head to the south over the cavern, the arcades and balconies in the cliffs,
+the harbour cave on the sea side, the gallery on an eastern ledge, the garden on the back, the grid, squares and hills of
+the city. The hall of heroes and the stone garden are not built; the gate at the top of the stair stays shut.
