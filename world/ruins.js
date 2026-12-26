@@ -3,13 +3,15 @@
 // in or against such a body belongs to it. A dragon that is heavy enough brings a body down with all its pieces and
 // leaves a heap of rubble; one that is too light is held up by it, and can stand on its roof. What stood on a body that
 // is gone comes down after it. Fire (blaze.js) blackens bodies, takes their roofs and brings houses down.
-// The world remembers: a region that is loaded again gets its ruins back.
+// The world remembers: a region that is loaded again gets its ruins back, also on the next visit (memory.js). Bodies are
+// known by their place and not by their number, so ruins stay where they are when something else is built in a region.
 import { ruinsOf } from '../kings-landing/shared/ruin.js';
 import { bodyAt, PARTS } from './body.js';
 
 const G = 9.81;
 const BIN = 12; // metres, squares that hold pieces
 const YARD = 24; // and those that hold bodies
+const FIELD = 64; // and those that hold large pieces
 const STONES = 7000;
 const BEAMS = 2400;
 const WIDE = 9; // metres; pieces longer than that can rest on more than one body
@@ -19,13 +21,18 @@ const key = (x, z, size) => Math.floor(x / size) * 65536 + Math.floor(z / size);
 /** Tons a dragon has to weigh to break a body `wide` metres thick that rises `high` metres over the ground. */
 export const strength = (wide, high) => 45 + wide * high * (wide < 8 && high > wide * 2.2 ? 0.95 : 0.55);
 
-export function createRuins(THREE, scene, { world, effects }) {
+/** `burning()` gives the houses on fire, as { body, fuel }. */
+export function createRuins(THREE, scene, { world, effects, burning = () => [] }) {
   const listeners = ruinsOf(THREE);
   const indexes = new WeakMap(); // region.surface -> index
-  const building = new Map(); // region.surface -> generator, while its index is being made
-  const ledger = new Map(); // region id -> { fallen: Map(number of a body -> how), sooty: Map(number -> how black), gutted: Set }
+  const building = new Map(); // region.surface -> { region, work }: a generator, while its index is being made
+  const ledger = new Map(); // region id -> { fallen: Map(name of a body -> how), sooty: Map(name -> how black), gutted: Set }
+  const news = new Set(); // ids of regions with something new in the ledger
+  let recalling = false;
+  const nameOf = (b) => (b.name ??= [b.x - b.region.origin[0], b.z - b.region.origin[1], b.lo, b.hi].map((v) => Math.round(v * 10)).join(' '));
   const pageOf = (region) => {
     if (!ledger.has(region.id)) ledger.set(region.id, { fallen: new Map(), sooty: new Map(), gutted: new Set() });
+    if (!recalling) news.add(region.id);
     return ledger.get(region.id);
   };
   const falling = [];
@@ -48,17 +55,17 @@ export function createRuins(THREE, scene, { world, effects }) {
     flat.computeVertexNormals();
     return flat;
   }
-  const heap = (geometry, count) => {
+  const heap = (geometry, count, long = false) => {
     const mesh = new THREE.InstancedMesh(geometry, new THREE.MeshStandardMaterial({ roughness: 0.95 }), count);
     mesh.setColorAt(0, new THREE.Color());
     mesh.castShadow = mesh.receiveShadow = true;
     mesh.frustumCulled = false;
     mesh.count = 0;
     group.add(mesh);
-    return { mesh, next: 0, most: count, total: 0 };
+    return { mesh, next: 0, most: count, total: 0, long };
   };
   const stones = heap(broken(new THREE.BoxGeometry(1, 0.7, 0.85, 2, 2, 2), 0.09), STONES);
-  const beams = heap(broken(new THREE.BoxGeometry(0.16, 0.16, 1, 1, 1, 3), 0.05), BEAMS);
+  const beams = heap(broken(new THREE.BoxGeometry(0.16, 0.16, 1, 1, 1, 3), 0.05), BEAMS, true);
 
   // ---------- What stands in a region ----------
   const box = new THREE.Box3();
@@ -72,7 +79,7 @@ export function createRuins(THREE, scene, { world, effects }) {
   function indexOf(region) {
     if (!region.surface) return null;
     if (!indexes.has(region.surface)) {
-      const work = building.get(region.surface) ?? build(region);
+      const work = building.get(region.surface)?.work ?? build(region);
       while (!work.next().done);
       building.delete(region.surface);
     }
@@ -144,9 +151,19 @@ export function createRuins(THREE, scene, { world, effects }) {
         }
       }
     }
-    const index = { region, bins, bodies, list, large };
+    // Every fall asks for the large pieces round it.
+    const spans = new Map(); // square of FIELD metres -> pieces
+    for (let n = 0; n < large.length; n += 3) {
+      const [mesh, i, itself] = [large[n], large[n + 1], large[n + 2]];
+      if (itself) continue;
+      const [x, z] = [mesh.instanceMatrix.array[i * 16 + 12] + mesh.matrixWorld.elements[12], mesh.instanceMatrix.array[i * 16 + 14] + mesh.matrixWorld.elements[14]];
+      const field = key(x, z, FIELD);
+      if (!spans.has(field)) spans.set(field, []);
+      spans.get(field).push({ mesh, i, x, z });
+    }
+    const index = { region, bins, bodies, list, spans, ruins: [] };
     indexes.set(surface, index);
-    recall(index);
+    yield* recall(index);
   }
   const here = (x, z) => {
     for (const region of world.regions) {
@@ -204,7 +221,7 @@ export function createRuins(THREE, scene, { world, effects }) {
       const [u, v] = [spread(1), spread(1)];
       const rim = over ? 0.72 : random() < 0.6 ? 1 / Math.max(Math.abs(u), Math.abs(v), 0.2) : 1;
       const [pu, pv] = [u * rim * body.hw * 0.98, v * rim * body.hd * 0.98];
-      const long = to === beams;
+      const { long } = to;
       const size = long ? 1.6 + random() * 3.4 : (0.28 + random() ** 2.2 * 1.5) * (1 + Math.min(1, body.high / 45));
       m.makeScale(long ? 1 + random() * 1.1 : size, long ? 1 + random() * 0.8 : size, size);
       const [ox, oz] = [body.ux * pu + body.vx * pv, body.uz * pu + body.vz * pv];
@@ -306,7 +323,7 @@ export function createRuins(THREE, scene, { world, effects }) {
     if (!index) return;
     const share = (1 - amount) / (1 - body.char);
     body.char = amount;
-    pageOf(body.region).sooty.set(body.n, amount);
+    pageOf(body.region).sooty.set(nameOf(body), amount);
     piecesOf(index, body, (mesh, i) => {
       if (mesh.material.emissiveIntensity > 2) {
         // No lamp burns in a burnt house.
@@ -345,6 +362,11 @@ export function createRuins(THREE, scene, { world, effects }) {
     tint.set('#ffffff');
     if (body.mesh.instanceColor) body.mesh.getColorAt(body.i, tint);
     const color = tint.clone().multiply(body.mesh.material.color);
+    if (burnt) {
+      // No stone comes out of a fire white.
+      const light = Math.max(color.r, color.g, color.b);
+      if (light > 0.1) color.multiplyScalar(0.1 / light);
+    }
 
     piecesOf(index, body, (mesh, i, bin, n) => {
       const { size, low, top } = measure(mesh, i);
@@ -362,14 +384,16 @@ export function createRuins(THREE, scene, { world, effects }) {
     });
     const volume = body.hw * body.hd * 4 * Math.min(body.high, 40);
     const house = body.high < 17 && Math.min(body.hw, body.hd) > 1.9;
-    // Stones that still lie there from the first time are not laid again.
-    const told = page.fallen.get(body.n);
-    if (!still || !told || stones.total - told.stones > STONES * 0.9) {
-      const many = still ? 0.6 : 1;
-      page.fallen.set(body.n, { burnt, dx, dz, stones: stones.total });
-      rubble(stones, body, color, Math.round(clamp(volume ** 0.6 * 1.1, 12, 190) * (house ? 0.8 : 1) * (burnt ? 0.55 : 1) * many), ground, dx, dz, speed);
-      if (house || burnt) rubble(beams, body, tint.set(burnt ? '#15110e' : '#5d4733').clone(), Math.round(clamp(volume ** 0.5 * 0.7, 6, 26) * (burnt ? 1.6 : 1) * many), ground, dx, dz, speed);
-    }
+    // The rubble of long ago is laid by tend() when the dragon comes near.
+    const told = still && page.fallen.get(nameOf(body));
+    const how = told || { burnt, dx, dz, stones: stones.total };
+    page.fallen.set(nameOf(body), how);
+    const lay = ([rocks, planks], many) => {
+      rubble(rocks, body, color, Math.round(clamp(volume ** 0.6 * 1.1, 12, 190) * (house ? 0.8 : 1) * (burnt ? 0.55 : 1) * many), ground, dx, dz, speed);
+      if (house || burnt) rubble(planks, body, tint.set(burnt ? '#15110e' : '#5d4733').clone(), Math.round(clamp(volume ** 0.5 * 0.7, 6, 26) * (burnt ? 1.6 : 1) * many), ground, dx, dz, speed);
+    };
+    index.ruins.push({ body, how, lay, pile: null, far: 0 });
+    if (!told) lay([stones, beams], still ? 0.6 : 1);
     hang(index, body, went, dx, dz, still);
     if (still) settle(before);
     else effects.collapse?.(body, ground, color, burnt);
@@ -381,8 +405,12 @@ export function createRuins(THREE, scene, { world, effects }) {
   }
   function settle(from) {
     for (let n = falling.length - 1; n >= from; n--) {
-      falling[n].wait = 0;
-      for (let k = 0; k < 120 && !fall(falling[n], 0.08); k++);
+      const p = falling[n];
+      p.wait = 0;
+      if (p.sink) p.age = p.sink;
+      let done = false;
+      for (let k = 0; k < 120 && !done; k++) done = advance(p, 0.08);
+      draw(p, done);
     }
     falling.length = from;
   }
@@ -393,7 +421,7 @@ export function createRuins(THREE, scene, { world, effects }) {
     if (!index || body.gone || body.gutted) return;
     const before = falling.length;
     body.gutted = true;
-    pageOf(body.region).gutted.add(body.n);
+    pageOf(body.region).gutted.add(nameOf(body));
     // The pieces stay in their bins: they still lie on this body and go down with it later.
     piecesOf(index, body, (mesh, i) => {
       const { size, low, top } = measure(mesh, i);
@@ -484,22 +512,21 @@ export function createRuins(THREE, scene, { world, effects }) {
       }
     }
     // Roofs, floors and beams that ran across from it to something else.
-    const { large } = index;
-    for (let n = 0; n < large.length; n += 3) {
-      const [mesh, i, itself] = [large[n], large[n + 1], large[n + 2]];
-      if (itself) continue;
-      const [e, o] = [mesh.instanceMatrix.array, i * 16];
-      const [x, z] = [e[o + 12] + mesh.matrixWorld.elements[12], e[o + 14] + mesh.matrixWorld.elements[14]];
-      if (Math.abs(x - body.x) > r + 40 || Math.abs(z - body.z) > r + 40) continue;
-      const bin = index.bins.get(key(x, z, BIN));
-      let at = -1;
-      for (let k = 0; bin && k < bin.length && at < 0; k += 2) if (bin[k] === mesh && bin[k + 1] === i) at = k;
-      if (at < 0) continue; // it lies already
-      const { low } = measure(mesh, i);
-      const land = landAt(index, x, z);
-      if (low < land + 2.5 || !lost(index, went, null, ...planOf(mesh, i), low)) continue;
-      bin[at] = null;
-      loosen(mesh, i, body, land, dx, dz, 0, 0.15);
+    for (let k = Math.floor((body.x - r - 40) / FIELD); k <= Math.floor((body.x + r + 40) / FIELD); k++) {
+      for (let l = Math.floor((body.z - r - 40) / FIELD); l <= Math.floor((body.z + r + 40) / FIELD); l++) {
+        for (const { mesh, i, x, z } of index.spans.get(k * 65536 + l) ?? []) {
+          if (Math.abs(x - body.x) > r + 40 || Math.abs(z - body.z) > r + 40) continue;
+          const bin = index.bins.get(key(x, z, BIN));
+          let at = -1;
+          for (let k = 0; bin && k < bin.length && at < 0; k += 2) if (bin[k] === mesh && bin[k + 1] === i) at = k;
+          if (at < 0) continue; // it lies already
+          const { low } = measure(mesh, i);
+          const land = landAt(index, x, z);
+          if (low < land + 2.5 || !lost(index, went, null, ...planOf(mesh, i), low)) continue;
+          bin[at] = null;
+          loosen(mesh, i, body, land, dx, dz, 0, 0.15);
+        }
+      }
     }
   }
 
@@ -543,24 +570,108 @@ export function createRuins(THREE, scene, { world, effects }) {
     if (still) settle(before);
   }
 
-  /** A region is there again: what was broken lies broken, what was burnt is black. */
-  function recall(index) {
-    for (const zone of zones) if (reaches(index.region, zone)) sink(index, zone, true);
-    const page = ledger.get(index.region.id);
-    if (!page) return flush();
-    for (const [n, amount] of [...page.sooty]) if (index.list[n]) char(index.list[n], amount);
-    for (const n of page.gutted) if (index.list[n]) gut(index.list[n], true);
-    for (const [n, { burnt, dx, dz }] of page.fallen) if (index.list[n]) collapse(index, index.list[n], dx, dz, 0, { burnt, still: true });
+  /** A region is there again: what was broken lies broken, what was burnt is black. A few ruins at a time. */
+  function* recall(index) {
+    const { region } = index;
+    const { surface } = region;
+    for (const zone of zones) if (reaches(region, zone)) sink(index, zone, true);
+    const page = ledger.get(region.id);
+    if (page) {
+      const known = new Map(index.list.map((body) => [nameOf(body), body]));
+      const again = (list, act) => (function* () {
+        for (const [name, how] of [...list]) {
+          if (region.surface !== surface) return; // unloaded meanwhile
+          const body = known.get(name);
+          if (!body) continue;
+          recalling = true;
+          try {
+            act(body, how);
+          } finally {
+            recalling = false;
+          }
+          yield;
+        }
+      })();
+      yield* again(page.sooty, (body, amount) => char(body, amount));
+      yield* again(page.gutted.entries(), (body) => gut(body, true));
+      yield* again(page.fallen, (body, { burnt, dx, dz }) => collapse(index, body, dx, dz, 0, { burnt, still: true }));
+    }
     flush();
   }
 
+  // ---------- Rubble of long ago ----------
+  // The stones of a fall lie in a ring: the newest take the place of the oldest. Ruins that have lost theirs, or come
+  // from an earlier visit, get a pile of their own, drawn only round the dragon.
+  const NEAR = 320;
+  const old = [heap(stones.mesh.geometry, 5200), heap(beams.mesh.geometry, 1800, true)];
+  const tray = [heap(stones.mesh.geometry, 200), heap(beams.mesh.geometry, 60, true)];
+  for (const { mesh } of tray) mesh.visible = false;
+  let lying = []; // ruins whose piles are drawn at the moment
+  let look = 0;
+  /** Lets the stones fall once, unseen, and notes where they come to rest. */
+  function pileOf({ body, lay }) {
+    const [before, rolled] = [falling.length, seed];
+    seed = 1 + (Math.abs(Math.round(body.x * 7919 + body.z * 104729)) % 2147483645); // each time the same
+    for (const to of tray) to.next = to.mesh.count = 0;
+    lay(tray, 0.85);
+    settle(before);
+    seed = rolled;
+    return tray.map(({ mesh }) => {
+      touched.delete(mesh.instanceMatrix);
+      return { matrices: mesh.instanceMatrix.array.slice(0, mesh.count * 16), colors: mesh.instanceColor.array.slice(0, mesh.count * 3) };
+    });
+  }
+  function tend(dt, { x, z }) {
+    if ((look -= dt) > 0) return;
+    look = 0.4;
+    const near = [];
+    for (const region of world.regions) {
+      const index = region.surface && indexes.get(region.surface);
+      if (!index?.ruins.length || !region.modules_.length) continue;
+      for (const ruin of index.ruins) {
+        ruin.far = Math.hypot(ruin.body.x - x, ruin.body.z - z);
+        if (ruin.far < NEAR && stones.total - ruin.how.stones > STONES * 0.9) near.push(ruin);
+      }
+    }
+    near.sort((a, b) => a.far - b.far);
+    const until = performance.now() + 4;
+    for (const ruin of near) {
+      if (ruin.pile) continue;
+      if (performance.now() > until) {
+        look = 0; // the rest in the next picture
+        break;
+      }
+      ruin.pile = pileOf(ruin);
+    }
+    const drawn = near.filter((ruin) => ruin.pile);
+    if (drawn.length === lying.length && drawn.every((ruin) => lying.includes(ruin))) return;
+    lying = drawn;
+    old.forEach(({ mesh, most }, k) => {
+      let n = 0;
+      for (const { pile } of drawn) {
+        const { matrices, colors } = pile[k];
+        const count = Math.min(most - n, colors.length / 3);
+        mesh.instanceMatrix.array.set(matrices.subarray(0, count * 16), n * 16);
+        mesh.instanceColor.array.set(colors.subarray(0, count * 3), n * 3);
+        n += count;
+      }
+      mesh.count = n;
+      mesh.instanceMatrix.needsUpdate = mesh.instanceColor.needsUpdate = true;
+    });
+  }
+
   const up = new THREE.Vector3(0, 1, 0);
+  /** Moves a piece on by `dt`; true once it lies. */
   function fall(p, dt) {
     if (p.wait > 0) {
       p.wait -= dt;
       return false;
     }
-    p.age += dt;
+    const done = advance(p, dt);
+    draw(p, done);
+    return done || p.age > 9;
+  }
+  function draw(p, done) {
     if (p.sink) {
       const t = Math.min(1, p.age / p.sink);
       const k = t * t;
@@ -570,8 +681,16 @@ export function createRuins(THREE, scene, { world, effects }) {
       m.multiplyMatrices(turn, move);
       const y = p.y > p.ground ? p.y + (p.ground - p.y) * k : p.y;
       write(p, m.setPosition(p.x - p.x0, y, p.z - p.z0));
-      return t >= 1;
+      return;
     }
+    turn.makeRotationAxis(axis.set(p.ax, p.ay, p.az).lengthSq() > 0.01 ? axis.normalize() : up, p.angle);
+    m.multiplyMatrices(turn, p.base);
+    if (done && p.tiny) m.makeScale(0, 0, 0);
+    write(p, m.setPosition(p.x - (p.x0 ?? 0), p.y, p.z - (p.z0 ?? 0)));
+  }
+  function advance(p, dt) {
+    p.age += dt;
+    if (p.sink) return p.age >= p.sink;
     p.vy -= G * dt;
     p.x += p.vx * dt;
     p.y += p.vy * dt;
@@ -594,11 +713,7 @@ export function createRuins(THREE, scene, { world, effects }) {
         p.spin *= 0.5;
       } else done = true;
     }
-    turn.makeRotationAxis(axis.set(p.ax, p.ay, p.az).lengthSq() > 0.01 ? axis.normalize() : up, p.angle);
-    m.multiplyMatrices(turn, p.base);
-    if (done && p.tiny) m.makeScale(0, 0, 0);
-    write(p, m.setPosition(p.x - (p.x0 ?? 0), p.y, p.z - (p.z0 ?? 0)));
-    return done || p.age > 9;
+    return done;
   }
 
   // ---------- Meeting the dragon ----------
@@ -687,7 +802,54 @@ export function createRuins(THREE, scene, { world, effects }) {
     },
     /** Call when a region has been loaded: finds out bit by bit what stands there, and what lies there since last time. */
     welcome(region) {
-      if (region.surface) building.set(region.surface, build(region));
+      if (region.surface) building.set(region.surface, { region, work: build(region) });
+    },
+    /** Finishes that at once where there are ruins, for as long as nobody sees the world. */
+    async ready() {
+      for (const [surface, { region, work }] of building) {
+        if (!ledger.has(region.id) && !zones.some((zone) => reaches(region, zone))) continue;
+        for (let from = performance.now(); !work.next().done; ) {
+          if (performance.now() - from < 40) continue;
+          await new Promise((resolve) => setTimeout(resolve, 0));
+          from = performance.now();
+        }
+        building.delete(surface);
+      }
+    },
+    /** What memory.js writes down: one record for each region. */
+    past: {
+      take() {
+        const records = new Map();
+        // What is on fire at this moment will have burnt down by the next visit.
+        const alight = [...burning()];
+        for (const { body } of alight) pageOf(body.region);
+        for (const id of news) {
+          const { fallen, sooty, gutted } = ledger.get(id);
+          records.set(id, { fallen: [...fallen].map(([name, { burnt, dx, dz }]) => [name, burnt, dx, dz]), sooty: [...sooty], gutted: [...gutted] });
+        }
+        for (const { body, fuel } of alight) {
+          const record = records.get(body.region.id);
+          if (fuel === 1) record.fallen.push([nameOf(body), true, 0, 0]);
+          else record.gutted.push(nameOf(body));
+          record.sooty.push([nameOf(body), fuel === 1 ? 0.93 : 0.8]);
+        }
+        news.clear();
+        return records;
+      },
+      give(id, { fallen, sooty, gutted }) {
+        const laid = -1e9; // its stones have still to be laid
+        ledger.set(id, { fallen: new Map(fallen.map(([name, burnt, dx, dz]) => [name, { burnt, dx, dz, stones: laid }])), sooty: new Map(sooty), gutted: new Set(gutted) });
+      },
+    },
+    /** Stones and beams of long ago that are drawn at the moment. */
+    get piles() {
+      return old[0].mesh.count + old[1].mesh.count;
+    },
+    /** How many buildings have come down. */
+    get lost() {
+      let sum = 0;
+      for (const { fallen } of ledger.values()) sum += fallen.size;
+      return sum;
     },
     /** Whether a point of a region (in the world) lies where a building came down: no gate or room is left there. */
     open(region, x, z) {
@@ -742,7 +904,7 @@ export function createRuins(THREE, scene, { world, effects }) {
       const index = indexes.get(body.region.surface);
       if (index) collapse(index, body, 0, 0, 0, { burnt: true });
       // Its region has gone meanwhile: it will be found burnt down.
-      else if (!body.gone) pageOf(body.region).fallen.set(body.n, { burnt: true, dx: 0, dz: 0, stones: -1e9 });
+      else if (!body.gone) pageOf(body.region).fallen.set(nameOf(body), { burnt: true, dx: 0, dz: 0, stones: -1e9 });
     },
     /** `state` is the flight state: it loses speed to what it breaks and is pushed aside by what holds. */
     update(dt, state, dragon) {
@@ -754,8 +916,8 @@ export function createRuins(THREE, scene, { world, effects }) {
         if (index.region.surface && indexes.get(index.region.surface) === index) collapse(index, b, dx, dz, 1);
       }
       // Regions that have just been loaded, a little per frame.
-      for (const [surface, work] of building) {
-        const until = performance.now() + 1.5;
+      for (const [surface, { region, work }] of building) {
+        const until = performance.now() + (ledger.has(region.id) ? 3 : 1.5);
         let done = false;
         while (!done && performance.now() < until) done = work.next().done;
         if (done) building.delete(surface);
@@ -766,6 +928,7 @@ export function createRuins(THREE, scene, { world, effects }) {
         falling[n] = falling[falling.length - 1];
         falling.pop();
       }
+      if (state) tend(dt, state);
       flush();
     },
   };

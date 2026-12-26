@@ -1,6 +1,6 @@
 // What fire does to the Wall: hollows melted into both of its faces, places where it has come down, and the heaps of ice
 // below them. Pure maths on top of wall.js, used by the page and the tests; breach.js makes it visible, ice.js draws the
-// Wall with it. Nothing here is ever forgotten until the page is loaded again.
+// Wall with it. It is there again on the next visit, see memory.js.
 const CELL = 2.5; // metres along the Wall
 const RISE = 3; // metres of height
 const LOWEST = -30;
@@ -38,6 +38,8 @@ export function createWounds(wall, ground) {
   const heaps = [];
   const events = [];
   const shut = new Set(); // gates
+  const news = new Set(); // columns that have changed since memory.js last asked
+  let kept = 0; // events that it knows
   let hurt = false;
   let dirty = null; // columns that have to be looked at again
 
@@ -70,6 +72,7 @@ export function createWounds(wall, ground) {
     hurt = true;
     for (let i = a; i <= b; i++) {
       if (!hollows.has(i)) hollows.set(i, [new Float32Array(rows), new Float32Array(rows)]);
+      news.add(i);
       const face = hollows.get(i)[side < 0 ? 0 : 1];
       const u = (i - at) / r;
       for (let j = Math.max(0, Math.ceil((y - radius - LOWEST) / RISE)); j < rows && LOWEST + j * RISE <= y + radius; j++) {
@@ -139,6 +142,7 @@ export function createWounds(wall, ground) {
       const bottom = ground(x, wall.centre(x)) - 3;
       after[i - a] = Math.max(bottom, Math.min(before[i - a], cut(x)));
       drop[i] = wall.crown(x) - after[i - a];
+      news.add(i);
       volume += (before[i - a] - after[i - a]) * CELL * 2 * wall.half(x, (before[i - a] + after[i - a]) / 2);
     }
     const read = (list, x) => {
@@ -146,12 +150,40 @@ export function createWounds(wall, ground) {
       return mix(list[Math.floor(at)], list[Math.floor(at) + 1], at % 1);
     };
     const event = { x0: xOf(a), x1: xOf(b), y, volume, before: (x) => read(before, x), after: (x) => read(after, x) };
-    event.heap = pile(event);
-    for (const g of wall.gates) if (g.at > event.x0 - 12 && g.at < event.x1 + 12 && heapAt(g.at, wall.centre(g.at) + 24 / wall.slant(g.at)) > 2.5) shut.add(g);
-    events.push(event);
+    settle(event);
     dirty = [a, b];
     return event;
   }
+  function settle(event) {
+    event.heap = pile(event);
+    for (const g of wall.gates) if (g.at > event.x0 - 12 && g.at < event.x1 + 12 && heapAt(g.at, wall.centre(g.at) + 24 / wall.slant(g.at)) > 2.5) shut.add(g);
+    events.push(event);
+  }
+  const past = {
+    take() {
+      const records = new Map();
+      for (const i of news) records.set(`column ${i}`, { drop: drop[i], faces: hollows.get(i) ?? null });
+      news.clear();
+      for (; kept < events.length; kept++) {
+        const { x0, x1, y, volume } = events[kept];
+        records.set(`fall ${kept}`, { x0, x1, y, volume });
+      }
+      return records;
+    },
+    give(key, value) {
+      const [what, n] = key.split(' ');
+      if (what === 'column') {
+        if (n >= count || (value.faces && value.faces[0].length !== rows)) return;
+        drop[n] = value.drop;
+        if (value.faces) hollows.set(Number(n), value.faces);
+      } else {
+        settle({ ...value });
+        events.at(-1).heap.grown = 1;
+        kept = events.length;
+      }
+      hurt = true;
+    },
+  };
 
   /** The heap that so much ice makes: highest in the middle, running out on both sides of the Wall. */
   function pile({ x0, x1, volume }) {
@@ -206,7 +238,9 @@ export function createWounds(wall, ground) {
   return {
     CELL,
     heaps,
+    /** Everything that has come down: { x0, x1, y, volume, heap }, and before(x) and after(x) while it falls. */
     events,
+    past,
     get hurt() {
       return hurt;
     },

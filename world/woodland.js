@@ -82,6 +82,22 @@ export function createWoodland(THREE, scene, { effects }) {
     else forest.restore(block, i);
   }
   /** Where a tree is now, into `m`. */
+  let kept = 0; // stumps that memory.js knows
+  const past = {
+    take() {
+      if (kept === nextStump) return new Map();
+      kept = nextStump;
+      return new Map([['stumps', { next: nextStump, matrices: stumps.instanceMatrix.array.slice(0, stumps.count * 16) }]]);
+    },
+    give(_, { next, matrices }) {
+      if (matrices.length > STUMPS * 16) return;
+      stumps.instanceMatrix.array.set(matrices);
+      stumps.instanceMatrix.needsUpdate = true;
+      stumps.count = matrices.length / 16;
+      kept = nextStump = next;
+    },
+  };
+
   function pose(tree) {
     m.fromArray(tree.matrix);
     m.elements[12] = tree.x;
@@ -223,6 +239,7 @@ export function createWoodland(THREE, scene, { effects }) {
   }
 
   return {
+    past,
     get moving() {
       return count;
     },

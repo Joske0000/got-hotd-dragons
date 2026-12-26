@@ -362,6 +362,7 @@ export function createFire(THREE, scene, { woodland = null, onSunk = null, build
   const fleets = shipsOf(THREE);
   const pyres = new Map(); // ship -> { fleet, ship, x, z, from, spots }
   const lost = new Set(); // where ships burnt, in whole metres: they are not there again when their harbour is loaded anew
+  let sinking = false; // since memory.js last asked
   const berth = (x, z) => `${Math.round(x)},${Math.round(z)}`;
   function shipsNear(x, z, reach, visit) {
     for (const fleet of fleets) {
@@ -381,6 +382,7 @@ export function createFire(THREE, scene, { woodland = null, onSunk = null, build
   function igniteShip(fleet, ship, from = 0) {
     const e = fleet.at();
     ship.burnt = 0.01;
+    sinking = true;
     const size = fleet.long * ship.scale;
     const spots = Array.from({ length: Math.round(5 + size * 0.75) }, (_, k) => {
       const u = random() * 1.8 - 0.9;
@@ -575,6 +577,20 @@ export function createFire(THREE, scene, { woodland = null, onSunk = null, build
     ignite,
     /** A cloud of steam or snow: place, size, thickness, seconds. */
     steam: (x, y, z, size, thick, lasts) => puffSmoke(x, y, z, size, thick, lasts, 1),
+    /** The houses on fire, see blaze.js. */
+    houses: () => blaze.fires(),
+    /** For memory.js: the ground, and the ships. One that still burns will have sunk by the next visit. */
+    land: burn.past,
+    ships: {
+      take() {
+        if (!sinking) return new Map();
+        sinking = false;
+        return new Map([['lost', [...lost, ...[...pyres.values()].map(({ x, z }) => berth(x, z))]]]);
+      },
+      give(_, list) {
+        for (const at of list) lost.add(at);
+      },
+    },
     /** Call when a region has been loaded: ships that burnt there lie on the bottom, or black on the beach. */
     welcome(region) {
       if (!lost.size) return;

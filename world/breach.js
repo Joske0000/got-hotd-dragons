@@ -235,14 +235,21 @@ export function createBreach(THREE, { scene, wall, wounds, ice, ground, effects,
         });
       }
     });
-    // What stood on it, hung on it or stands in the way of the ice.
+    ruins.undermine(zoneOf(event));
+    bury(heap);
+    falls.push({ event, t: 0, next: 0 });
+    onFall?.(event);
+    effects.quake(1.1, { x: heap.x, y: heap.land[0], z: heap.z });
+  }
+  /** Where something stood on the ice, hung on it or stands in its way, for ruins.js. */
+  function zoneOf({ heap, x0, x1, y: lowest }) {
     // The heap has measured the ground, which is far quicker than asking for it again at every beam.
-    const reach = Math.max(...[x0, x1].map((x) => wall.half(x, event.y - 60) + 14));
+    const reach = Math.max(...[x0, x1].map((x) => wall.half(x, lowest - 60) + 14));
     const land = (x, z) => {
       const [i, j] = [Math.round((x - heap.x0) / heap.step), Math.round((z - heap.z0) / heap.step)];
       return i >= 0 && j >= 0 && i < heap.nx && j < heap.nz ? heap.land[j * heap.nx + i] : ground(x, z);
     };
-    const zone = {
+    return {
       land,
       x0: Math.min(x0, heap.x - heap.wide) - 4, x1: Math.max(x1, heap.x + heap.wide) + 4, z0: heap.z - heap.reach - 4, z1: heap.z + heap.reach + 4,
       heap: (x, z) => wounds.heapAt(x, z),
@@ -253,11 +260,18 @@ export function createBreach(THREE, { scene, wall, wounds, ice, ground, effects,
       },
       middle: (x) => wall.centre(x),
     };
-    ruins.undermine(zone);
-    bury(heap);
-    falls.push({ event, t: 0, next: 0 });
-    onFall?.(event);
-    effects.quake(1.1, { x: heap.x, y: heap.land[0], z: heap.z });
+  }
+  /** Blocks that have long come to rest on a heap. */
+  function strew({ wide, reach, x: hx, z: hz }, count) {
+    for (let k = 0; k < count; k++) {
+      const [x, z] = [hx + spread(wide), hz + spread(reach)];
+      if (wounds.heapAt(x, z) < 0.6 && random() < 0.8) continue;
+      const s = 0.9 + 4.2 * random() ** 2.4;
+      const block = drop({ x, y: lies(x, z) + s * 0.22, z, sx: s * (0.7 + 0.6 * random()), sy: s * 0.8, sz: s });
+      block.turn.setFromAxisAngle(block.axis, random() * 6.28);
+      still(block);
+    }
+    moving.clear();
   }
   let onFall = null;
   /** Trees under the ice are gone for good. */
@@ -339,6 +353,16 @@ export function createBreach(THREE, { scene, wall, wounds, ice, ground, effects,
   }
 
   return {
+    /** What fell on an earlier visit lies there. Call once, after memory.js has filled wounds.js and before anything is loaded. */
+    recall() {
+      for (const event of wounds.events) {
+        heapMesh(event.heap);
+        strew(event.heap, Math.min(260, (BLOCKS * 0.8) / wounds.events.length));
+        ruins.undermine(zoneOf(event));
+      }
+      for (const gate of wounds.shutGates) ice.close(gate);
+      if (wounds.hurt) onFall?.();
+    },
     meet,
     /** What fire falls on beside the Wall: the ground or a heap, but not the ice above. */
     lies,

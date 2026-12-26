@@ -13,7 +13,20 @@ import { createLand } from './land.js';
 import { caveSpace } from './builder/caves.js';
 import { createSight } from './sight.js';
 import { createWounds } from './wounds.js';
+import { createMemory } from './memory.js';
 
+/** A store like that of the browser, see memory.js. */
+function shelf() {
+  const records = new Map();
+  return {
+    records,
+    all: async () => structuredClone(records),
+    async write(list) {
+      for (const [key, value] of structuredClone(list)) value === undefined ? records.delete(key) : records.set(key, value);
+    },
+    clear: async () => records.clear(),
+  };
+}
 const here = new URL('./', import.meta.url);
 const loadJson = async (path) => JSON.parse(await readFile(new URL(path, here)));
 const loadModule = (path) => import(new URL(path, here));
@@ -845,6 +858,20 @@ assert.ok(keeper.state.landed && Math.hypot(keeper.state.x - vault[0], keeper.st
     }
     assert.ok(!flight.state.landed && flight.state.y > 200 && deepest < 0.7, `it glides (y ${flight.state.y.toFixed(0)}, at most ${(deepest * 60).toFixed(0)} m/s down)`);
   }
+  // The next visit finds the same breach, the same hollows and a heap that has long come down.
+  {
+    const store = shelf();
+    await createMemory(store, { wall: wounds.past }).save();
+    assert.equal(wounds.past.take().size, 0, 'nothing is written twice');
+    const next = createWounds(wall, ground);
+    await createMemory(store, { wall: next.past }).recall();
+    assert.ok(next.hurt && next.events.length === wounds.events.length && next.past.take().size === 0);
+    for (let d = -90; d <= 90; d += 9) {
+      assert.equal(next.now(x + d), wounds.now(x + d), 'the top');
+      assert.equal(next.depth(x + d, foot + 16, 1), wounds.depth(x + d, foot + 16, 1), 'the hollows');
+      assert.equal(next.heapTop(x + d / 2, z + d), wounds.heapTop(x + d / 2, z + d), 'the heap');
+    }
+  }
   // From above only a notch is melted into the top.
   const high = x + 700;
   for (let i = 0; i < 6; i++) wounds.melt(high, wall.top(high, wall.centre(high)), 1, 10, 1);
@@ -1165,9 +1192,10 @@ assert.ok(keeper.state.landed && Math.hypot(keeper.state.x - vault[0], keeper.st
   const place = (x, y, z, w, h, d) => new THREE.Matrix4().makeScale(w, h, d).setPosition(x, y, z);
   const [HOUSE, ROOF, TOWER, WEST, EAST, SLAB] = [0, 1, 2, 3, 4, 5];
   const pieces = [place(0, 0, 0, 8, 5, 6), place(0, 5, 0, 9, 2, 7), place(60, 0, 0, 9, 30, 9), place(-72, 0, 0, 3, 10, 8), place(-48, 0, 0, 3, 10, 8), place(-60, 10, 0, 28, 1.5, 8)];
-  const load = () => {
-    const mesh = new THREE.InstancedMesh(box, new THREE.MeshStandardMaterial(), pieces.length);
-    pieces.forEach((p, i) => mesh.setMatrixAt(i, p));
+  const load = (before = []) => {
+    const all = [...before, ...pieces];
+    const mesh = new THREE.InstancedMesh(box, new THREE.MeshStandardMaterial(), all.length);
+    all.forEach((p, i) => mesh.setMatrixAt(i, p));
     mesh.userData.parts = true;
     const root = new THREE.Group().add(mesh);
     return { id: 'hamlet', origin: [0, 0], half_size: [200, 200], root, terrain: { getHeight: () => 0 }, surface: Object.assign(() => 0, { lower() {} }), modules_: [{}] };
@@ -1226,6 +1254,45 @@ assert.ok(keeper.state.landed && Math.hypot(keeper.state.x - vault[0], keeper.st
   assert.ok(top(HOUSE) < 2 && top(ROOF) < 3.5 && top(WEST) < 2 && top(EAST) < 2 && top(SLAB) < 3.5, 'the ruins lie where they lay');
   assert.ok(top(TOWER) === 30 && at(60, 0).char === sooty, 'the soot is still on the tower');
   assert.ok(ruins.open(world.regions[0], -72, 0) && !ruins.open(world.regions[0], 60, 0), 'open sky where a building came down');
+
+  // The next visit: a new page with the same store. Meanwhile something has been built in the hamlet, so every piece has
+  // another number, and one house was still on fire when the page was closed.
+  const store = shelf();
+  await createMemory(store, { ruins: ruins.past }).save();
+  assert.equal(ruins.past.take().size, 0, 'nothing is written twice');
+  const visit = async (more) => {
+    const world2 = { regions: [load(more)], ground: () => 0, floor: () => 0, ceiling: () => Infinity };
+    const alight = [];
+    const later = createRuins(THREE, new THREE.Scene(), { world: world2, effects: {}, burning: () => alight });
+    const memory = createMemory(store, { ruins: later.past });
+    await memory.recall();
+    later.welcome(world2.regions[0]);
+    await later.ready();
+    const e = world2.regions[0].root.children[0].instanceMatrix.array;
+    return { later, memory, alight, height: (i) => e[i * 16 + 13] + Math.hypot(e[i * 16 + 4], e[i * 16 + 5], e[i * 16 + 6]), body(x, z) {
+      let found = null;
+      later.near(x, z, 1, (b) => (found = b));
+      return found;
+    } };
+  };
+  const more = [place(90, 0, 40, 8, 5, 6), place(-20, 0, 60, 8, 5, 6)];
+  const next = await visit(more);
+  assert.equal(next.later.lost, ruins.lost, 'as many ruins as before');
+  assert.equal(next.later.past.take().size, 0, 'what was only recalled is not written again');
+  assert.ok(next.height(2 + HOUSE) < 2 && next.height(2 + WEST) < 2 && next.height(2 + EAST) < 2 && next.height(2 + SLAB) < 3.5, 'the ruins are there on the next visit');
+  assert.ok(next.height(2 + TOWER) === 30 && Math.abs(next.body(60, 0).char - sooty) < 1e-6, 'and the soot');
+  assert.ok(next.height(0) === 5 && next.height(1) === 5 && next.body(90, 40) && next.body(-20, 60), 'what was built meanwhile stands');
+  for (let i = 0; i < 20; i++) next.later.update(0.5, { x: 0, y: 4, z: -30, yaw: 0, speed: 0, landed: true, hip: 5 }, { stand: 5.7, wingspan: 40, weight: 20 });
+  assert.ok(next.later.piles > 40, `their rubble lies there again (${next.later.piles} stones)`);
+  assert.equal(next.later.falling, 0, 'and nothing moves');
+  next.alight.push({ body: next.body(90, 40), fuel: 1 });
+  await next.memory.save();
+  const last = await visit(more);
+  assert.equal(last.body(90, 40), null, 'a house that was on fire has burnt down');
+  await last.memory.forget();
+  await last.memory.save();
+  assert.equal(store.records.size, 0, 'forgotten');
+  assert.equal((await visit(more)).later.lost, 0, 'and rebuilt');
 }
 
 // Burnt land is remembered, near and from afar.
@@ -1245,6 +1312,17 @@ assert.ok(keeper.state.landed && Math.hypot(keeper.state.x - vault[0], keeper.st
   burn.follow(0, 0);
   assert.ok(Math.abs(burn.burnt(12, 12) - 0.8) < 0.01 && burn.burnt(20, 20) === 0 && far() > 0.7, 'black again after coming back');
   assert.ok(melted > 0.9 && burn.melted(-90, -90) === melted, 'and the snow is still gone');
+
+  const store = shelf();
+  await createMemory(store, { land: burn.past }).save();
+  for (const [x, z] of [[0, 0], [900, 0]]) {
+    const next = createBurnMap(THREE);
+    await createMemory(store, { land: next.past }).recall();
+    next.follow(x, z);
+    const again = next.map.image.data;
+    assert.ok(again[(3 * 512 + 3) * 4 + 3] / 255 > 0.7, `burnt land is seen on the next visit from ${x} m`);
+    if (!x) assert.ok(Math.abs(next.burnt(12, 12) - 0.8) < 0.01 && next.burnt(20, 20) === 0 && next.melted(-90, -90) === melted && again.every((v, n) => n % 4 !== 1 || v === 0), 'and nothing glows');
+  }
 }
 
 // Trees that were burnt or felled are so when their wood is planted again.
@@ -1266,13 +1344,25 @@ assert.ok(keeper.state.landed && Math.hypot(keeper.state.x - vault[0], keeper.st
   first.life.put(felled.block, felled.i, lying.elements, [1, 1, 1]);
   first.kit.finish().dispose();
   const again = wood('test-wood');
-  assert.ok(again.trees[0].about.char > 0.85, 'a burnt tree is still black');
+  assert.equal(again.trees[0].about.char, 1, 'a tree that was on fire has burnt out');
   assert.ok(Math.abs(again.trees[1].block.matrices[again.trees[1].i * 16 + 5] - lying.elements[5]) < 1e-5, 'a felled tree still lies');
   assert.ok(again.trees[2].about.char === 0 && again.trees[2].block.matrices[again.trees[2].i * 16 + 5] > 0.5, 'the others stand and are green');
   const other = wood('another-wood');
   assert.ok(other.trees.every(({ about }) => about.char === 0), 'another wood knows nothing of it');
   again.kit.finish().dispose();
   other.kit.finish().dispose();
+
+  const store = shelf();
+  const { scars } = plantlifeOf(THREE);
+  await createMemory(store, { trees: scars.past }).save();
+  assert.equal(scars.past.take().size, 0);
+  const before = new Map(scars);
+  scars.clear();
+  await createMemory(store, { trees: scars.past }).recall();
+  assert.deepEqual([...scars.keys()].sort(), [...before.keys()].sort(), 'the next visit knows the same trees');
+  const next = wood('test-wood');
+  assert.ok(next.trees[0].about.char > 0.85 && Math.abs(next.trees[1].block.matrices[next.trees[1].i * 16 + 5] - lying.elements[5]) < 1e-5, 'burnt and felled as they were');
+  next.kit.finish().dispose();
 }
 
 console.log('world and flight: ok');

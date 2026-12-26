@@ -21,6 +21,7 @@ Headless checks: `node world/test-world.mjs` (world and flight) and `node world/
 Landing: hold S near the ground. The dragon sinks fast, rears up, beats its wings hard, touches down and runs off the remaining speed. Roofs, towers and the open sea work too.
 In water the dragon swims; walk on towards the land and it wades out. Cliffs of natural rock it climbs, out of the sea as well; walls it does not.
 Press **M** for the world map: click a mark, or any other spot, to travel there. The map pauses the flight. A small map of the whole world stays in the top right corner while you fly; a click on it opens the large one.
+What is broken and burnt stays that way, also on the next visit. Once there are ruins, the menu (Esc) has a button to rebuild the world.
 The wings beat faster when speeding up or climbing, and slower or not at all when slowing down or gliding.
 
 ## Files
@@ -73,6 +74,7 @@ The wings beat faster when speeding up or climbing, and slower or not at all whe
 | `regions/stepstones/` | war on the bare islands: `lair.js` the pirates' caves between two hills with jaws of a whale before them, stairs of driftwood, huts under upturned boats, old tower, catapult, look-out with its rope bridge, `beach.js` burnt ships, stakes for the tide, crabs that scuttle, pools, black columns, gallows, arch and blowhole, `camp.js` the sea-lord's tents, palisade, landing stage, fleet and the field for dragons, `parts.js` crab, stake, cage, columns, hedgehog, boat hut, whale bones |
 | `wall.js`, `ice.js` | the Wall from sea to sea: `wall.js` its line, height, gates, cleared forest and snow drifts from `wall` in `map.json` (pure maths), `ice.js` draws it in pieces that get finer near the camera |
 | `wounds.js`, `breach.js` | the Wall under fire: what has melted, when it gives way and what is left (pure maths, tested in node), and the blocks, cracks and snow of the fall |
+| `memory.js` | writes down what was broken and burnt, and brings it back on the next visit |
 | `builder/` | parts for new towns, see below |
 | `REFERENCE.md` | short research notes, to help choose what to build next |
 | `PLAN.md` | build order |
@@ -160,7 +162,7 @@ These live in `kings-landing/shared/`, so cities and the open land use the same 
 - On steep roofs the feet can sink in or hover a little. The camera can still pass into buildings.
 - `rig.js` looks for exact places in the dragon models. If a model changes there, that dragon still flies but does not walk; `test-gait.mjs` reports it.
 - Birds and street dust exist only over King's Landing.
-- Ruins, wrecks and burnt land last until the page is loaded again.
+- Ruins are kept in the browser they were made in. A private window forgets them when it is closed, and a tree or a house that is just falling when the page is closed stands again.
 - What stands in a cave or below ground does not burn or break.
 - Lava is only to look at: a dragon can walk over it.
 
@@ -178,9 +180,16 @@ These live in `kings-landing/shared/`, so cities and the open land use the same 
 - `ruins.js`: a building bears `strength(wide, high)` tons; the weight of a dragon is `estimated_weight_tons` in
   `../data/dragons.json`. What falls signs out through `../kings-landing/shared/ruin.js`, so its windows, people and
   flames go too. Large pieces and other buildings that rested on it come down a moment later.
-- The world remembers until the page is loaded again: ruins and soot (`ledger` in `ruins.js`), sunken ships, burnt and
-  felled trees (`scars` in `plantlife.js`) and burnt ground are all there when a region is left and loaded anew. Buildings
-  and trees are known by their order and place, so a module must build the same thing from the same seed every time.
+- The world remembers: ruins and soot (`ledger` in `ruins.js`), sunken ships, burnt and felled trees (`scars` in
+  `plantlife.js`), burnt ground and the wounds of the Wall are all there when a region is left and loaded anew, and on the
+  next visit too. Buildings and trees are known by their place, so a module must build the same thing from the same seed
+  every time; where a region is changed later, only the ruins of what stands elsewhere now are lost.
+- `memory.js` keeps it in the store of the browser (IndexedDB, database `westeros`); nothing is sent anywhere. Whatever
+  remembers something has a `past` with `take()` (what is new since the last call, as key and value) and
+  `give(key, value)`. Every 3 seconds and when the page is hidden or left, only the new records are written: a burnt
+  street takes about 50 kB, half a city 1 MB. The page reads them back before the first region is loaded. Raise `FORMAT`
+  when old records can no longer be read; then they are dropped. Without a store the world works and forgets.
+- Rubble of long ago is not kept stone by stone: `tend()` in `ruins.js` lays it anew, always the same, round the dragon.
 - The Wall is not in `ruins.js`, because it belongs to the land. `wounds.js` keeps how deep fire has melted into each face
   (columns of 2.5 m), finds where less than two fifths of the ice is left over 14 m, and says what comes down and how high
   the heap lies. It is pure maths and hangs on the wall as `wall.wounds`, so floors, shadows and flight know of the

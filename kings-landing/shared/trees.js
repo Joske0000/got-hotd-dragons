@@ -310,6 +310,7 @@ export function createTrees(THREE, kit, trees, { terrain, quality = 'medium', st
     if (!block.homes.has(i)) block.homes.set(i, nameOf(block.matrices[i * 16 + 12], block.matrices[i * 16 + 14]));
     const name = block.homes.get(i);
     if (!scars.has(name)) scars.set(name, { char: 0, matrix: null });
+    scars.touch(name);
     return scars.get(name);
   }
   // Matrices and colours are worked out once per block of trees; moving about only copies them.
@@ -331,7 +332,11 @@ export function createTrees(THREE, kit, trees, { terrain, quality = 'medium', st
       const scar = scars.size ? scars.get(nameOf(x, z)) : null;
       if (scar) {
         block.homes.set(i, nameOf(x, z));
-        block.colors[i * 3] += 1000 * Math.round(scar.char * 100);
+        // One that was left while it burned has burnt out since, or it would glow for ever.
+        if (scar.char > 0) {
+          scar.char = 1;
+          block.colors[i * 3] += 1000 * 100;
+        }
         if (scar.matrix) {
           block.matrices.set(scar.matrix, i * 16);
           block.away[i] = 2;
@@ -496,7 +501,7 @@ export function createTrees(THREE, kit, trees, { terrain, quality = 'medium', st
     },
     /** Puts a tree back as it is now; one that lies on the ground has no picture for far away. */
     put(block, i, matrix, color) {
-      scarOf(block, i).matrix = Array.from(matrix);
+      scarOf(block, i).matrix = Float32Array.from(matrix);
       block.matrices.set(matrix, i * 16);
       block.colors.set(color, i * 3);
       block.away[i] = 2;

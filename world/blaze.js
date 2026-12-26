@@ -163,6 +163,8 @@ export function createBlaze({ buildings, burn, ignite, spark, puffSmoke, warm, r
     get burning() {
       return fires.size;
     },
+    /** The fires themselves: { body, fuel, ... }. */
+    fires: () => fires.values(),
     get busy() {
       return fires.size + heaps.length > 0;
     },

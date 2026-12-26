@@ -20,6 +20,8 @@
     label { display: block; margin: 8px 0 3px; color: #9aa4b5; }
     select, button { width: 100%; background: #1b2230; color: #eef2f7; border: 1px solid rgba(255,255,255,0.16); border-radius: 6px; padding: 6px; font-size: 13px; }
     button { margin-top: 12px; cursor: pointer; }
+    #past { display: none; margin-top: 12px; padding-top: 10px; border-top: 1px solid rgba(255,255,255,0.12); }
+    #past button { margin-top: 6px; background: none; color: #b7c2d4; }
     #veil { position: fixed; inset: 0; background: #0d1016; opacity: 0; pointer-events: none; transition: opacity 0.35s; }
     #veil.on { opacity: 1; }
   </style>
@@ -37,6 +39,7 @@
     <label for="start">Starting point</label>
     <select id="start"></select>
     <button id="go" disabled>Loading world…</button>
+    <div id="past"><p>What your dragons have broken and burnt stays that way, also on your next visit. It is kept in this browser only.</p><button id="rebuild"></button></div>
   </div>
   <div id="hud" class="panel"></div>
 
@@ -53,10 +56,12 @@
     import { createRuins } from './ruins.js';
     import { createWounds } from './wounds.js';
     import { createBreach } from './breach.js';
+    import { createMemory, openStore } from './memory.js';
     import { createTraces } from './traces.js';
     import { SPAN } from './snow.js';
     import { createGround } from './ground.js';
     import { windOf } from '../kings-landing/shared/wind.js';
+    import { plantlifeOf } from '../kings-landing/shared/plantlife.js';
     import { createAtlas } from './atlas.js';
     import { createView } from './view.js';
     import { createSight } from './sight.js';
@@ -110,7 +115,7 @@
     // low, medium, high or extreme: how much detail there is. The resolution follows by itself, see adapt().
     const world = await createWorld(THREE, { scene, config, loadJson, loadModule, quality, onLoad: settle });
 
-    const ruins = createRuins(THREE, scene, { world, effects });
+    const ruins = createRuins(THREE, scene, { world, effects, burning: fire.houses });
     /** A region has been loaded: what one can stand on there, and what was broken or burnt when it was left. */
     function settle(region) {
       region.surface = createSurface(THREE, renderer, region);
@@ -132,6 +137,14 @@
       breach.onFall = ground.breached;
     }
 
+    // What was broken and burnt on earlier visits. Nothing of it is loaded yet, so it will be found as it was left.
+    const memory = createMemory(await openStore(), { ruins: ruins.past, wall: land.wall?.wounds.past, land: fire.land, trees: plantlifeOf(THREE).scars.past, stumps: woodland.past, ships: fire.ships });
+    await memory.recall();
+    breach?.recall();
+    // A page that is left may never get another picture.
+    document.addEventListener('visibilitychange', () => document.hidden && memory.save());
+    window.addEventListener('pagehide', () => memory.save());
+
     // One sea for the whole world, with moving waves round the camera. It looks at the picture drawn so far.
     const view = createView(THREE, renderer);
     const sea = createSea(THREE, renderer, { shore: ground.shore, view, traces, sky: atmosphere.sky, storm: weather.sea, silt: (map.silt ?? []).map((s) => s.line), level: config.sea.level });
@@ -152,6 +165,24 @@
       const done = world.regions.find((r) => `place/${r.place}` === params.get('start'));
       $('start').value = done ? `${done.id}/${done.layout.dragon_anchors[0].id}` : `${config.start.region}/${config.start.anchor}`;
     }
+
+    /** In the menu, once there are ruins: the way back to a whole world. */
+    function tellPast() {
+      $('past').style.display = memory.works && memory.known ? 'block' : 'none';
+      $('rebuild').textContent = 'Rebuild the world';
+      $('rebuild').dataset.sure = '';
+    }
+    $('rebuild').addEventListener('click', async () => {
+      if (!$('rebuild').dataset.sure) {
+        $('rebuild').dataset.sure = 'asked';
+        $('rebuild').textContent = 'Sure? All ruins will be gone';
+        return;
+      }
+      $('rebuild').disabled = true;
+      await memory.forget();
+      location.reload();
+    });
+    tellPast();
 
     // holder sits at the hips and carries attitude; pivot hangs the feet below it.
     const holder = new THREE.Group();
@@ -197,6 +228,7 @@
       chase(0, state);
       cameraReady = false;
       await Promise.all([world.stream(flight.state), ground.settle(new THREE.Vector3(spot.x, spot.y, spot.z))]);
+      await ruins.ready();
     }
 
     /** The dragon waits in the air while the map is open. */
@@ -287,6 +319,7 @@
         flying = false;
         pressed.clear();
         $('menu').style.display = 'block';
+        tellPast();
         $('hud').style.display = 'none';
         controls.show(false);
         atlas.track(null);
@@ -611,6 +644,7 @@
         const pose = !state.landed || state.crouch > 0.12 ? 'fly' : input.roar ? 'roar' : input.fire && Math.abs(state.speed) < 1 ? 'attack' : 'idle';
         dragon.update(dt, { pose, fire: input.fire, motion: gait.motion });
 
+        memory.update(dt);
         fire.update(dt, { breath: breathe(dt, state, input.fire), floor: world.floor, land: world.ground, focus: state, light: atmosphere.light?.() ?? 1 });
 
         const under = world.floor(state.x, state.z, state.y);

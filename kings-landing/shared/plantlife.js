@@ -7,8 +7,43 @@ const lists = new WeakMap();
  * `scars` remembers trees that were burnt or felled, for when their wood is planted again.
  */
 export function plantlifeOf(THREE) {
-  if (!lists.has(THREE)) lists.set(THREE, { forests: new Set(), meadows: new Set(), scars: new Map() });
+  if (!lists.has(THREE)) lists.set(THREE, { forests: new Set(), meadows: new Set(), scars: new Scars() });
   return lists.get(THREE);
+}
+
+/** Name of a tree ("wood|x,z") -> { char, matrix if it lies }. `past` hands it to world/memory.js in squares. */
+class Scars extends Map {
+  #squares = new Map(); // square of 200 m -> names of the trees on it
+  #news = new Set();
+  #squareOf(name) {
+    const cut = name.lastIndexOf('|');
+    const [x, z] = name.slice(cut + 1).split(',');
+    return `${name.slice(0, cut)}|${Math.floor(x / 200)},${Math.floor(z / 200)}`;
+  }
+  /** Call when something happens to a tree. */
+  touch(name) {
+    this.#news.add(this.#file(name));
+  }
+  #file(name) {
+    const square = this.#squareOf(name);
+    if (!this.#squares.has(square)) this.#squares.set(square, new Set());
+    this.#squares.get(square).add(name);
+    return square;
+  }
+  past = {
+    take: () => {
+      const records = new Map();
+      for (const square of this.#news) records.set(square, [...this.#squares.get(square)].map((name) => [name, this.get(name).char, this.get(name).matrix]));
+      this.#news.clear();
+      return records;
+    },
+    give: (_, trees) => {
+      for (const [name, char, matrix] of trees) {
+        this.set(name, { char, matrix });
+        this.#file(name);
+      }
+    },
+  };
 }
 
 const SIDE = 512;
@@ -40,6 +75,7 @@ export function createBurnMap(THREE) {
   const chunks = new Map(); // square of 32 cells -> burnt and melted of each
   const far = new Map(); // coarse square -> how black
   const name = (i, j) => (i + 60000) * 120000 + j + 60000;
+  const news = new Set(); // squares that have changed since world/memory.js last asked
   function keep(i, j, n) {
     if (!data[n] && !data[n + 2]) return;
     const key = name(Math.floor(i / CHUNK), Math.floor(j / CHUNK));
@@ -70,7 +106,7 @@ export function createBurnMap(THREE) {
       fetch(a, b, n);
     };
     [ci, cj] = [i, j];
-    if (Math.abs(i - oi) >= SIDE || Math.abs(j - oj) >= SIDE) {
+    if (!(Math.abs(i - oi) < SIDE && Math.abs(j - oj) < SIDE)) {
       for (let b = j - HALF; b < j + HALF; b++) for (let a = i - HALF; a < i + HALF; a++) swap(a, b);
       return;
     }
@@ -103,17 +139,46 @@ export function createBurnMap(THREE) {
     const value = Math.round(sum / (COARSE * COARSE));
     far.set(name(a, b), value);
     data[slot(a, b) + 3] = value;
+    news.add(name(Math.floor(i / CHUNK), Math.floor(j / CHUNK)));
   }
+  const past = {
+    take() {
+      const records = new Map();
+      for (const key of news) {
+        const [a, b] = [(Math.floor(key / 120000) - 60000) * CHUNK, ((key % 120000) - 60000) * CHUNK];
+        for (let j = b; j < b + CHUNK; j++) for (let i = a; i < a + CHUNK; i++) if (inside(i, j)) keep(i, j, slot(i, j));
+        if (chunks.has(key)) records.set(key, chunks.get(key));
+      }
+      news.clear();
+      return records;
+    },
+    give(record, chunk) {
+      const key = Number(record);
+      chunks.set(key, chunk);
+      const [a, b] = [(Math.floor(key / 120000) - 60000) * CHUNK, ((key % 120000) - 60000) * CHUNK];
+      const sums = new Map();
+      for (let n = 0; n < CHUNK * CHUNK; n++) {
+        const black = Math.max(chunk[n * 2], chunk[n * 2 + 1]);
+        if (!black) continue;
+        const square = name(Math.floor((a + (n % CHUNK)) / COARSE), Math.floor((b + Math.floor(n / CHUNK)) / COARSE));
+        sums.set(square, (sums.get(square) ?? 0) + black);
+      }
+      for (const [square, sum] of sums) far.set(square, Math.round(sum / (COARSE * COARSE)));
+      marks++;
+      changed = true;
+    },
+  };
 
   return {
     map,
     CELL,
     SPAN: SIDE * CELL,
+    past,
     /** Goes along with the dragon. */
     follow(x, z) {
       const [i, j] = [Math.floor(x / CELL), Math.floor(z / CELL)];
       if (i === ci && j === cj) return;
-      if (Number.isNaN(ci)) {
+      if (Number.isNaN(ci) && !marks) {
         [ci, cj] = [i, j];
         [fi, fj] = [Math.floor(i / COARSE), Math.floor(j / COARSE)];
         return;
@@ -124,7 +189,7 @@ export function createBurnMap(THREE) {
         changed = true;
       }
       const [a, b] = [Math.floor(i / COARSE), Math.floor(j / COARSE)];
-      if (Math.abs(a - fi) + Math.abs(b - fj) < 24) return;
+      if (Math.abs(a - fi) + Math.abs(b - fj) < 24) return; // never true the first time
       if (!marks) [fi, fj] = [a, b];
       else shiftFar(a, b);
     },
