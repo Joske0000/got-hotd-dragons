@@ -5,14 +5,14 @@ import assert from 'node:assert/strict';
 import * as THREE from '../.smoketest/node_modules/three/build/three.module.js';
 import { addHooks } from './rig.js';
 import { createMotion } from './gait.js';
-import { createFlight } from './flight.js';
+import { createFlight, wingbeat } from './flight.js';
 
 const read = (path) => readFile(new URL(path, import.meta.url), 'utf8');
 const wanted = process.argv.slice(2);
 const FLOOR = 10;
 let checked = 0;
 
-for (const { id, dimensions } of JSON.parse(await read('../data/dragons.json')).dragons) {
+for (const { id, dimensions, flight: { swiftness } } of JSON.parse(await read('../data/dragons.json')).dragons) {
   if (wanted.length && !wanted.includes(id)) continue;
   const source = await read(`../dragons/${id}/model.js`).catch(() => null);
   if (!source) continue;
@@ -28,8 +28,8 @@ for (const { id, dimensions } of JSON.parse(await read('../data/dragons.json')).
   const pivot = new THREE.Group();
   pivot.position.y = -stand;
   holder.add(pivot.add(dragon.group));
-  const flight = createFlight({ wingspan: dimensions.wingspan_m, stand, y: FLOOR + stand * 3 });
-  const gait = createMotion(THREE);
+  const flight = createFlight({ wingspan: dimensions.wingspan_m, swiftness, stand, y: FLOOR + stand * 3 });
+  const gait = createMotion(THREE, { rate: wingbeat(dimensions.wingspan_m) });
   const floor = () => FLOOR;
   const { state } = flight;
   const at = new THREE.Vector3();

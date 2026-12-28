@@ -8,7 +8,7 @@ import { createBlaze } from './blaze.js';
 import { createKit } from '../kings-landing/shared/kit.js';
 import { createTrees } from '../kings-landing/shared/trees.js';
 import { createBurnMap, plantlifeOf } from '../kings-landing/shared/plantlife.js';
-import { createFlight } from './flight.js';
+import { createFlight, speedsOf, wingbeat } from './flight.js';
 import { createLand } from './land.js';
 import { caveSpace } from './builder/caves.js';
 import { createSight } from './sight.js';
@@ -98,8 +98,58 @@ for (const start of [{ y: 400 }, { y: 10, landed: true }]) {
 const pace = createFlight({ y: 500 });
 const cruise = run(pace, 4, {}).beat;
 const fast = run(pace, 4, { throttle: 1, boost: true }).beat;
-const slow = run(pace, 6, { throttle: -1 }).beat;
+run(pace, 25, {});
+const slow = run(pace, 0.9, { throttle: -1 }).beat;
 assert.ok(fast > cruise * 1.5 && slow < cruise * 0.75, `beats faster when speeding up, slower when braking (${slow.toFixed(2)} < ${cruise.toFixed(2)} < ${fast.toFixed(2)})`);
+
+// Every dragon has its own pace: the young are slower than the grown and beat faster, but none flutters like a fly.
+{
+  const { dragons } = await loadJson('../data/dragons.json');
+  const speed = Object.fromEntries(dragons.map((d) => [d.id, speedsOf(d.dimensions.wingspan_m, d.flight.swiftness)]));
+  const order = (...ids) => ids.reduce((a, b) => (assert.ok(speed[a].cruise < speed[b].cruise, `${a} is slower than ${b}`), b));
+  order('stormcloud', 'tyraxes', 'arrax', 'vhagar', 'vermithor', 'caraxes', 'meleys');
+  order('vermax', 'syrax', 'tessarion', 'drogon', 'meleys');
+  order('arrax', 'moondancer', 'syrax');
+  for (const { id, dimensions: { wingspan_m }, flight: { swiftness } } of dragons) {
+    const own = createFlight({ wingspan: wingspan_m, swiftness, y: 900 });
+    const { cruise, dash } = speed[id];
+    assert.ok(Math.abs(run(own, 6, {}).speed - cruise) < cruise * 0.02, `${id} keeps its speed`);
+    const hurried = run(own, 12, { throttle: 1, boost: true });
+    assert.ok(Math.abs(hurried.speed - dash) < dash * 0.03, `${id} reaches ${dash.toFixed(0)} m/s (${hurried.speed.toFixed(0)})`);
+    const source = await readFile(new URL(`../dragons/${id}/model.js`, here), 'utf8');
+    const rate = Math.min(Number(source.match(/wingbeatHz: ([\d.]+)/)[1]), wingbeat(wingspan_m));
+    const beats = rate * hurried.beat;
+    assert.ok(beats < (wingspan_m > 20 ? 1.8 : 3), `${id} beats its wings ${beats.toFixed(1)} times a second at most`);
+  }
+}
+
+// Braked high up it stops, rears up and hangs there on beating wings until it is sent on; the brake held on brings it down.
+for (const wingspan of [5.5, 30, 100, 205]) {
+  const hanger = createFlight({ wingspan, y: 600 });
+  const { state, cruise } = hanger;
+  run(hanger, 3, {});
+  let lowest = Infinity;
+  for (let i = 0; i < 60 * 12 && state.speed > cruise * 0.15; i++) {
+    run(hanger, 1 / 60, { throttle: -1 });
+    lowest = Math.min(lowest, state.y);
+  }
+  assert.ok(lowest > 590, `${wingspan} m: does not drop while it brakes (${lowest.toFixed(0)} m)`);
+  run(hanger, 4, {});
+  const [x, y, z] = [state.x, state.y, state.z];
+  run(hanger, 10, {});
+  assert.ok(Math.hypot(state.x - x, state.z - z) < 2 && Math.abs(state.y - y) < 1.5, `${wingspan} m: stays where it is`);
+  assert.ok(state.hover > 0.95 && state.pitch > 0.8 && state.power > 0.95 && state.glide < 0.05 && state.beat > 1.05, `${wingspan} m: upright, with strong beats (${state.beat.toFixed(2)})`);
+  assert.ok(run(hanger, 3, { climb: 1 }).y > y + cruise * 0.4 && state.hover > 0.9, `${wingspan} m: rises on the spot`);
+  run(hanger, 2, { turn: 1 });
+  assert.ok(Math.abs(state.yaw) > 0.8 && Math.abs(state.roll) < 0.35, `${wingspan} m: turns on the spot`);
+  const high = state.y;
+  assert.ok(run(hanger, 3, { climb: -1 }).y < high - cruise * 0.3, `${wingspan} m: sinks when told to`);
+  const level = state.y;
+  run(hanger, 6, { throttle: 1 });
+  assert.ok(state.hover < 0.02 && state.speed > cruise && Math.abs(state.pitch) < 0.1 && state.y > level - 12, `${wingspan} m: flies on without a drop (${(state.y - level).toFixed(0)} m)`);
+  for (let i = 0; i < 60 * 70 && !state.landed; i++) run(hanger, 1 / 60, { throttle: -1 });
+  assert.ok(state.landed, `${wingspan} m: comes down in the end`);
+}
 
 // Braking alone brings the dragon down; it touches down with speed left and runs it off.
 let touchdown = null;
@@ -201,7 +251,7 @@ for (const wingspan of [40, 100, 200]) {
   for (const input of [{}, { throttle: 1 }, { throttle: 1, boost: true }, { climb: -1, throttle: 1 }]) {
     const pilot = createFlight({ wingspan, y: 220 });
     let [slowest, sharpest] = [Infinity, 0];
-    for (let i = 0; i < 60 * 70 && pilot.state.z < 2700; i++) {
+    for (let i = 0; i < (60 * 70 * 55) / pilot.cruise && pilot.state.z < 2700; i++) {
       const [y, pitch] = [pilot.state.y, pilot.state.pitch];
       pilot.update(1 / 60, input, mountain);
       const { state } = pilot;
@@ -210,7 +260,7 @@ for (const wingspan of [40, 100, 200]) {
       sharpest = Math.max(sharpest, Math.abs(state.y - y), Math.abs(state.pitch - pitch) * 10);
     }
     assert.ok(pilot.state.z >= 2700 && !pilot.state.landed, `flies over a mountain (${wingspan} m, ${JSON.stringify(input)})`);
-    assert.ok(slowest > 17 && sharpest < 3.4, `without a jolt (${slowest.toFixed(1)} m/s, ${sharpest.toFixed(2)})`);
+    assert.ok(slowest > pilot.cruise * 0.31 && sharpest < 3.4, `without a jolt (${slowest.toFixed(1)} m/s, ${sharpest.toFixed(2)})`);
   }
   // Braking towards it means landing on its side.
   const guestOfSlope = createFlight({ wingspan, y: 330, z: 300 });

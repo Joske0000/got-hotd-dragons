@@ -3,7 +3,7 @@
 const LEFT = [
   ['KeyW', 'W', 'w', 'Faster', 'Walk'],
   ['KeyA', 'A', 'a', 'Turn left', 'Turn left'],
-  ['KeyS', 'S', 's', 'Slower · land', 'Back'],
+  ['KeyS', 'S', 's', 'Slower · hover', 'Back'],
   ['KeyD', 'D', 'd', 'Turn right', 'Turn right'],
 ];
 const RIGHT = [

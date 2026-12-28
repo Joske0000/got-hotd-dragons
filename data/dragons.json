@@ -31,6 +31,10 @@
         "estimated_weight_tons": 420,
         "scale_note": "Lore & skull-extrapolated peak size (~35–40% larger than Vhagar). Jaws could swallow a mammoth whole; shadow engulfed entire towns."
       },
+      "flight": {
+        "swiftness": 0.86,
+        "note": "Speed comes from size alone; he is the slowest to turn."
+      },
       "colors": {
         "primary_scales": "Obsidian Pitch Black",
         "primary_hex": "#121316",
@@ -109,6 +113,10 @@
         "skull_length_m": 8.2,
         "estimated_weight_tons": 240,
         "scale_note": "Official HBO HotD VFX scale anchor: ~90 m length, ~150 m wingspan (roughly 3x bulk of adult war dragons)."
+      },
+      "flight": {
+        "swiftness": 0.82,
+        "note": "Huge, old and slow, but nothing stops her."
       },
       "colors": {
         "primary_scales": "Weathered Bronze-Olive & Mossy Dark Green",
@@ -203,6 +211,10 @@
         "estimated_weight_tons": 185,
         "scale_note": "Second-largest living dragon in HotD; nearly rivals Vhagar in raw bulk while being significantly faster and in his prime."
       },
+      "flight": {
+        "swiftness": 1.0,
+        "note": "In his prime, clearly faster than Vhagar."
+      },
       "colors": {
         "primary_scales": "Burnished Metallic Bronze & Deep Umber",
         "primary_hex": "#7A5230",
@@ -296,6 +308,10 @@
         "estimated_weight_tons": 135,
         "scale_note": "Mate of Vermithor; one of the oldest and largest dragons alive, slightly sleeker and smaller than Vermithor."
       },
+      "flight": {
+        "swiftness": 0.93,
+        "note": "Old and calm."
+      },
       "colors": {
         "primary_scales": "Iridescent Pale Silver-Gray",
         "primary_hex": "#B4BCC4",
@@ -372,6 +388,10 @@
         "skull_length_m": 4.8,
         "estimated_weight_tons": 88,
         "scale_note": "Exceptionally long serpentine neck and tail (~66m total length) with a lean, whip-like torso (~half Vhagar's mass)."
+      },
+      "flight": {
+        "swiftness": 1.06,
+        "note": "Long, lean and fast."
       },
       "colors": {
         "primary_scales": "Deep Blood Crimson & Scarlet",
@@ -466,6 +486,10 @@
         "estimated_weight_tons": 115,
         "scale_note": "Older than Vermithor & Silverwing, though slightly more slender due to decades spent inside the Dragonpit."
       },
+      "flight": {
+        "swiftness": 0.92,
+        "note": "Decades in the Dragonpit have made her slower."
+      },
       "colors": {
         "primary_scales": "Pale Sky Blue & Glacial Slate-Blue",
         "primary_hex": "#6A8EAE",
@@ -550,6 +574,10 @@
         "skull_length_m": 5.2,
         "estimated_weight_tons": 98,
         "scale_note": "Roughly 2/3 Vhagar's length; fastest large dragon in Westeros, capable of matching Vhagar briefly in close combat."
+      },
+      "flight": {
+        "swiftness": 1.12,
+        "note": "The fastest of the great dragons."
       },
       "colors": {
         "primary_scales": "Rich Scarlet Crimson",
@@ -643,6 +671,10 @@
         "estimated_weight_tons": 58,
         "scale_note": "HotD S2 production scale ~145 ft (~44 m) long; lean, rugged, wild-grown build."
       },
+      "flight": {
+        "swiftness": 0.95,
+        "note": "Wild and rugged, more stubborn than fast."
+      },
       "colors": {
         "primary_scales": "Muddy Earth Brown & Drab Clay",
         "primary_hex": "#5C4938",
@@ -727,6 +759,10 @@
         "estimated_weight_tons": 55,
         "scale_note": "GoT S7-S8 practical VFX size ~40–45m length, ~64m wingspan (production cited '747-class' wingspan ~64–68m). Largest of Daenerys's trio."
       },
+      "flight": {
+        "swiftness": 1.08,
+        "note": "Lean and fierce."
+      },
       "colors": {
         "primary_scales": "Coal Black & Deep Charcoal",
         "primary_hex": "#1B1B1E",
@@ -802,6 +838,10 @@
         "skull_length_m": 3.6,
         "estimated_weight_tons": 48,
         "scale_note": "Heavy-bodied, pampered royal mount; sleek equine head with solid mid-tier bulk."
+      },
+      "flight": {
+        "swiftness": 0.93,
+        "note": "Well fed and in no hurry."
       },
       "colors": {
         "primary_scales": "Warm Mustard-Gold & Rich Yellow",
@@ -895,6 +935,10 @@
         "estimated_weight_tons": 42,
         "scale_note": "Second-largest of Daenerys's trio (~85% of Drogon's size; growth slightly slowed during Meereen captivity)."
       },
+      "flight": {
+        "swiftness": 1.0,
+        "note": "An even flier."
+      },
       "colors": {
         "primary_scales": "Jade & Moss Forest Green",
         "primary_hex": "#355E3B",
@@ -970,6 +1014,10 @@
         "skull_length_m": 3.5,
         "estimated_weight_tons": 40,
         "scale_note": "Comparable to Rhaegal (~83% of Drogon). Includes both Living (Cream/Gold) and Wight (Frost-Rot/Blue Flame) variants."
+      },
+      "flight": {
+        "swiftness": 0.98,
+        "note": "Broad wings, an even flier."
       },
       "colors": {
         "primary_scales": "Living: Cream-Ivory & Pale Gold | Wight: Decayed Frost-Gray & Ashen Blue",
@@ -1047,6 +1095,10 @@
         "skull_length_m": 3.4,
         "estimated_weight_tons": 38,
         "scale_note": "Mid-sized agile combat dragon; comparable in overall size to Drogon S6/S7 and Sunfyre, built for speed."
+      },
+      "flight": {
+        "swiftness": 1.1,
+        "note": "Built for speed."
       },
       "colors": {
         "primary_scales": "Pale Silver-Gray & Sea-Mist",
@@ -1140,6 +1192,10 @@
         "estimated_weight_tons": 35,
         "scale_note": "Roughly 1/3 Vhagar's length and ~half Meleys's bulk; compact, gleaming, fiercely resilient."
       },
+      "flight": {
+        "swiftness": 1.0,
+        "note": "Compact and strong."
+      },
       "colors": {
         "primary_scales": "Gleaming Metallic 24k Gold",
         "primary_hex": "#D4A438",
@@ -1224,6 +1280,10 @@
         "estimated_weight_tons": 22,
         "scale_note": "Young fighting-age dragon (~1/3 the size of Vermithor); trades bulk for blinding speed and agility."
       },
+      "flight": {
+        "swiftness": 1.15,
+        "note": "Lives by her speed."
+      },
       "colors": {
         "primary_scales": "Vivid Cobalt & Royal Sapphire Blue",
         "primary_hex": "#234E8E",
@@ -1307,6 +1367,10 @@
         "skull_length_m": 2.2,
         "estimated_weight_tons": 14,
         "scale_note": "Adolescent dragon—fast and capable of long northern flights (Winterfell), still far smaller than adult war dragons."
+      },
+      "flight": {
+        "swiftness": 1.0,
+        "note": "A strong young flier."
       },
       "colors": {
         "primary_scales": "Olive-Forest Green",
@@ -1400,6 +1464,10 @@
         "estimated_weight_tons": 8.5,
         "scale_note": "Iconic scale reference: ~1/5 the length of Vhagar during the Storm's End storm chase—dwarfed completely by Vhagar's jaws."
       },
+      "flight": {
+        "swiftness": 1.05,
+        "note": "Nimble; old giants still catch up with him in open air."
+      },
       "colors": {
         "primary_scales": "Pearlescent White & Ivory",
         "primary_hex": "#DDDAD2",
@@ -1483,6 +1551,10 @@
         "skull_length_m": 1.5,
         "estimated_weight_tons": 4.2,
         "scale_note": "Very lean, barely rideable war-horse-sized torso with long swift wings; fastest juvenile scout in HotD S2."
+      },
+      "flight": {
+        "swiftness": 1.15,
+        "note": "Slender and very fast for her size."
       },
       "colors": {
         "primary_scales": "Pale Mint-Emerald Green with Dark Stripes",
@@ -1568,6 +1640,10 @@
         "estimated_weight_tons": 0.45,
         "scale_note": "Too small for combat in HotD S2; transported in a travel crate/cage to the Eyrie."
       },
+      "flight": {
+        "swiftness": 1.0,
+        "note": "Too young for long flights."
+      },
       "colors": {
         "primary_scales": "Dark Olive-Charcoal & Muted Forest Green",
         "primary_hex": "#3A453B",
@@ -1633,6 +1709,10 @@
         "skull_length_m": 0.35,
         "estimated_weight_tons": 0.09,
         "scale_note": "Smallest dragon in HotD S2; Lady Jeyne Arryn jokes her hunting hounds are larger and fiercer."
+      },
+      "flight": {
+        "swiftness": 1.0,
+        "note": "A hatchling: quick to turn, slow on the way."
       },
       "colors": {
         "primary_scales": "Stormy Dark Charcoal & Slate Black",

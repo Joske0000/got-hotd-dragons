@@ -9,7 +9,8 @@ const smooth = (a, b, v) => {
 };
 const mix = (a, b, t) => a + (b - a) * t;
 
-export function createMotion(THREE) {
+/** `rate`: beats per second its wings can do in level flight. */
+export function createMotion(THREE, { rate = Infinity } = {}) {
   const V = () => new THREE.Vector3();
   const X = new THREE.Vector3(1, 0, 0);
   const flow = { power: 0, glide: 0 };
@@ -23,17 +24,36 @@ export function createMotion(THREE) {
   let running = 0;
   let clock = 0;
   let flare = 0;
+  let hover = 0;
+  let tilt = 0; // how far the body is reared up while it hovers
+  let sway = 0;
   const steps = [];
 
   const motion = {
     beat: 1,
+    rate,
     stroke: 0,
-    effort: (natural) => mix(mix(natural, 1, flow.power), 0, flow.glide),
+    // Hanging in the air takes deeper strokes than flying along.
+    effort: (natural) => mix(mix(natural, 1, flow.power), 0, flow.glide) * (1 + 0.3 * hover),
     hand: null,
     soft: 1, // 0..1, how much of its pace a change of pose has taken up
     nod: 0, // radians the head bends down beyond its pose
+    bow: 0, // and the neck
     pose,
+    tail,
   };
+
+  /** Under an upright body it hangs down from the hips, curls out behind at the tip and swings with the beats. */
+  function tail(segments) {
+    if (hover < 0.001) return;
+    const last = segments.length - 1;
+    segments.forEach((segment, i) => {
+      const t = i / last;
+      const bend = t < 0.35 ? -0.75 : 1.5 * t;
+      segment.rotation.x += (hover / segments.length) * (bend + 0.9 * t * Math.sin(sway * 2.1 - t * 4));
+      segment.rotation.y += (hover / segments.length) * 1.1 * t * Math.sin(sway * 1.3 - t * 3.2);
+    });
+  }
 
   // ---------- Rig: a skinned leg with four bones instead of one stiff piece ----------
   function buildLeg(pivot, armor, fins) {
@@ -163,6 +183,12 @@ export function createMotion(THREE) {
     flow.power = state.power;
     flow.glide = state.glide;
     flare = state.landed ? flare * Math.exp(-5 * dt) : Math.max(state.flare, 1.25 * (state.skim ?? 0));
+    hover = state.landed ? 0 : state.hover ?? 0;
+    tilt = state.pitch;
+    sway += dt;
+    // Also while it brakes and flares the eyes stay on the way ahead.
+    const reared = state.landed ? 0 : Math.max(0, state.pitch) * Math.max(hover, 0.6 * state.flare);
+    motion.bow += (0.8 * reared - motion.bow) * (1 - Math.exp(-5 * dt));
     const was = ground;
     ground += ((state.landed ? 1 : 0) - ground) * (1 - Math.exp(-(state.landed ? 9 : 5) * dt));
     if (!rig) return;
@@ -295,11 +321,15 @@ export function createMotion(THREE) {
       // Legs swing forward and open before they touch the ground.
       air.copy(pivot.quaternion);
       if (flare > 0.001) air.slerp(q0.setFromAxisAngle(X, -0.55), flare);
+      // On the spot they hang down under the upright body, loose in every joint.
+      const dangle = 0.07 * Math.sin(sway * 1.7 + i * 1.9);
+      if (hover > 0.001) air.slerp(q0.setFromAxisAngle(X, tilt + 0.12 + dangle), hover * Math.max(0, 1 - flare));
+      const loose = Math.max(flare, hover);
       if (ground < 0.002) {
         pivot.quaternion.copy(air);
-        bones[1].quaternion.setFromAxisAngle(X, 0.35 * flare);
-        bones[2].quaternion.setFromAxisAngle(X, -0.25 * flare);
-        bones[3].quaternion.setFromAxisAngle(X, 0.25 * flare);
+        bones[1].quaternion.setFromAxisAngle(X, 0.35 * loose);
+        bones[2].quaternion.setFromAxisAngle(X, -0.25 * loose + dangle * hover);
+        bones[3].quaternion.setFromAxisAngle(X, 0.25 * loose + 0.3 * hover);
       } else {
         const s = steps[i * 2];
         ankle.copy(s.ready ? s.foot : p1.copy(leg.home).applyMatrix4(rig.matrixWorld)).applyMatrix4(inverse);

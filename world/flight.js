@@ -3,17 +3,32 @@
 // `floor(x, z, y)` is the height of the ground; exactly 0 means the open sea, below 0 the bed of water
 // that can be waded or swum through.
 // `beat`, `power` and `glide` tell the wings what to do; gait.js turns them into motion.
+// Size decides how fast a dragon flies and how fast it beats its wings, `swiftness` is its own character.
 
 const G = 9.81;
 const INDOORS = 26; // m/s, the fastest flight inside a building
+const UPRIGHT = 0.92; // radians the body rears up when it stands in the air
 const WALL = 2.4; // ground that rises more steeply than this is a wall, everything below it is a slope to fly up
 const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
 const ease = (from, to, rate, dt) => from + (to - from) * (1 - Math.exp(-rate * dt));
 const towards = (from, to, step) => from + clamp(to - from, -step, step);
 
-export function createFlight({ wingspan = 100, stand = clamp(wingspan * 0.09, 0.4, 20), x = 0, y = 100, z = 0, yaw = 0, landed = false } = {}) {
+/**
+ * Metres per second: the speed it falls back to, the most without and with a boost. Longer wings carry more and fly
+ * faster; from about 96 m on weight and age take back what size would add.
+ */
+export function speedsOf(wingspan, swiftness = 1) {
+  const k = Math.min(1, (wingspan / 96) ** 0.4) * swiftness;
+  return { cruise: 55 * k, fast: 95 * k, dash: 170 * k };
+}
+/** Beats per second of wings that long in level flight: a hatchling flutters, a giant rows. */
+export const wingbeat = (wingspan) => 3.2 * wingspan ** -0.36;
+
+export function createFlight({ wingspan = 100, swiftness = 1, stand = clamp(wingspan * 0.09, 0.4, 20), x = 0, y = 100, z = 0, yaw = 0, landed = false } = {}) {
   // Bigger dragons answer more slowly.
   const agility = clamp(Math.sqrt(90 / wingspan), 0.6, 1.5);
+  const { cruise, fast, dash } = speedsOf(wingspan, swiftness);
+  const slow = cruise * 0.36; // below that it has to beat its wings hard or hang in the air
   // Leg length sets the pace on the ground, as in real animals.
   const pace = Math.sqrt(G * stand);
   const walk = 0.55 * pace;
@@ -27,12 +42,16 @@ export function createFlight({ wingspan = 100, stand = clamp(wingspan * 0.09, 0.
   // Lifting or catching its whole weight without the help of speed takes quick, full beats, the more so for the biggest.
   const hurry = clamp(1.35 + 0.3 * Math.sqrt(stand), 1.4, 2.7);
   const state = {
-    x, y, z, yaw, pitch: 0, roll: 0, speed: landed ? 0 : 55, landed,
+    x, y, z, yaw, pitch: 0, roll: 0, speed: landed ? 0 : cruise, landed,
     hip: landed ? y + stand : y, turnRate: 0, sink: 0, dip: 0, flare: 0, crouch: 0, launch: 0,
     beat: 1, power: 0, glide: 0, touchdown: 0, blocked: false,
     climbing: 0, // 0..1, up a cliff on hands and feet
     skim: 0, // 0..1, the feet drag through the water
+    hover: 0, // 0..1, it stands in the air on beating wings
   };
+  let holding = false; // it has been told to stop in the air
+  let lift = 0; // metres per second up or down while it does
+  let held = 0; // seconds the brake has been held since it stopped
   let dipSpeed = 0;
   let drop = 0; // metres per second at which it drops off a quay into the water
   let leap = 0; // extra climb speed after the jump, fades out
@@ -43,14 +62,16 @@ export function createFlight({ wingspan = 100, stand = clamp(wingspan * 0.09, 0.
   let aloft = 9; // seconds since the last jump
 
   function wings(dt, { throttle, climb, boost }) {
-    const effort = throttle > 0 || boost || climb > 0 || leap > 2 || state.crouch > 0.1 || state.flare > 0.3;
+    const effort = throttle > 0 || boost || climb > 0 || leap > 2 || state.crouch > 0.1 || state.flare > 0.3 || holding;
     const diving = state.pitch < -0.15 && throttle <= 0 && !boost;
-    let beat = 0.62 + (0.38 * state.speed) / 55;
+    let beat = 0.62 + 0.38 * Math.min(1.9, state.speed / cruise);
     if (throttle > 0 || boost) beat += 0.35;
     if (climb > 0) beat += 0.25;
     if (throttle < 0) beat -= 0.3;
     const labour = state.landed ? state.crouch : Math.max(state.flare, clamp((3.4 - aloft) / 1.6, 0, 1));
     if (labour > 0.1) beat = Math.max(beat, beat + (hurry - beat) * labour);
+    // Hanging in the air is hard work, but steady: deep strokes, no haste.
+    if (!state.landed) beat += (Math.max(beat, 1 + (hurry - 1) * 0.5 + 0.2 * Math.max(0, climb)) - beat) * state.hover;
     state.beat = ease(state.beat, clamp(beat, 0.4, 2.8), labour > 0.1 ? 7 : 2.5, dt);
     state.power = ease(state.power, effort ? 1 : 0, 3, dt);
     state.glide = ease(state.glide, effort ? 0 : diving ? 0.9 : throttle < 0 ? 0.35 : 0, 2, dt);
@@ -66,6 +87,8 @@ export function createFlight({ wingspan = 100, stand = clamp(wingspan * 0.09, 0.
     state.flare = ease(state.flare, 0, 3, dt);
     state.pitch = ease(state.pitch, 0, 2.6, dt);
     state.roll = ease(state.roll, 0, 4, dt);
+    state.hover = ease(state.hover, 0, 5, dt);
+    holding = false;
     wings(dt, { throttle: 0, climb: 0, boost: false });
 
     const nx = state.x + Math.sin(state.yaw) * state.speed * dt;
@@ -76,7 +99,7 @@ export function createFlight({ wingspan = 100, stand = clamp(wingspan * 0.09, 0.
     const here = floor(state.x, state.z, state.y);
     if (state.y - here > Math.max(stand * 2, 15)) {
       // What it stood on has fallen from under it, such as a tower or the Wall: it drops, opens its wings and is off.
-      Object.assign(state, { y: state.y + stand - state.dip, landed: false, speed: Math.max(state.speed, 14), pitch: -0.25, launch: 0.6, crouch: 0, dip: 0 });
+      Object.assign(state, { y: state.y + stand - state.dip, landed: false, speed: Math.max(state.speed, slow * 0.7), pitch: -0.25, launch: 0.6, crouch: 0, dip: 0 });
       leap = -4;
       dipSpeed = aloft = 0;
       return;
@@ -101,7 +124,7 @@ export function createFlight({ wingspan = 100, stand = clamp(wingspan * 0.09, 0.
     if (state.blocked) state.speed = 0;
     else if (here - next > stand * 1.1 && !(next < 0 && here < Math.max(stand * 2, 6))) {
       // Walked over an edge: open the wings and glide away.
-      Object.assign(state, { x: nx, z: nz, y: state.y + stand, landed: false, speed: Math.max(state.speed, 14), pitch: -0.1 });
+      Object.assign(state, { x: nx, z: nz, y: state.y + stand, landed: false, speed: Math.max(state.speed, slow * 0.7), pitch: -0.1 });
       leap = 0;
       return;
     } else {
@@ -174,13 +197,17 @@ export function createFlight({ wingspan = 100, stand = clamp(wingspan * 0.09, 0.
       if (wall[0] !== wall[1]) turn = wall[1] ? -1 : 1;
     }
     // Slowing down near the ground, or sinking gently, means landing.
-    const landing = height < flareHeight && !boost && climb <= 0 && leap < 2 && (throttle < 0 || (climb < 0 && throttle === 0 && state.speed < 45));
+    const landing = height < flareHeight && !boost && climb <= 0 && leap < 2 && (throttle < 0 || (climb < 0 && throttle === 0 && state.speed < cruise * 0.82));
     state.flare = ease(state.flare, landing ? 1 : 0, 2.6, dt);
+    // Braked almost to a stop it stays where it is, rears up and holds itself on its wings until it is sent on.
+    if (throttle > 0 || boost || state.launch > 0) holding = false;
+    else if (throttle < 0 && state.speed < cruise * 0.6) holding = true;
+    state.hover = ease(state.hover, holding && !landing ? 1 : 0, 2.4 * Math.sqrt(agility), dt);
 
     state.turnRate = ease(state.turnRate, -turn * 0.75 * agility, 5, dt);
     state.yaw += state.turnRate * dt;
     // Rising ground ahead: go up in good time, unless the dragon is meant to come down there.
-    if (roof === Infinity && !landing && !(throttle < 0) && !(climb < 0 && height < flareHeight)) lookAhead(floor, ceiling);
+    if (roof === Infinity && !landing && !holding && !(throttle < 0) && !(climb < 0 && height < flareHeight)) lookAhead(floor, ceiling);
     else way.pitch = way.soon = 0;
     const over = way.pitch > 0.03 ? Math.min(1.2, way.pitch * 1.12 + 0.05) : -Infinity;
     const lifting = over > climb * 0.65;
@@ -192,34 +219,46 @@ export function createFlight({ wingspan = 100, stand = clamp(wingspan * 0.09, 0.
     const low = stand * (1 - 0.3 * state.skim);
     // It rears up to brake and comes level again before the tail would touch.
     const rear = 0.2 + 0.38 * clamp(height / (stand * 1.6), 0, 1);
-    state.pitch = ease(state.pitch, landing ? rear : Math.max(climb * 0.65, over, state.launch > 0 ? 0.45 * state.launch : -Infinity), (2.2 + (lifting ? 3.5 * way.soon : 0)) * agility * settled, dt);
-    state.roll = ease(state.roll, turn * 0.6 * (1 - 0.7 * state.flare), 2.5 * agility, dt);
+    // Braking lifts the nose more and more, until the body hangs below the wings.
+    const upright = holding ? UPRIGHT : throttle < 0 ? 0.5 * clamp((cruise * 1.1 - state.speed) / (cruise * 0.5), 0, 1) : -Infinity;
+    state.pitch = ease(state.pitch, landing ? rear : holding ? upright : Math.max(climb * 0.65, upright, over, state.launch > 0 ? 0.45 * state.launch : -Infinity), (2.2 + (lifting ? 3.5 * way.soon : 0)) * agility * settled, dt);
+    state.roll = ease(state.roll, turn * 0.6 * (1 - 0.7 * Math.max(state.flare, state.hover)), 2.5 * agility, dt);
 
     if (landing) {
-      state.speed = towards(state.speed, touchdownSpeed, Math.max(12, state.speed * 1.35) * dt);
-    } else {
-      const top = boost ? 170 : 95;
+      // Out of the air it comes down almost where it hangs, a step or two ahead.
+      const goal = holding ? clamp(state.speed, touchdownSpeed * 0.4, touchdownSpeed) : touchdownSpeed;
+      state.speed = towards(state.speed, goal, Math.max(12, state.speed * 1.35) * dt);
+    } else if (holding) state.speed = ease(state.speed, 0, 1.5, dt);
+    else {
+      const top = boost ? dash : fast;
       const push = state.speed < top ? 1 : 0;
-      state.speed += ((throttle > 0 ? throttle * 28 * push : throttle * 36) + (boost ? 45 * push : 0) - Math.sin(state.pitch) * (lifting ? 12 : 22)) * dt;
-      if (!throttle && !boost) state.speed = ease(state.speed, 55, 0.25, dt);
+      const k = cruise / 55;
+      state.speed += ((throttle > 0 ? throttle * 28 * push : throttle * Math.max(30, (state.speed / k) * 0.5)) + (boost ? 45 * push : 0) - Math.sin(state.pitch) * (lifting ? 12 : throttle < 0 ? 6 : 22)) * k * dt;
+      if (!throttle && !boost) state.speed = ease(state.speed, cruise, 0.25, dt);
       // Strong wingbeats carry it up a mountainside.
-      if (lifting && state.speed < 38) state.speed = Math.min(38, state.speed + 26 * dt);
-      if (state.launch > 0) state.speed = Math.max(state.speed, Math.min(20, state.speed + 18 * dt));
-      else if (state.speed < 20) state.speed = Math.min(20, Math.max(state.speed, touchdownSpeed * 0.8) + 30 * dt);
+      if (lifting && state.speed < cruise * 0.69) state.speed = Math.min(cruise * 0.69, state.speed + 26 * k * dt);
+      if (state.launch > 0) state.speed = Math.max(state.speed, Math.min(slow, state.speed + 18 * dt));
+      else if (state.speed < slow && state.hover < 0.15) state.speed = Math.min(slow, Math.max(state.speed, Math.min(slow, touchdownSpeed) * 0.8) + 30 * k * dt);
       state.speed = clamp(state.speed, 0, Math.max(top, ease(state.speed, top, 1.5, dt)));
       // Under a roof there is no room to race: circle slowly.
-      if (roof < Infinity && state.speed > INDOORS) state.speed = ease(state.speed, INDOORS, 3, dt);
+      const hall = Math.min(INDOORS, cruise * 0.8);
+      if (roof < Infinity && state.speed > hall) state.speed = ease(state.speed, hall, 3, dt);
     }
 
     leap *= Math.exp(-1.1 * dt);
     // Flying follows the nose; the flare sinks on beating wings, softer the closer the ground is.
     const cushion = -Math.min(plunge, Math.sqrt(settle * settle + 2 * brake * Math.max(0, height)));
-    // Too slow to carry the weight: braking in the air sinks towards a landing.
-    const stall = throttle < 0 && climb <= 0 ? plunge * clamp((58 - state.speed) / 26, 0, 1) : 0;
+    // In the air on the spot: up and down on the wings alone. Holding the brake on means going down to land, after a
+    // moment high up and at once lower down.
+    held = holding && throttle < 0 && climb <= 0 ? held + dt : 0;
+    const patience = 0.4 + 0.9 * clamp((height - flareHeight) / (flareHeight * 2), 0, 1);
+    const wish = climb > 0 ? cruise * 0.3 * climb : climb < 0 ? cruise * 0.32 * climb : held > patience ? -plunge : 0;
+    lift = holding ? ease(lift, wish, 2.2, dt) : 0;
     // The legs push for a moment before the jump has its full speed.
     const push = state.launch > 0 ? clamp(((1 - state.launch) * rising) / (gather * 0.6), 0, 1) : 1;
-    const climbing = Math.sin(state.pitch) * state.speed + leap * push * push * (3 - 2 * push) - stall;
-    const vertical = climbing + (cushion - climbing) * state.flare;
+    const climbing = Math.sin(state.pitch) * state.speed + leap * push * push * (3 - 2 * push);
+    const level = climbing + (Math.max(lift, cushion) - climbing) * state.hover;
+    const vertical = level + (cushion - level) * state.flare;
     state.sink = Math.max(0, -vertical);
 
     let ahead = Math.cos(state.pitch) * state.speed * dt;
@@ -282,7 +321,7 @@ export function createFlight({ wingspan = 100, stand = clamp(wingspan * 0.09, 0.
     }
 
     if (state.y < below + low) {
-      if (landing && state.speed < 36) {
+      if (landing && state.speed < Math.max(cruise * 0.65, touchdownSpeed * 1.4)) {
         dipSpeed = Math.min(state.sink + 0.4 * pace, 1.2 * pace);
         Object.assign(state, { landed: true, launch: 0, y: below, dip: 0, crouch: 0, touchdown: clamp(0.35 + state.sink / 8, 0, 1) });
         leap = 0;
@@ -302,5 +341,5 @@ export function createFlight({ wingspan = 100, stand = clamp(wingspan * 0.09, 0.
     return state;
   }
 
-  return { state, update, stand, walk, run };
+  return { state, update, stand, walk, run, cruise, fast, dash };
 }

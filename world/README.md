@@ -12,17 +12,19 @@ Headless checks: `node world/test-world.mjs` (world and flight) and `node world/
 
 | Key | In the air | On the ground |
 |---|---|---|
-| W / S | faster / slower | walk / step back |
+| W / S | faster / slower, then stop in the air | walk / step back |
 | A / D | turn | turn |
 | Space | climb | crouch and jump off |
 | C | descend | |
 | Shift | boost | run |
 
+Stopping in the air: hold S until the dragon rears up and hangs on its beating wings, then let go. It stays there, turns with A and D, rises with Space, sinks with C and breathes fire; W sends it on. Keep holding S and it comes down to land.
+Every dragon has its own speed: the young are slower than the grown, Meleys is the fastest, Vhagar and Balerion are slow for their size. The menu shows how fast each one gets.
 Landing: hold S near the ground. The dragon sinks fast, rears up, beats its wings hard, touches down and runs off the remaining speed. Roofs, towers and the open sea work too.
 In water the dragon swims; walk on towards the land and it wades out. Cliffs of natural rock it climbs, out of the sea as well; walls it does not.
 Press **M** for the world map: click a mark, or any other spot, to travel there. The map pauses the flight. A small map of the whole world stays in the top right corner while you fly; a click on it opens the large one.
 What is broken and burnt stays that way, also on the next visit. Once there are ruins, the menu (Esc) has a button to rebuild the world.
-The wings beat faster when speeding up or climbing, and slower or not at all when slowing down or gliding.
+The wings beat faster when speeding up or climbing, the more often the smaller the dragon, and slower or not at all when slowing down or gliding.
 
 ## Files
 

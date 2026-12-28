@@ -99,5 +99,6 @@ See the complete comparison in [SIZE_COMPARISON.md](./SIZE_COMPARISON.md).
 
 When you are ready for the Three.js phase, the entry of every dragon in `data/dragons.json` already contains:
 - `dimensions.length_m`, `dimensions.wingspan_m`, `dimensions.height_standing_m`
+- `flight.swiftness`: 1 is usual for its size, more is faster (`speedsOf()` in `world/flight.js` turns it into speeds)
 - `colors.*_hex` for procedural materials / shaders
 - `threejs_hints.bounding_box_m`, `roughness`, `metalness`, `emissive_flame`

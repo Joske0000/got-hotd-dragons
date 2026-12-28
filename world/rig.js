@@ -1,5 +1,5 @@
 // The dragon models know four poses and one wingbeat rate. The world needs more: beats that follow the
-// speed, feet that walk. This adds small hooks to a model while it loads and leaves its file untouched.
+// speed and the size, a neck that bows, feet that walk. This adds small hooks to a model while it loads and leaves its file untouched.
 // All models share one template, so the same places exist in each; test-world.mjs checks every model.
 
 const HOOKS = [
@@ -8,9 +8,11 @@ const HOOKS = [
   function update(dt, state) {
     if (state && state.motion) motion = state.motion;`],
   // `stroke`: in so many seconds the wings have to be at the top, ready for a strong beat down.
-  [/^(    flapPhase \+= step \* \w+\.wingbeatHz);/m, (_, a) => `${a} * motion.beat;
+  // No wings beat faster than their length allows (`rate`, see wingbeat() in flight.js).
+  [/^    flapPhase \+= step \* (\w+\.wingbeatHz);/m, (_, hz) => `    const rate = Math.min(${hz}, motion.rate ?? Infinity);
+    flapPhase += step * rate * motion.beat;
     if (motion.stroke) {
-      flapPhase = Math.ceil(flapPhase) + 1 - ((motion.stroke * ${a.match(/\w+\.wingbeatHz/)[0]} * 1.15) % 1);
+      flapPhase = Math.ceil(flapPhase) + 1 - ((motion.stroke * rate * 1.15) % 1);
       motion.stroke = 0;
     }`],
   // A new pose sets in gently instead of with a jerk.
@@ -21,6 +23,11 @@ const HOOKS = [
       body: bodyPivot, legs: [leftLegPivot, rightLegPivot], stance: STANCE.knuckle, level: FLIGHT_LEVEL * flyInfluence,
       armor: [osteoAnchors, thornAnchors], fins: ${/^  const fins = \[\];$/m.test(source) ? 'fins' : '[]'},
     });
+${a}`],
+  // An upright body does not make it look at the sky: the neck bends forward like that of a swan.
+  [/^(      neckSegments\[i\]\.rotation\.x = -\(p - prevPitch\));/m, (_, a) => `${a} + (motion.bow ?? 0) / NECK_SEGMENTS;`],
+  // The tail has its say last.
+  [/^(    updateMouth\(\);)/m, (_, a) => `    motion.tail?.(tailSegments);
 ${a}`],
   // The head follows what the dragon aims its fire at.
   [/^(    headGroup\.rotation\.x = -\(cur\.headPitch [^;]*\));/m, (_, a) => `${a} + (motion.nod ?? 0);`],
